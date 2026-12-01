@@ -1316,7 +1316,8 @@ def generer_modele_p7_enigmes():
         f"{ecart} ÷ 10 : on arrondit au nombre entier supérieur "
         f"pour obtenir {faciles_pour_egaliser} énigmes.\n"
         f"Avec {faciles_pour_egaliser} énigmes, elle gagne "
-        f"{faciles_pour_egaliser * points_manche} points et peut au moins égaliser."
+        f"{faciles_pour_egaliser * points_manche} points et peut au moins égaliser. "
+        f"Ce nombre respecte le maximum de trois énigmes autorisées."
     )
     return _mc_uniformiser_exercice({
         "id":"P7-M03", "titre":"Le tournoi d'énigmes", "enonce":enonce,
@@ -1523,6 +1524,8 @@ def generer_modele_p7_velo():
         "**Division avec quotient entier et reste :**\n\n"
         f"{km(manque_par_cycliste)} ÷ {km(petit_tour)} : "
         f"quotient entier {quotient} ; reste {km(reste)} km.\n\n"
+        f"Il reste {km(reste)} km : pour déterminer le nombre entier de tours, "
+        "on compare les multiples successifs de la distance d’un petit tour au manque restant.\n\n"
         f"Vérification : {km(manque_par_cycliste)} = "
         f"{km(petit_tour)} × {quotient} + {km(reste)}.\n\n"
         + (
@@ -2611,7 +2614,7 @@ def generer_modele_p7_repetitions():
         f"Elle fait une pause de {minutes_pause} minutes **entre deux scènes consécutives** "
         "(aucune pause après la dernière scène).\n\n"
         f"La salle est réservée pour {minutes_creneau} minutes. "
-        f"Si du temps reste, la troupe souhaite répéter une dernière scène de "
+        f"Si du temps reste, la troupe souhaite répéter une scène supplémentaire de "
         f"{minutes_suppl} minutes autant de fois que possible, sans pause supplémentaire.\n\n"
         "**Questions**\n\n"
         "1. Combien de minutes dure l'ensemble des premières répétitions, sans les pauses ?\n\n"
@@ -3418,7 +3421,7 @@ def generer_modele_p7_aquarium():
             {"id": "r1", "question": 1, "libelle": "Eau restante", "type": "nombre", "attendu": eau_apres, "unite": "L"},
             {"id": "r2", "question": 2, "libelle": "Eau à ajouter", "type": "nombre", "attendu": a_ajouter, "unite": "L"},
             {"id": "r3", "question": 3, "libelle": "Bidons nécessaires", "type": "nombre", "attendu": bidons, "unite": "bidons"},
-            {"id": "r4", "question": 4, "libelle": "Écart avec le budget", "type": "nombre", "attendu": ecart, "unite": "€"},
+            {"id": "r4", "question": 4, "libelle": "Montant restant ou manquant selon le cas", "type": "nombre", "attendu": ecart, "unite": "€"},
         ],
     })
 
@@ -3726,7 +3729,7 @@ def generer_modele_p8_manga():
         f"{(dessins_exposables + dessins_invites) // capacite_panneau}, "
         f"reste {(dessins_exposables + dessins_invites) % capacite_panneau}.\n\n"
         f"**Il faudra {panneaux_exposition} panneaux au minimum** "
-        "pour accueillir tous les dessins, y compris ceux du collège partenaire."
+        "pour accueillir les dessins encore disponibles pour l’exposition, sans compter ceux déjà réservés au journal, y compris ceux du collège partenaire."
     )
 
     return _mc_uniformiser_exercice({
@@ -6274,7 +6277,7 @@ def generer_modele_p9_recyclage(seed=None):
         "conteneurs que possible, puis on place le reste "
         "dans un dernier conteneur si nécessaire.\n\n"
 
-        "Pour les calculs, les masses seront exprimées en grammes. "
+        "Pour déterminer les conteneurs nécessaires, convertis les masses en grammes ; indique les réponses aux questions 1 et 2 en kilogrammes. "
         "On rappelle que 1 kg = 1 000 g.\n\n"
 
         "**Questions**\n\n"
@@ -8271,7 +8274,7 @@ def _mc_v32_finaliser(exercice, champs, regles, blocs, contexte, calcul):
         champs['mc_v3_q5']['unite']='€'
         champs['mc_v3_q5']['libelle']='Coût minimal pour tous les composants'
         regles=[*regles[:-1],('mc_v3_q5',
-               "Quel est le coût minimal des achats nécessaires (châssis, hélices et batteries) "
+               "Quel est le coût total des achats nécessaires (châssis, hélices et batteries) "
                f"pour fabriquer {cible} drones, en tenant compte des pièces déjà disponibles et offertes ?")]
         calcul=(f"Châssis à acheter : {manque_chassis} à {prix_chassis} € ; "
                 f"hélices manquantes {manque_hel} en sachets de {h[1]} à {h[2]} € ; "
@@ -10415,7 +10418,7 @@ def _mc_new_n9(idx,seed=None):
         return _mc_new_problem(9,idx,seed,'La grande mosaïque du collège',[
             f'Une mosaïque comporte {rows} lignes de {cols} carreaux. Le club veut prévoir {reserve} carreaux supplémentaires pour les pertes.',
             f'La boîte A contient {a_size} carreaux et coûte {pa} €. La boîte B en contient {b_size} et coûte {pb} €. Il est possible de mélanger les deux offres.'
-        ],['Combien de carreaux sont nécessaires pour la mosaïque seule ?','Quel est le besoin total, réserve comprise ?','Quel serait le coût si seuls des lots A étaient achetés ?','Quel serait le coût si seuls des lots B étaient achetés ?','Quel est le coût minimal en combinant librement les boîtes A et B ?'],
+        ],['Combien de carreaux sont nécessaires pour la mosaïque seule ?','Quel est le besoin total, réserve comprise ?','Quel serait le coût si seuls des lots A étaient achetés ?','Quel serait le coût si seules des boîtes B étaient achetées ?','Quel est le coût minimal en combinant librement les boîtes A et B ?'],
         [rows*cols,need,purea,pureb,sol[0]],['Carreaux de mosaïque','Carreaux nécessaires','Coût lots A','Coût lots B','Coût optimal'],['carreaux','carreaux','€','€','€'],['Q','Q','B','B','C'],[
             f'{rows}×{cols}={rows*cols}.',f'{rows*cols}+{reserve}={need}.',f'⌈{need}/{a_size}⌉×{pa}={purea} €.',f'⌈{need}/{b_size}⌉×{pb}={pureb} €.',f'Mélange optimal : {sol[2]} boîte(s) A et {sol[3]} boîte(s) B, soit {sol[0]} € au total ; le surplus est de {sol[4]} carreaux.'
         ],dict(kind='n9_mosaique',rows=rows,cols=cols,reserve=reserve,a_size=a_size,pa=pa,b_size=b_size,pb=pb))
@@ -11934,7 +11937,8 @@ def _n9_v2_reviser(ex):
         title='La bibliothèque de mangas — commande de colis'
         final=int(find(r'\*\*(\d+) mangas sur les étagères\*\*')[1]);returned=v(2);damaged=int(find(r'Elle retire \*\*(\d+) mangas abîmés')[1]);after=final+returned-damaged
         variation=int(v(3));ans[3]=abs(variation);labels[3]='Nombre de mangas gagnés ou perdus'
-        qs[3]='Au cours de la semaine, le nombre de mangas sur les étagères a-t-il augmenté ou diminué ? De combien de mangas ?'
+        qs[3]=('De combien de mangas le stock sur les étagères a-t-il augmenté pendant la semaine ?' if variation>=0
+               else 'De combien de mangas le stock sur les étagères a-t-il diminué pendant la semaine ?')
         b[3]=(f'Mangas reçus : {v(1)} (réponse 1). Prêts : {returned} (réponse 2).\n'
               f'{v(1)} + '+str(int(find(r'puis \*\*(\d+) mangas\*\* offerts')[1]))+' − '+str(damaged)+f' − {returned} = {variation}.\n'
               +('**Augmentation de '+str(abs(variation))+' mangas.**' if variation>=0 else '**Diminution de '+str(abs(variation))+' mangas.**'))
@@ -11952,6 +11956,10 @@ def _n9_v2_reviser(ex):
           f'après le retour des emprunts, {damaged} mangas usés sont retirés. La bibliothèque souhaite avoir au moins {target} mangas. Le fournisseur propose des colis A de {sa} mangas à {pa} € et des colis B de {sb} mangas à {pb} €. Au maximum trois colis B sont disponibles, mais les colis A sont sans limite. Les deux types peuvent être combinés ; les colis sont indivisibles.')
         ans[5]=best[0];labels[5]='Coût minimal de commande'
         rows,_,opts=_n9_v2_make_1d(shortage,sa,pa,sb,pb,3)
+        if 2*sb >= shortage:
+            rows += ('\nDeux colis B couvrent déjà le besoin : un colis B '
+                     'supplémentaire coûterait davantage sans réduire le nombre '
+                     'nécessaire de colis A, déjà nul.')
         b[5]=(f'Après retour et retrait : {final} + {returned} − {damaged} = {after} mangas.\n'
               f'Besoin : {target} − {after} = {shortage} mangas.\n'+rows+f'\n**Coût minimal : {best[0]} €, avec {best[3]} colis A et {best[2]} colis B.**')
     elif mid=='P9-M06':
@@ -11985,9 +11993,9 @@ def _n9_v2_reviser(ex):
         assert countA*priceA==v(3) and countB*priceOldB==v(4), mid+' : Q3/Q4 incohérentes'
         extra=rng.choice([800,1200,1600,1800,2200,2800]);newmass=mass+extra;priceB=rng.randint(max(1,initialB-5),max(1,initialB-1))
         bmax=min(3,_n9_v2_ceil(newmass,capB))
-        rows,best,_=_n9_v2_make_1d(newmass,capA,priceA,capB,priceB,bmax, minb=1)
-        qs[5]=_n9_v2_change_challenge('Quel est le coût minimal pour stocker tous les matériaux de la collecte élargie ?',
-          f'le collège collecte encore {_n9_v2_fmt(extra/1000)} kg de matériaux. Les capacités restent identiques. A coûte {priceA} € par conteneur et B propose {priceB} € par conteneur à condition d’en louer au moins un. Au maximum trois B sont disponibles ; les conteneurs A sont sans limite. Tous les conteneurs sont entiers.')
+        rows,best,_=_n9_v2_make_1d(newmass,capA,priceA,capB,priceB,bmax, minb=0)
+        qs[5]=_n9_v2_change_challenge('Quel est le coût minimal pour stocker les matériaux conservés après le premier tri, augmentés de la nouvelle collecte ?',
+          f'après le premier tri, le collège collecte encore {_n9_v2_fmt(extra/1000)} kg de matériaux. Les capacités restent identiques. A coûte {priceA} € par conteneur et B coûte {priceB} € par conteneur si cette offre est utilisée. Au maximum trois B sont disponibles ; les conteneurs A sont sans limite. Tous les conteneurs sont entiers.')
         ans[5]=best[0];labels[5]='Coût minimal du stockage'
         b[5]=(f'Masse totale : {mass} g (réponse 2) + {extra} g = {newmass} g.\n'+rows+
               f'\n**Coût minimal : {best[0]} €, avec {best[3]} conteneurs A et {best[2]} conteneurs B.**')
