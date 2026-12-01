@@ -10000,6 +10000,8 @@ def _mc_uniformiser_exercice(exercice):
         + "\n\n**Méthode et calculs détaillés**\n\n"
         + ancien_corrige + calcul_final
     )
+    if identifiant == "P7-M13":
+        resultat["correction"] = re.sub(r'\b1 robots\b', '1 robot', resultat["correction"])
     resultat["champs_reponse"] = nouveaux_champs
     resultat["mathicap_questions_uniformisees"] = 3
     resultat["mathicap_revision_pedagogique"] = (
@@ -10249,12 +10251,14 @@ def _mc_new_n8(idx,seed=None):
         km_a=round(a*scale/100000,2)
         km_b=round(b*scale/100000,2)
         new_a=round((a+detour)*scale/100000,2)
+        ecart=round(abs(new_a-km_b),2)
+        fr_km=lambda value:f'{value:.2f}'.rstrip('0').rstrip('.').replace('.',',')
         return _mc_new_problem(8,idx,seed,'La carte du rallye d’orientation',[
             f'Une carte est à l’échelle 1:{scale}. Le sentier A mesure {a} cm sur la carte et le sentier B {b} cm.',
             f'Une déviation augmente le sentier A de {detour} cm sur cette même carte. On conserve les mêmes unités de conversion.'
         ],['Quelle est la longueur réelle du sentier A, en kilomètres ?','Quelle est la longueur réelle du sentier B, en kilomètres ?','Quelle sera la longueur réelle du sentier A après déviation ?','Quel sentier est le plus court après la déviation : A ou B (C s’ils sont égaux) ?','Quelle distance réelle sépare les deux sentiers après la déviation ?'],
-        [km_a,km_b,new_a,_mc_new_choose_a_b(new_a,km_b),abs(new_a-km_b)],['Distance A','Distance B','Distance A modifiée','Sentier le plus court','Écart de distance'],['km','km','km','','km'],['D','D','D','C','D'],[
-            f'{a}×{scale} cm = {km_a} km.',f'{b}×{scale} cm = {km_b} km.',f'({a}+{detour})×{scale} cm = {new_a} km.',f'Comparer {new_a} et {km_b} : réponse {_mc_new_choose_a_b(new_a,km_b)}.',f'|{new_a}−{km_b}|={abs(new_a-km_b)} km.'
+        [km_a,km_b,new_a,_mc_new_choose_a_b(new_a,km_b),ecart],['Distance A','Distance B','Distance A modifiée','Sentier le plus court','Écart de distance'],['km','km','km','','km'],['D','D','D','C','D'],[
+            f'{a}×{scale} cm = {fr_km(km_a)} km.',f'{b}×{scale} cm = {fr_km(km_b)} km.',f'({a}+{detour})×{scale} cm = {fr_km(new_a)} km.',f'Comparer {fr_km(new_a)} et {fr_km(km_b)} : réponse {_mc_new_choose_a_b(new_a,km_b)}.',f'|{fr_km(new_a)}−{fr_km(km_b)}|={fr_km(ecart)} km.'
         ],dict(kind='n8_orientation',scale=scale,a=a,b=b,detour=detour))
     elif idx==23:
         surface=rng.randint(35,80);qty=rng.randint(2,5);stock=rng.randint(20,60); bag_a=rng.choice([10,15]);price_a=rng.randint(8,14);bag_b=rng.choice([16,20]);price_b=rng.randint(14,23)
@@ -11800,6 +11804,9 @@ def _n9_v2_update(ex,questions=None,bodies=None,answers=None,labels=None,prepend
                lambda m:'1 '+{'conteneurs':'conteneur','navettes':'navette','paquets':'paquet','kits':'kit','boîtes':'boîte','lots':'lot','colis':'colis','rouleaux':'rouleau','missions':'mission','cristaux':'cristal','ordinaires':'ordinaire','rares':'rare','difficiles':'difficile','faciles':'facile','terrains':'terrain','tirages':'tirage','unités':'unité','doses':'dose','carreaux':'carreau','coffres':'coffre','aventuriers':'aventurier','pièces':'pièce','batteries':'batterie','équipes':'équipe','séries':'série','souvenirs':'souvenir','spectateurs':'spectateur','billets':'billet'}[m[1]],parts[1])
         fragments.append('\n\n'.join(parts))
     out['correction']='\n\n'.join(fragments)
+    if out.get('id') == 'P9-M22':
+        out['correction'] = re.sub(r'\b1 tirages? supplémentaires\b',
+                                   '1 tirage supplémentaire', out['correction'])
     out['mathicap_revision_n9']='relecture-pedagogique-20261122'
     return out
 
