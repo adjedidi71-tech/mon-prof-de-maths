@@ -754,6 +754,10 @@ Limites à conserver : pas d'accès de cette passation aux consoles privées Sup
 
 **Ce document et ses annexes n'ont pas été publiés sur GitHub par la passation.** Ils sont prêts à être placés à la racine (`HANDOFF.md`) et, si souhaité, dans `docs/production/` pour les outils et preuves. Avant publication, tenir compte de la visibilité du dépôt et des documents organisateur. Ne pas ajouter de secret, de données personnelles d'élève ou de fichier de travail non nécessaire.
 
+## 14. Suivi depuis la passation
+
+- **1er décembre 2026 — lots 1 et 2 (Claude), PR #2.** Kit V2 intégré dans `docs/production/MathiCap_Kit_V2/` ; test P8-M10 aligné sur l'écart positif (CI rouge depuis `3ed48e2`) ; `.gitignore` ajouté ; `validation_independante_v3.py` archivé (faux écart sur P9-M06). Constat : 0 modèle sur 76 réellement annoté (les 31 entrées historiques visent d'anciens schémas) ; registre `ANNOTATIONS_BANQUE_20261201` ajouté pour les 76 modèles. Historique : `mathicap_historique.id_modele_pour_niveau` rattache les 5 reclassés à leur niveau réel. Banque inchangée. Rapport et tests : `docs/production/audits/lot2_20261201/RAPPORT.md`. Points à arbitrer par l'utilisateur : « écart signé » dans P8-M24 Q5, double question dans P7-M09 Q4, validation des codes d'annotation. Tests Streamlit/Supabase du lot 2 non exécutés par Claude.
+
 ---
 
 ## Par où commencer (résumé, 10 lignes maximum)

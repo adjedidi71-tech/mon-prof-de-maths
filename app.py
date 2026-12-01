@@ -10,6 +10,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from google import genai
 from groq import Groq
 from banque_priorites import generer_exercices_priorites
+from mathicap_historique import id_modele_pour_niveau
 import banque_priorites as _mc_banque_priorites
 from copy import deepcopy
 from supabase import create_client
@@ -8284,19 +8285,12 @@ def generer_exercice(chapitre, partie, difficulte, type_exercice):
     }
    
 def _mathicap_id_modele_priorites(ident, difficulte):
-    """Rattache aussi les cinq anciens IDs aux modèles actuels correspondants."""
-    if not isinstance(ident, str):
-        return None
-    niveau = 6 + difficulte
-    prefixe = f"P{niveau}-M"
-    if ident.startswith(prefixe):
-        return ident
-    anciens = {1: 6, 2: 7, 3: 8, 4: 9, 5: 10} if difficulte == 1 else {i: i for i in range(1, 6)}
-    if ident.startswith(f"P{niveau}-"):
-        suffixe = ident[len(f"P{niveau}-"):]
-        if suffixe.isdigit() and int(suffixe) in anciens:
-            return f"{prefixe}{anciens[int(suffixe)]:02d}"
-    return None
+    """Rattache un ID au niveau réel du modèle (reclassements compris).
+
+    Rattache aussi les cinq anciens IDs aux modèles actuels correspondants.
+    Logique dans `mathicap_historique` pour pouvoir la tester sans Streamlit.
+    """
+    return id_modele_pour_niveau(ident, difficulte)
 
 
 def _mathicap_cle_historique_priorites(eleve_id, difficulte):

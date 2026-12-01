@@ -15,6 +15,7 @@ Parcours actuellement développé : 5e, chapitre 1 « Opérations », clôturé 
 - `banque_priorites.py` : banque des exercices du chapitre Opérations
   (référence validée : blob Git `af69779534c74baf2b7a314fc3b178dbd0754a2a`)
 - `mathicap_*.py` et `auth_persistante.py` : composants métier et authentification
+- `docs/production/audits/` : rapports d'audit et de tests archivés par lot
 - `requirements.txt` : dépendances de déploiement
 
 Les secrets (`SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_SECRET_KEY`,
@@ -29,6 +30,9 @@ Commande : `python -m unittest discover -p "test_*.py" -v`
 - `test_calculs_independants_actuels.py` : recalcul indépendant, depuis
   l'énoncé, de trois modèles représentatifs (100 tirages chacun). Pour P8-M10,
   la question 5 attend l'écart de prix positif (décision du lot 05).
+- `test_competences_historique.py` : annotations de compétences des 76 modèles
+  (`mathicap_competences.py`) et rattachement de l'historique des tirages au
+  niveau réel des modèles reclassés (`mathicap_historique.py`).
 
 Le workflow GitHub `.github/workflows/test-banque.yml` exécute un contrôle de
 syntaxe puis cette suite à chaque push et pull request.

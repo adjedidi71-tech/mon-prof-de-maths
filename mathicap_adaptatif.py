@@ -54,8 +54,9 @@ def questions_pedagogiques(exercice, resultats_champs):
         if isinstance(competence, str) and competence.strip():
             g["competences"].add(competence.strip()[:100])
     # Les métadonnées pédagogiques explicites sont prioritaires.
-    # Le répertoire contrôlé prend le relais pour 31 modèles déterministes
-    # du chapitre Opérations ; pas de déduction depuis une position seule.
+    # Le répertoire contrôlé prend le relais pour les modèles du chapitre
+    # Opérations (schémas historiques et banque du 1/12/2026) ; pas de
+    # déduction depuis une position seule.
     etiquettes = competences_par_question(exercice) if numero_fiable else {}
     questions = [
         {"numero": numero, "bonne": all(g["bonnes_champs"]),
