@@ -1197,7 +1197,7 @@ def generer_modele_p7_patisserie():
         f"Vérification : {disponibles} = "
         f"{par_sachet} × {sachets} + {reste}.\n\n"
         f"On peut vendre {sachets} sachets complets.\n"
-        f"{reste} biscuits restent hors des sachets.\n\n"
+        f"{reste} {'biscuit reste' if reste == 1 else 'biscuits restent'} hors des sachets.\n\n"
         "**3. Bénéfice du club**\n\n"
         f"Recette : {sachets} × {prix_sachet} "
         f"= {recette} €.\n\n"
@@ -2809,7 +2809,7 @@ def generer_modele_p7_echecs():
             {"id": "r1", "question": 1, "libelle": "Adversaires par joueur", "type": "nombre", "attendu": adversaires, "unite": "adversaires"},
             {"id": "r2", "question": 2, "libelle": "Parties distinctes", "type": "nombre", "attendu": rencontres, "unite": "parties"},
             {"id": "r3", "question": 3, "libelle": "Recettes des inscriptions", "type": "nombre", "attendu": recettes, "unite": "€"},
-            {"id": "r4", "question": 4, "libelle": "Écart après dépenses", "type": "nombre", "attendu": abs(solde), "unite": "€"},
+            {"id": "r4", "question": 4, "libelle": "Montant restant ou manquant après dépenses", "type": "nombre", "attendu": abs(solde), "unite": "€"},
         ],
     })
 
@@ -3301,7 +3301,7 @@ def generer_modele_p7_carte_orientation():
     distance_b = round(longueur_b * coefficient_dixieme / 10, 1)
     retour_a = round((longueur_a + detour_cm) * coefficient_dixieme / 10, 1)
     distance_parcourue = round(distance_a + min(retour_a, distance_b), 1)
-    format_dec = lambda x: f"{x:.1f}".replace(".", ",")
+    format_dec = lambda x: f"{x:.1f}".rstrip("0").rstrip(".").replace(".", ",")
     retour = "A, avec sa déviation" if retour_a < distance_b else "B"
     enonce = (
         "**La carte du parcours d'orientation**\n\n"
@@ -7449,8 +7449,8 @@ def _mc_v3_preparer(exercice, par_id, regles, blocs):
         maxi=reste//cout_parcelle
         contexte=(f"\n\n**Nouveau défi :** après le choix du projet le moins "
                   "coûteux, le collège envisage des parcelles supplémentaires. "
-                  f"Chaque nouvelle parcelle nécessite {parcelle} plants à "
-                  f"{prix_plant} € et {7} € de matériel, sans autre frais. "
+                  f"Chaque nouvelle parcelle nécessite {parcelle} plants coûtant chacun "
+                  f"{prix_plant} €, et {7} € de matériel, sans autre frais. "
                   "Les parcelles ne peuvent pas être financées partiellement.\n\n")
         par_id["mc_v3_q5"]=_mc_v3_champ("mc_v3_q5",maxi,"Parcelles supplémentaires", "parcelles")
         regles=[*regles[:-1],("mc_v3_q5","Combien de parcelles supplémentaires le collège peut-il financer au maximum avec le budget qui restera après le projet retenu ?")]
@@ -9525,6 +9525,8 @@ def _mc_n8_numeriques_lisibles(texte):
     # Uniquement les développements décimaux anormalement longs, pas les grands entiers.
     texte=re.sub(r'(?<![\d,.])-?\d+[.,]\d{7,}(?!\d)', nettoie, texte)
     texte=re.sub(r'(?<=\d)\.(?=\d)', ',', texte)
+    # Un montant entier ne doit pas être affiché comme 19,0 €.
+    texte=re.sub(r'(?<!\d)(\d+),0+(?=\s*€)', r'\1', texte)
     return texte
 
 
@@ -9739,8 +9741,7 @@ def _mc_finaliser_questions_n8_20261119(ex):
         old=re.search(r'5\. Après la hausse, quelle est la différence signée[^\n]+',enonce)
         if old is None:raise ValueError('P8-M10 : ancienne Q5 introuvable')
         enonce=enonce[:old.start()]+(
-            "5. Après l’augmentation, soustrais le prix de l’entreprise B "
-            "à celui de l’entreprise A. Quel résultat obtiens-tu ?"
+            "5. Après l’augmentation, quel est l’écart de prix entre l’entreprise A et l’entreprise B ?"
         )+enonce[old.end():]
         # Convertir l'expression en calcul simple, et éliminer les artefacts Markdown.
         haut=re.search(r"l[’']entreprise ([AB]) augmente ses frais fixes de (\d+) €", enonce, re.I)
@@ -9750,9 +9751,11 @@ def _mc_finaliser_questions_n8_20261119(ex):
         prix_a=init_a+(augmentation if entreprise=='A' else 0)
         prix_b=init_b+(augmentation if entreprise=='B' else 0)
         difference=prix_a-prix_b
+        # Le champ demande un écart de prix (valeur absolue), pas un solde signé.
         if difference!=champs[4]['attendu']:
             raise ValueError(f'P8-M10 : écart automatique incohérent {difference} != {champs[4]["attendu"]}')
-        champs[4]['libelle']='Prix A moins prix B'
+        champs[4]['attendu']=abs(difference)
+        champs[4]['libelle']='Écart de prix'
         conclusion=(f"Le résultat négatif signifie que l'entreprise A coûte {abs(difference)} € de moins que B."
                     if difference<0 else
                     f"Le résultat positif signifie que l'entreprise A coûte {difference} € de plus que B."
@@ -9765,7 +9768,8 @@ def _mc_finaliser_questions_n8_20261119(ex):
             f"**Entreprise A :** {init_a} + {augmentation} = **{prix_a} €**.\n\n")
         r5+=(f"**Entreprise B :** {init_b} + {augmentation} = **{prix_b} €**.\n\n"
              if entreprise=='B' else f"**Entreprise B :** {init_b} € (inchangé).\n\n")
-        r5+=f"Différence : {prix_a} − {prix_b} = **{difference} €**.\n\n{conclusion}"
+        r5+=(f"Écart de prix : {max(prix_a,prix_b)} − {min(prix_a,prix_b)} "
+             f"= **{abs(difference)} €**.\n\n{conclusion}")
         corr=corr[:corr.index('**Réponse 5 —')]+r5
 
     if nom=='P8-M08':
@@ -10241,8 +10245,10 @@ def _mc_new_n8(idx,seed=None):
         ],dict(kind='n8_jeu',start=start,win=win,reward=reward,loss=loss,spent=spent,goal=goal,normal=normal,rare=rare,preparation=1,strategie_gagnante=strategie_voulue))
     elif idx==22:
         scale=rng.choice([10000,20000,25000]); a=rng.randint(12,30);b=rng.randint(13,31);detour=rng.randint(3,12)
-        km_a=a*scale/100000;km_b=b*scale/100000;new_a=(a+detour)*scale/100000
-        # distances en km arrondies exact au centième grâce aux échelles retenues
+        # Distances exprimées avec au plus deux décimales (sans bruit flottant).
+        km_a=round(a*scale/100000,2)
+        km_b=round(b*scale/100000,2)
+        new_a=round((a+detour)*scale/100000,2)
         return _mc_new_problem(8,idx,seed,'La carte du rallye d’orientation',[
             f'Une carte est à l’échelle 1:{scale}. Le sentier A mesure {a} cm sur la carte et le sentier B {b} cm.',
             f'Une déviation augmente le sentier A de {detour} cm sur cette même carte. On conserve les mêmes unités de conversion.'
@@ -12231,7 +12237,8 @@ def _n9_v2_reviser(ex):
         nx,ny=a['needx'],a['needy'];cap=min(a['max_b'],4);rows,best,_=_n9_v2_make_2d(nx,ny,a['ax'],a['ay'],a['pa'],a['bx'],a['by'],a['pb'],cap)
         ans[5]=best[0]
         b[5]=(f'Besoin : {nx} unités de carburant et {ny} unités de bouclier (énoncé).\n'
-              +rows.replace(' N et ',' carburant et ').replace(' K.',' bouclier.')+f'\n**Coût minimal : {best[0]} cristaux, avec {best[3]} coffres A et {best[2]} coffres B.**')
+              +rows.replace(' N et ',' carburant et ').replace(' K.',' bouclier.').replace(' €',' cristaux')
+              +f'\n**Coût minimal : {best[0]} cristaux, avec {best[3]} coffres A et {best[2]} coffres B.**')
     elif mid=='P9-M24':
         title='La soirée cinéma — nouvelles inscriptions'
         b[5]=oldb[5]
