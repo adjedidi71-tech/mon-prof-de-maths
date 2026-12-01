@@ -6818,7 +6818,7 @@ REGLES = {
         ('r1', 'Combien de centimètres de ruban faut-il pour un fanion ?'),
         ('r2', 'Combien de centimètres de ruban faut-il pour tous les fanions ?'),
         ('r3', 'Combien de rouleaux faut-il acheter au minimum ?'),
-        ('r4', 'Combien de petits nœuds complets peut-on faire avec la chute du dernier rouleau ?'),
+        ('r4', 'Combien de petits nœuds complets peut-on faire avec la longueur non utilisée sur le dernier rouleau ?'),
     ],
     "P7-M24": [
         ("r1", "Combien d'élèves sont présents le matin ?"),
@@ -7372,7 +7372,7 @@ def _mc_v3_preparer(exercice, par_id, regles, blocs):
         par_id["r4"]["attendu"]=details["noeuds_dernier"]
         par_id["r4"]["libelle"]="Nœuds depuis le dernier rouleau"
         regles=[*regles[:-1],(regles[-1][0],
-            "Avec la chute du dernier rouleau uniquement, combien de nœuds complets peut-on fabriquer ? Calcule d'abord la longueur utilisée dans ce dernier rouleau, puis la longueur disponible pour les nœuds, sans raccorder les chutes.")]
+            "Avec la longueur non utilisée sur le dernier rouleau uniquement, combien de nœuds complets peut-on fabriquer ? Calcule d'abord la longueur utilisée dans ce dernier rouleau, puis la longueur disponible pour les nœuds, sans raccorder les chutes.")]
         calcul=("**Défi final — chute du dernier rouleau :** "
                 f"après {details['fanions_dernier']} fanions, il reste "
                 f"{details['longueur_rouleau_cm']} − "
@@ -9470,6 +9470,10 @@ def _mc_n8_polish(ex):
     sorties=[]
     for i, (champ, detail) in enumerate(zip(champs, etapes), 1):
         valeur=champ['attendu']
+        if valeur == 1:
+            champ['unite'] = {'boîtes':'boîte','rouleaux':'rouleau','robots':'robot',
+                              'biscuits':'biscuit','trajets':'trajet','cars':'car',
+                              'missions':'mission','tirages':'tirage'}.get(champ.get('unite'), champ.get('unite'))
         fmt=f(valeur) if isinstance(valeur,(int,float)) and not isinstance(valeur,bool) else str(valeur)
         unite=champ.get('unite','') or ''
         rep=fmt + ((' '+unite) if unite else '')
@@ -9936,6 +9940,10 @@ def _mc_uniformiser_exercice(exercice):
         if cle not in par_id:
             raise ValueError(f"Champ attendu absent : {identifiant}/{cle}")
         champ = par_id[cle]
+        if champ.get("attendu") == 1:
+            champ["unite"] = {"cars":"car", "biscuits":"biscuit", "rouleaux":"rouleau",
+                              "boîtes":"boîte", "missions":"mission", "trajets":"trajet",
+                              "robots":"robot", "tirages":"tirage"}.get(champ.get("unite"), champ.get("unite"))
         if identifiant == "P8-M04" and cle == "r3" and champ["attendu"] == 1:
             champ["unite"] = "boîte"
         if champ["type"] not in ("nombre", "choix"):
@@ -10151,7 +10159,7 @@ def _mc_new_n8(idx,seed=None):
         nroll=_mc_new_ceil(flags,perroll);extra_roll=_mc_new_ceil(flags+extra,perroll)-nroll
         return _mc_new_problem(8,idx,seed,'Les fanions du tournoi de lecture',[
             f'Le collège fabrique {flags} fanions identiques. Chaque fanion utilise trois morceaux de ruban de {cut} cm.',
-            f'Le ruban est vendu par rouleaux de {roll} cm. On ne raccorde jamais deux rouleaux. Après le premier achat, le club décide de fabriquer {extra} fanions supplémentaires.'
+            f'Le ruban est vendu par rouleaux de {roll} cm. On ne raccorde jamais deux rouleaux. Après le premier achat, le club décide de fabriquer {extra} fanions supplémentaires. La longueur de ruban encore disponible sur le dernier rouleau est conservée et peut être utilisée pour ces nouveaux fanions.'
         ],['Combien de centimètres faut-il pour un fanion ?','Combien de fanions complets peut-on couper dans un rouleau ?','Combien de rouleaux faut-il acheter pour la première commande ?','Combien de centimètres reste-t-il sur le dernier rouleau après les fanions initialement prévus ?','Combien de rouleaux supplémentaires faut-il pour fabriquer les fanions ajoutés ?'],
         [ribbon,perroll,nroll,roll-(flags-(nroll-1)*perroll)*ribbon,extra_roll],['Ruban par fanion','Fanions par rouleau','Rouleaux initiaux','Chute dernier rouleau','Nouveaux rouleaux'],['cm','fanions','rouleaux','cm','rouleaux'],['Q','L','L','R','L'],[
             f'3×{cut}={ribbon} cm.',f'{roll} ÷ {ribbon} donne {perroll} fanions entiers.',f'⌈{flags}/{perroll}⌉={nroll} rouleaux.',f'Dernier rouleau : {flags-(nroll-1)*perroll} fanions, donc {roll}−{flags-(nroll-1)*perroll}×{ribbon}={roll-(flags-(nroll-1)*perroll)*ribbon} cm de chute.',f'Pour {flags+extra} fanions il faut {_mc_new_ceil(flags+extra,perroll)} rouleaux au total, soit {extra_roll} de plus.'
@@ -10507,7 +10515,7 @@ def _mc_new_n9(idx,seed=None):
         return _mc_new_problem(9,idx,seed,'Les tirages photographiques et les chutes',[
             f'L’exposition a besoin d’au moins {need} tirages photographiques. Le collège ne peut stocker que {waste} tirages supplémentaires au maximum.',
             f'Un lot A contient {sza} tirages et coûte {pa} €. Un lot B en contient {szb} et coûte {pb} €. Les deux types peuvent être combinés ; il faut satisfaire la demande sans dépasser le stock maximal.'
-        ],['Combien de tirages faut-il au minimum pour l’exposition ?','Quel est le maximum de tirages autorisé, en comptant le surplus ?','Quel serait le nombre de lots A sans contrainte de surplus ?','Quel serait le nombre de lots B sans contrainte de surplus ?','Quel est le coût minimal des lots A et B combinés en respectant à la fois le minimum et le maximum de tirages ?'],
+        ],['Combien de tirages faut-il au minimum pour l’exposition ?','Quel est le maximum de tirages autorisé, en comptant le surplus ?','Quel serait le nombre de lots nécessaires si l’on achetait uniquement des lots A, sans appliquer la limite de surplus ?','Quel serait le nombre de lots nécessaires si l’on achetait uniquement des lots B, sans appliquer la limite de surplus ?','Quel est le coût minimal des lots A et B combinés en respectant à la fois le minimum et le maximum de tirages ?'],
         [need,need+waste,_mc_new_ceil(need,sza),_mc_new_ceil(need,szb),best[0]],['Besoin minimal','Stock maximal','Lots A sans limite','Lots B sans limite','Coût admissible minimal'],['tirages','tirages','lots','lots','€'],['Q','Q','L','L','C'],[
             f'Le besoin est {need} tirages.',f'{need}+{waste}={need+waste} tirages au maximum.',f'⌈{need}/{sza}⌉={_mc_new_ceil(need,sza)}.',f'⌈{need}/{szb}⌉={_mc_new_ceil(need,szb)}.',f'Examiner les couples dont la quantité est entre {need} et {need+waste} : {best[2]} A + {best[3]} B donnent {need+best[4]} tirages pour {best[0]} €.'
         ],dict(kind='n9_photo',need=need,waste=waste,sza=sza,szb=szb,pa=pa,pb=pb))
@@ -11748,6 +11756,11 @@ def _n9_v2_update(ex,questions=None,bodies=None,answers=None,labels=None,prepend
             c['attendu']=v
             c['type']='nombre' if isinstance(v,(float,int)) else 'choix'
             if c['type']=='nombre':c.pop('options',None)
+    for champ in out['champs_reponse']:
+        if champ.get('attendu') == 1:
+            champ['unite']={'trajets':'trajet','rouleaux':'rouleau','boîtes':'boîte',
+                            'missions':'mission','tirages':'tirage','robots':'robot',
+                            'cars':'car'}.get(champ.get('unite'),champ.get('unite'))
     # Les valeurs monétaires entières de MC006 ne doivent pas apparaître
     # avec un suffixe .0 dans les réponses attendues.
     if out.get('id') == 'P9-M08':
@@ -12163,7 +12176,7 @@ def _n9_v2_reviser(ex):
     elif mid=='P9-M18':
         need=a['need'];rows,best,_=_n9_v2_make_1d(need,a['a_size'],a['pa'],a['b_size'],a['pb'],4,fee=a['fee'])
         qs[5]=_n9_v2_change_challenge('Quel est le coût minimal des accessoires pour le concours ?',
-          'le fournisseur B ne dispose que de quatre paquets pour cette commande. Les paquets A sont disponibles sans limitation. Les frais de livraison de B ne sont payés qu’une seule fois si des paquets B sont commandés.')
+          'Pour le nouveau défi seulement, le fournisseur B ne dispose que de quatre paquets. Les paquets A sont disponibles sans limitation. Les frais de livraison de B ne sont payés qu’une seule fois si des paquets B sont commandés.')
         ans[5]=best[0];labels[5]='Coût minimal des accessoires'
         b[5]=(f'Besoin : {need} accessoires, comme annoncé dans l’énoncé.\n'+rows+
              f'\n**Coût minimal : {best[0]} €, avec {best[3]} paquets A et {best[2]} paquets B.**')
@@ -12177,6 +12190,9 @@ def _n9_v2_reviser(ex):
               f'\n**Coût minimal : {best[0]} €, avec {best[3]} kits A et {best[2]} kits B.**')
     elif mid=='P9-M20':
         need=a['n'];rows,best,_=_n9_v2_make_1d(need,a['a_size'],a['pa'],a['b_size'],a['pb'],3)
+        if need <= 3*a['b_size']:
+            b[4]=(f'Les trois trajets B peuvent transporter {3*a["b_size"]} cartons, '
+                  f'soit davantage que les {need} à livrer ; il reste donc 0 carton pour A.')
         ans[5]=best[0]
         b[5]=(f'{need} cartons à transporter (énoncé), trois trajets B au maximum.\n'+rows+
              f'\n**Coût minimal : {best[0]} €, avec {best[3]} trajets A et {best[2]} trajets B.**')
