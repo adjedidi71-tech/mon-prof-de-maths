@@ -670,7 +670,7 @@ ANNOTATIONS_BANQUE_20261201 = {
     'P8-M24': {  # N8
         'codes': 'Q L L D R',
         'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
-        'libelles': (('Nombre de rencontres',), ('Matchs simultanés',), ('Séries de matchs',), ('Durée du tournoi',), ('Écart de temps',)),
+        'libelles': (('Nombre de rencontres',), ('Matchs simultanés',), ('Séries de matchs',), ('Durée du tournoi',), ('Minutes restantes ou manquantes',)),
     },
     'P8-M25': {  # N8
         'codes': 'Q Q R B C',

@@ -29,7 +29,9 @@ def check(x,m):
         else: errors.append('type de réponse non pris en charge')
     q=en.split('**Questions**',1)[-1]; qs=list(re.finditer(r'^\s*(\d+)\.\s+\S',q,re.M))
     expect('**Questions**' in en and [int(z[1]) for z in qs]==list(range(1,n+1)),'numérotation des questions')
-    expect(not re.search(r'\b(?:différence|variation|solde)\s+signé[e]?s?\b|\b(?:soustrais|divise|multiplie|additionne)\b',q,re.I),'consigne opératoire ou signée')
+    # Guide V2, règle 0.2 : aucun « signé/signée » dans les questions
+    # (« écart signé », « différence signée », « solde signé »…).
+    expect(not re.search(r'\bsign(?:é|ée|és|ées)\b|\b(?:soustrais|divise|multiplie|additionne)\b',q,re.I),'consigne opératoire ou signée')
     markers=list(re.finditer(r'\*\*Nouveau défi\s*:\*\*',en,re.I)); required=m.get('defi_obligatoire',m['niveau']==9)
     expect(len(markers)<=1 and (not required or len(markers)==1),'nombre de nouveaux défis')
     if markers:

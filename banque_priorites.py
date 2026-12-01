@@ -9406,7 +9406,13 @@ def _mc_n8_revision_fusionnee_20261119(ex):
         d[3]=(f"Matchs : {v[2]} × {a['matchtime']} = {v[2]*a['matchtime']} min.\n"
               f"Pauses : ({v[2]} − 1) × {a['breaktime']} = {(v[2]-1)*a['breaktime']} min.\n"
               f"Total : {v[2]*a['matchtime']} + {(v[2]-1)*a['breaktime']} = **{v[3]} min**.")
-        d[4]=f"{a['duration']} − {v[3]} = **{v[4]} min**." + (f" Il manque {abs(v[4])} min." if v[4]<0 else f" Il reste {v[4]} min." if v[4]>0 else ' La durée est exactement suffisante.')
+        # Q5 demande un nombre positif de minutes restantes ou manquantes ;
+        # le sens est déduit des durées, jamais du signe de la réponse.
+        reste=a['duration']-v[3];assert abs(reste)==v[4]
+        d[4]=(f"Durée réservée : {a['duration']} min. Durée du tournoi : {v[3]} min (réponse 4).\n"
+              +(f"{a['duration']} − {v[3]} = **{v[4]} min**. Il restera {v[4]} min après le tournoi." if reste>0 else
+                f"{v[3]} − {a['duration']} = **{v[4]} min**. Il manquera {v[4]} min pour terminer le tournoi." if reste<0 else
+                f"Les deux durées sont égales : **0 min**. Il ne restera ni ne manquera de temps."))
     elif nom=='P8-M25':
         d[0]=f"{a['boxes']} × {a['per']} = **{v[0]} portions**."
         d[1]=f"{v[0]} − {a['spoiled']} = **{v[1]} portions**."
@@ -9671,7 +9677,7 @@ def _mc_n8_details_pour_nouveaux(ex, etapes):
                    f"Il y a {series} − 1 = {series-1} pauses de {pause} min, soit {(series-1)*pause} min. "
                    f"Durée totale : {series*matchtime} + {(series-1)*pause} = {f(v[3])} min.")
         etapes[4]=(f"Durée autorisée : {a['duration']} min ; durée du tournoi : {f(v[3])} min. "
-                   f"Différence (limite − durée) : {a['duration']} − {f(v[3])} = {f(v[4])} min.")
+                   f"Différence entre les deux durées : {f(v[4])} min.")
     elif n=='P8-M25':
         manque=a['target']-(a['boxes']*a['per']-a['spoiled'])
         na=(manque+a['pack_a']-1)//a['pack_a'];nb=(manque+a['pack_b']-1)//a['pack_b']
@@ -9915,7 +9921,7 @@ def _mc_uniformiser_exercice(exercice):
             regles[-1] = ("r5", (
                 "S’il achète cet équipement, combien de pièces lui restera-t-il ?"
                 if possible else
-                "Peut-il acheter l'équipement ? Combien de pièces lui manque-t-il ?"))
+                "Combien de pièces lui manque-t-il pour acheter cet équipement ?"))
         elif identifiant == "P7-M10":
             possible = par_id["r4"]["attendu"] == "Oui"
             regles[-1] = ("r5", (
@@ -10324,9 +10330,9 @@ def _mc_new_n8(idx,seed=None):
             f'{teams} équipes doivent se rencontrer chacune une seule fois. Une rencontre dure {matchtime} minutes.',
             f'Le gymnase dispose de {courts} terrains. Chaque équipe ne peut disputer qu’un seul match à la fois. Entre deux séries de matchs, il y a {breaktime} minutes de pause, jamais après la dernière série.',
             f'La journée sportive réserve {duration} minutes à ce tournoi.'
-        ],['Combien de rencontres faut-il organiser au total, sans compter deux fois les mêmes équipes ?','Combien de matchs peuvent se dérouler simultanément ?','Combien de séries de matchs faut-il au minimum, chaque équipe ne jouant qu’un match par série ?','Quelle est la durée minimale du tournoi, pauses comprises ?','Quel est l’écart signé entre la durée réservée et la durée du tournoi (positif s’il reste du temps, négatif sinon) ?'],
-        [matches,matchs_simultanes,slots,total,duration-total],['Nombre de rencontres','Matchs simultanés','Séries de matchs','Durée du tournoi','Écart de temps'],['matchs','matchs','séries','min','min'],['Q','L','L','D','R'],[
-            f'{teams}×({teams}−1)÷2={matches} rencontres.',f'Il faut deux équipes distinctes par match : {teams} équipes permettent {teams//2} rencontres à la fois. Le gymnase dispose de {courts} terrains ; on retient le plus petit des deux nombres, soit {matchs_simultanes} matchs simultanés.',f'{matches} ÷ {matchs_simultanes} impose {slots} séries.',f'{slots}×{matchtime}+({slots}−1)×{breaktime}={total} min.',f'{duration}−{total}={duration-total} min.'
+        ],['Combien de rencontres faut-il organiser au total, sans compter deux fois les mêmes équipes ?','Combien de matchs peuvent se dérouler simultanément ?','Combien de séries de matchs faut-il au minimum, chaque équipe ne jouant qu’un match par série ?','Quelle est la durée minimale du tournoi, pauses comprises ?','Combien de minutes resteront après le tournoi ou combien de minutes manqueront pour le terminer ?'],
+        [matches,matchs_simultanes,slots,total,abs(duration-total)],['Nombre de rencontres','Matchs simultanés','Séries de matchs','Durée du tournoi','Minutes restantes ou manquantes'],['matchs','matchs','séries','min','min'],['Q','L','L','D','R'],[
+            f'{teams}×({teams}−1)÷2={matches} rencontres.',f'Il faut deux équipes distinctes par match : {teams} équipes permettent {teams//2} rencontres à la fois. Le gymnase dispose de {courts} terrains ; on retient le plus petit des deux nombres, soit {matchs_simultanes} matchs simultanés.',f'{matches} ÷ {matchs_simultanes} impose {slots} séries.',f'{slots}×{matchtime}+({slots}−1)×{breaktime}={total} min.',f'Comparer {duration} min réservées et {total} min de tournoi : {abs(duration-total)} min.'
         ],dict(kind='n8_tournoi',teams=teams,matchtime=matchtime,courts=courts,breaktime=breaktime,duration=duration))
     elif idx==25:
         boxes=rng.randint(12,25);per=rng.randint(8,14); spoiled=rng.randint(7,25);target=rng.randint(220,360);pack_a=rng.choice([10,12]);cost_a=rng.randint(9,15);pack_b=rng.choice([15,18]);cost_b=rng.randint(16,25)
@@ -10855,7 +10861,9 @@ def _mc_n8_choix_observe_20261119(ex):
         cb = ((manque + a['pack_b'] - 1)//a['pack_b'])*a['cost_b']
         return moins_cher(ca, cb)
     if mid == 'P8-M24':
-        return 'A' if val(5) > 0 else ('B' if val(5) < 0 else 'egalite')
+        # R5 est un nombre positif : comparer la durée réservée à la durée (Q4).
+        reste = a['duration'] - val(4)
+        return 'A' if reste > 0 else ('B' if reste < 0 else 'egalite')
     raise KeyError(f'Pas de contrôle A/B pour {mid}')
 
 
