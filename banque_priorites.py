@@ -3014,7 +3014,7 @@ def generer_modele_p7_course_solidaire():
             {"id": "r1", "question": 1, "libelle": "Tours parcourus", "type": "nombre", "attendu": tours, "unite": "tours"},
             {"id": "r2", "question": 2, "libelle": "Distance cumulée", "type": "nombre", "attendu": distance, "unite": "km"},
             {"id": "r3", "question": 3, "libelle": "Somme des parrainages", "type": "nombre", "attendu": recettes, "unite": "€"},
-            {"id": "r4", "question": 4, "libelle": "Écart avec l'objectif", "type": "nombre", "attendu": ecart, "unite": "€"},
+            {"id": "r4", "question": 4, "libelle": ("Dépassement de l'objectif" if suffisant else "Montant manquant pour atteindre l'objectif"), "type": "nombre", "attendu": ecart, "unite": "€"},
         ],
     })
 
@@ -3108,7 +3108,7 @@ def generer_modele_p7_defi_lecture():
         "1. Combien de pages le groupe a-t-il déjà lues ?\n\n"
         "2. Combien de pages le groupe prévoit-il de lire au cours des jours restants, sans effort supplémentaire ?\n\n"
         "3. Combien de pages le groupe aura-t-il lues au total s'il respecte ce rythme ?\n\n"
-        "4. Combien de pages le groupe doit-il lire par jour, au minimum, "
+        "4. Combien de pages par jour pour l’ensemble du groupe faut-il lire, au minimum, "
         "pour atteindre son objectif commun ?"
     )
     quotient, reste = divmod(pages_restantes, jours)
@@ -3563,7 +3563,7 @@ def generer_modele_p8_clubs():
             {
                 "id": "r3",
                 "question": 3,
-                "libelle": "Somme à partager",
+                "libelle": "Somme totale à partager entre les clubs",
                 "type": "nombre",
                 "attendu": somme_a_partager,
                 "unite": "€"
@@ -6812,7 +6812,7 @@ REGLES = {
         ("r1", "Combien de pages le groupe a-t-il déjà lues ?"),
         ("r2", "Combien de pages le groupe prévoit-il de lire au cours des jours restants, sans effort supplémentaire ?"),
         ("r3", "Combien de pages le groupe aura-t-il lues au total s'il respecte ce rythme ?"),
-        ("r4", "Combien de pages le groupe doit-il lire par jour, au minimum, pour atteindre son objectif commun ?"),
+        ("r4", "Combien de pages par jour pour l’ensemble du groupe faut-il lire, au minimum, pour atteindre son objectif commun ?"),
     ],
     "P7-M23": [
         ('r1', 'Combien de centimètres de ruban faut-il pour un fanion ?'),
@@ -9357,7 +9357,8 @@ def _mc_n8_revision_fusionnee_20261119(ex):
         d[3]=f"Transport A : {v[2]} × {a['buscost']} = {v[2]*a['buscost']} €.\nTotal : {v[1]} + {v[2]*a['buscost']} = **{v[3]} €**."
         totalb=v[1]+a['groupbuscost'];assert min(v[3],totalb)==v[4]
         d[4]=(f"**Transport A :** {v[3]} € (réponse 4).\n\n"
-              f"**Transport B :** {v[1]} + {a['groupbuscost']} = **{totalb} €**.\n\n"
+              f"**Transport B :** entrées {v[1]} € + forfait du transporteur B {a['groupbuscost']} €, "
+              f"soit {v[1]} + {a['groupbuscost']} = **{totalb} €**.\n\n"
               f"**Budget minimal : {v[4]} € — le transporteur {'A' if v[3]<totalb else 'B' if totalb<v[3] else 'A ou B'}"
               +(' est le moins cher.**' if v[3]!=totalb else ' coûte le même prix.**'))
     elif nom=='P8-M21':
@@ -10081,7 +10082,7 @@ def _mc_new_n8(idx,seed=None):
         a=_mc_new_ceil(n,cap_a)*price_a;b=_mc_new_ceil(n,cap_b)*price_b;nn=n+add;aa=_mc_new_ceil(nn,cap_a)*price_a;bb=_mc_new_ceil(nn,cap_b)*price_b
         return _mc_new_problem(8,idx,seed,'Les navettes du musée',[
             f'{n} collégiens doivent se rendre au musée. Le transporteur A propose une navette de {cap_a} places à {price_a} € par navette ; B propose une navette de {cap_b} places à {price_b} €.',
-            f'Une navette ne peut pas dépasser sa capacité. Après le premier devis, {add} participants s’ajoutent au groupe.'
+            f'Une navette ne peut pas dépasser sa capacité. Pour chaque trajet, le collège choisit un seul transporteur : les navettes A et B ne peuvent pas être combinées. Après le premier devis, {add} participants s’ajoutent au groupe.'
         ],['Combien de navettes A faut-il pour le groupe initial ?','Quel est le coût total avec A pour le groupe initial ?','Quel est le coût total avec B pour le groupe initial ?','Quel est le coût le plus bas pour le groupe initial ?','Quel est le coût minimal de transport après l’arrivée des nouveaux participants ?'],
         [_mc_new_ceil(n,cap_a),a,b,min(a,b),min(aa,bb)],['Navettes A','Coût A','Coût B','Coût initial minimal','Coût final minimal'],['navettes','€','€','€','€'],['L','B','B','C','C'],[
             f'Il faut ⌈{n}/{cap_a}⌉ = {_mc_new_ceil(n,cap_a)} navettes A.',f'{_mc_new_ceil(n,cap_a)} × {price_a} = {a} €.',f'B : ⌈{n}/{cap_b}⌉ = {_mc_new_ceil(n,cap_b)} navettes à {price_b} €, soit {b} €.',f'Minimum entre {a} et {b} : {min(a,b)} €.',f'Nouveau groupe : {nn}. A : ⌈{nn}/{cap_a}⌉ × {price_a} = {aa} € ; B : ⌈{nn}/{cap_b}⌉ × {price_b} = {bb} €. Minimum : {min(aa,bb)} €.'
@@ -10165,7 +10166,7 @@ def _mc_new_n8(idx,seed=None):
             f'Le collège a installé {faucets} économiseurs A sur des robinets. Chaque économiseur A fait gagner {liters} litres par jour. On mesure l’économie pendant {days} jours.',
             f'L’objectif est d’économiser au moins {goal} litres. Pour équiper d’autres robinets, le collège peut choisir le modèle A à {price_a} € l’unité, ou un nouveau modèle B économisant {liters_b} litres par jour, à {price_b} € l’unité. Pour les nouveaux équipements, on choisit un seul modèle.'
         ],['Combien de litres un économiseur A fait-il économiser pendant toute la période ?','Combien de litres les économiseurs déjà installés font-ils économiser ensemble ?','Combien de litres manque-t-il pour atteindre l’objectif ?','Combien d’économiseurs A supplémentaires faudrait-il au minimum ?','Quel est le coût minimal des nouveaux économiseurs, en choisissant soit seulement A, soit seulement B ?'],
-        [liters*days,savings,deficit,count_a,min(a,b)],['Économie d’un A','Économie totale','Économie manquante','Nombre de A supplémentaires','Coût minimal de l’équipement'],['L','L','L','économiseurs','€'],['Q','Q','R','L','C'],[
+        [liters*days,savings,deficit,count_a,min(a,b)],['Économie d’un A','Économie totale','Économie manquante','Nombre de A supplémentaires','Coût des nouveaux économiseurs à acheter'],['L','L','L','économiseurs','€'],['Q','Q','R','L','C'],[
             f'{liters}×{days}={liters*days} L.',f'{faucets}×{liters*days}={savings} L.',f'{goal}−{savings}={deficit} L.',f'⌈{deficit}/{liters*days}⌉={count_a} économiseurs A.',f'Offre A : {count_a}×{price_a}={a} € ; offre B : ⌈{deficit}/({liters_b}×{days})⌉×{price_b}={count_b}×{price_b}={b} €. Choisir le coût minimal : {min(a,b)} €.'
         ],dict(kind='n8_eau',faucets=faucets,liters=liters,days=days,goal=goal,price_a=price_a,liters_b=liters_b,price_b=price_b))
     elif idx==20:
@@ -10539,7 +10540,9 @@ def _mc_new_n9(idx,seed=None):
             'La capacité de la salle choisie ne peut jamais être dépassée.'
         ],['Combien de spectateurs sont initialement inscrits ?','Combien de places la salle A peut-elle proposer avec l’extension ?','Quel est le prix complet de A pour le groupe initial (extension comprise si nécessaire) ?','Quel est le prix complet de B pour le groupe initial ?','Si '+str(extra)+' autres spectateurs s’inscrivent, quel est le financement supplémentaire minimal pour choisir la salle admissible la moins chère, en recalculant les deux devis ?'],
         [people,cap_a+upgrade,cost_a(people),cost_b(people),best-budget],['Spectateurs initiaux','Capacité A étendue','Coût A initial','Coût B initial','Financement après inscriptions'],['personnes','places','€','€','€'],['Q','L','B','B','C'],[
-            f'{people} personnes.',f'{cap_a}+{upgrade}={cap_a+upgrade} places.',f'{fee_a}+{people}×{each_a}'+(f'+{upgrade_fee}' if people>cap_a else '')+f'={cost_a(people)} €.',f'{fee_b}+{people}×{each_b}={cost_b(people)} €.',f'Nouveau groupe {people+extra} : A coûte {cost_a(people+extra)} €'+(' et est admissible' if val_a_after else ' mais sa capacité est insuffisante')+f'; B coûte {cost_b(people+extra)} € et reste admissible. Meilleur devis : {best} € ; budget {budget} € ; manque {best-budget} €.'
+            f'{people} personnes.',f'{cap_a}+{upgrade}={cap_a+upgrade} places.',f'La salle A contient initialement {cap_a} places pour {people} spectateurs ; '
+            + (f'une extension de {upgrade} places est nécessaire. Coût : {fee_a} + {people} × {each_a} + {upgrade_fee} (extension) = {cost_a(people)} €.'
+               if people>cap_a else f'aucune extension n’est nécessaire. Coût : {fee_a} + {people} × {each_a} = {cost_a(people)} €.'),f'{fee_b}+{people}×{each_b}={cost_b(people)} €.',f'Nouveau groupe {people+extra} : A coûte {cost_a(people+extra)} €'+(' et est admissible' if val_a_after else ' mais sa capacité est insuffisante')+f'; B coûte {cost_b(people+extra)} € et reste admissible. Meilleur devis : {best} € ; budget {budget} € ; manque {best-budget} €.'
         ],dict(kind='n9_cinema',people=people,extra=extra,budget=budget,fee_a=fee_a,each_a=each_a,cap_a=cap_a,fee_b=fee_b,each_b=each_b,cap_b=cap_b,upgrade=upgrade,upgrade_fee=upgrade_fee))
     elif idx==25:
         flags=rng.randint(33,85);side=rng.randint(30,55);base=rng.randint(45,70);perimeter=2*side+base
@@ -11822,7 +11825,7 @@ def _n9_v2_reviser(ex):
     if mid=='P8-M03':
         ra=int(v(2)); rb=int(v(3));reserve=rng.randint(40,max(45,min(120,ra,rb)-10))
         qs[4]=f'Le joueur souhaite garder {reserve} pièces en réserve. Quel montant maximal pourrait-il consacrer à un équipement en choisissant le chemin le plus avantageux ?'
-        budget=max(ra,rb)-reserve;ans[4]=budget;labels[4]='Budget maximal pour un équipement'
+        budget=max(ra,rb)-reserve;ans[4]=budget;labels[4]='Budget maximal pour un équipement (pièces)'
         b[4]=(f'Chemin A : {ra} pièces (réponse 2), soit {ra} − {reserve} = {ra-reserve} pièces.\n'
               f'Chemin B : {rb} pièces (réponse 3), soit {rb} − {reserve} = {rb-reserve} pièces.\n'
               f'**Montant maximal : {budget} pièces**, en choisissant le chemin {"A" if ra>rb else "B"}.')
@@ -11832,8 +11835,8 @@ def _n9_v2_reviser(ex):
             ca=ra-toll;cb=rb+coffers*gain-tool
             if ca!=cb and ('A' if ca>cb else 'B')==chosen and abs(ca-cb)<=140:break
         else:raise ValueError(mid+' choix du chemin impossible')
-        qs[5]=_n9_v2_change_challenge('Après ces changements, combien de pièces de plus le meilleur chemin permet-il de conserver ? Précise le chemin retenu dans ton raisonnement.',
-          f'le chemin A comporte désormais un péage de {toll} pièces. Sur le chemin B, le joueur trouve {coffers} coffre'+('s' if coffers>1 else '')+f' supplémentaire'+('s' if coffers>1 else '')+f' de {gain} pièces chacun, mais doit acheter un outil de {tool} pièces pour les ouvrir.')
+        qs[5]=_n9_v2_change_challenge('Après ces changements, combien de pièces de plus le meilleur chemin permet-il de conserver ? Explique au brouillon quel chemin donne ce résultat.',
+          f'le chemin A comporte désormais un péage de {toll} pièces. Sur le chemin B, le joueur trouve {coffers} coffre'+('s' if coffers>1 else '')+f' supplémentaire'+('s' if coffers>1 else '')+f' de {gain} pièces chacun et doit obligatoirement ouvrir tous les coffres supplémentaires. Pour cela, il achète un outil coûtant {tool} pièces.')
         ans[5]=abs(ca-cb);labels[5]='Avantage du chemin choisi'
         b[5]=(f'Chemin A : {ra} − {toll} = {ca} pièces (réponse 2).\n'
               f'Chemin B : {rb} + {coffers} × {gain} − {tool} = {cb} pièces (réponse 3).\n'
