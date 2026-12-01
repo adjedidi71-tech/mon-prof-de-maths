@@ -1765,7 +1765,7 @@ def generer_modele_p7_cartes():
         f"{emplacements_vides} : {cartes_par_lot} → "
         f"quotient {quotient}, reste {reste}.\n\n"
         + (
-            f"Après {quotient} lots, il manque encore {reste} cartes. "
+            f"Après {quotient} lots, il manque encore {reste} {'carte' if reste == 1 else 'cartes'}. "
             "Un dernier lot est donc nécessaire.\n\n"
             if reste else
             f"Le reste est nul : {quotient} lots suffisent.\n\n"
@@ -2705,7 +2705,7 @@ def generer_modele_p7_plantations():
         f"= {graines_planche} graines par planche.\n"
         f"{graines_restantes} ÷ {graines_planche} : quotient entier {planches_supp}, "
         f"reste {graines_restantes % graines_planche}.\n"
-        f"Il peut donc préparer {planches_supp} planches supplémentaires complètes."
+        f"Il peut donc préparer {planches_supp} {'planche supplémentaire complète' if planches_supp == 1 else 'planches supplémentaires complètes'}."
     )
     return _mc_uniformiser_exercice({
         "id": "P7-M16", "titre": "Les plantations du collège",
@@ -2875,7 +2875,7 @@ def generer_modele_p7_fresque():
             {"id": "r1", "question": 1, "libelle": "Surface totale", "type": "nombre", "attendu": surface, "unite": "m²"},
             {"id": "r2", "question": 2, "libelle": "Surface pour deux couches", "type": "nombre", "attendu": surface_peindre, "unite": "m²"},
             {"id": "r3", "question": 3, "libelle": "Pots nécessaires", "type": "nombre", "attendu": pots, "unite": "pots"},
-            {"id": "r4", "question": 4, "libelle": "Écart avec le budget", "type": "nombre", "attendu": abs(budget - cout), "unite": "€"},
+            {"id": "r4", "question": 4, "libelle": ("Montant manquant pour l'achat" if manque else "Budget restant après achat"), "type": "nombre", "attendu": abs(budget - cout), "unite": "€"},
         ],
     })
 
@@ -5738,7 +5738,7 @@ def generer_modele_p9_festival(seed=None):
         f"{personnes} × ({billets} + {repas}) = {frais_communs} €.\n\n"
 
         "**4. Coûts globaux**\n\n"
-        f"Transport A : {fixe_a} + {km_total} × {prix_km_a} "
+        f"Transport A : {fixe_a} + (2 × {km_aller} km) × {prix_km_a} €/km "
         f"= {bus_a} €.\n\n"
 
         f"Transport B : {fixe_b} + {personnes} × {prix_personne_b} "
@@ -9921,6 +9921,8 @@ def _mc_uniformiser_exercice(exercice):
         if cle not in par_id:
             raise ValueError(f"Champ attendu absent : {identifiant}/{cle}")
         champ = par_id[cle]
+        if identifiant == "P8-M04" and cle == "r3" and champ["attendu"] == 1:
+            champ["unite"] = "boîte"
         if champ["type"] not in ("nombre", "choix"):
             raise ValueError(f"Champ non automatiquement évalué : {identifiant}/{cle}")
         champ["question"] = position
@@ -10552,7 +10554,7 @@ def _mc_new_n9(idx,seed=None):
             'Un fanion doit être réalisé dans un seul rouleau, sans raccord. Les chutes d’un rouleau ne sont pas reportées sur un autre. On peut mélanger les achats de rouleaux A et B.'
         ],['Quelle longueur de ruban faut-il pour un fanion ?','Combien de fanions complets produit un rouleau A ?','Combien de fanions complets produit un rouleau B ?','Quel serait le coût en n’achetant que des rouleaux A ?','Quel est le coût minimal en combinant les rouleaux A et B, sans raccord entre rouleaux ?'],
         [perimeter,cap_a,cap_b,purea,sol[0]],['Ruban par fanion','Capacité A','Capacité B','Coût A seul','Coût optimal'],['cm','fanions','fanions','€','€'],['Q','L','L','B','C'],[
-            f'2×{side}+{base}={perimeter} cm.',f'{len_a}//{perimeter}={cap_a} fanions complets.',f'{len_b}//{perimeter}={cap_b} fanions complets.',f'⌈{flags}/{cap_a}⌉×{pa}={purea} €.',f'Chercher le mélange le moins cher : {sol[2]} rouleau(x) A et {sol[3]} B permettent {sol[2]*cap_a+sol[3]*cap_b} fanions, coût {sol[0]} €.'
+            f'2×{side}+{base}={perimeter} cm.',f'{len_a} ÷ {perimeter} : quotient {cap_a}, reste {len_a%perimeter} cm de ruban. Le rouleau permet {cap_a} fanions complets.',f'{len_b} ÷ {perimeter} : quotient {cap_b}, reste {len_b%perimeter} cm de ruban. Le rouleau permet {cap_b} fanions complets.',f'⌈{flags}/{cap_a}⌉×{pa}={purea} €.',f'Chercher le mélange le moins cher : {sol[2]} rouleau(x) A et {sol[3]} B permettent {sol[2]*cap_a+sol[3]*cap_b} fanions, coût {sol[0]} €.'
         ],dict(kind='n9_rubans',flags=flags,side=side,base=base,len_a=len_a,len_b=len_b,pa=pa,pb=pb))
     raise ValueError(f'Modèle N9 inconnu {idx}')
 
@@ -11729,6 +11731,13 @@ def _n9_v2_update(ex,questions=None,bodies=None,answers=None,labels=None,prepend
             c['attendu']=v
             c['type']='nombre' if isinstance(v,(float,int)) else 'choix'
             if c['type']=='nombre':c.pop('options',None)
+    # Les valeurs monétaires entières de MC006 ne doivent pas apparaître
+    # avec un suffixe .0 dans les réponses attendues.
+    if out.get('id') == 'P9-M08':
+        champ_financement = out['champs_reponse'][4]
+        valeur_financement = champ_financement['attendu']
+        if isinstance(valeur_financement, float) and valeur_financement.is_integer():
+            champ_financement['attendu'] = int(valeur_financement)
     if labels:
         for i,label in labels.items():out['champs_reponse'][i-1]['libelle']=label
     if title:out['titre']=title
