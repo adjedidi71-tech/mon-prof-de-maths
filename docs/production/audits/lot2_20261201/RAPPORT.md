@@ -50,6 +50,8 @@ Elles ne s'appliquent qu'aux anciens schémas et sont conservées telles quelles
 
 ## Annotations proposées pour validation
 
+> Mise à jour du 1/12/2026 (lot 3) : à la suite de l'arbitrage de l'utilisateur, P8-M03 passe à `R R R C R` et P8-M15 à `L L L R B` ; le libellé R5 de P8-M24 devient « Minutes restantes ou manquantes ». La table ci-dessous conserve les propositions initiales.
+
 Codes : B coûts et budgets ; C comparaisons et décisions ; D durées et distances ; L lots, capacités et partages ; Q quantités et totaux ; R restes et écarts. Règles appliquées dans l'ordre : C (choix ou optimum), R (reste, manque, écart, économie, dépassement), L (lots, contenants, groupes complets, capacité), D (durée ou distance), B (montant en euros), Q (autre quantité).
 
 | Modèle | Niveau | Titre | Q1 | Q2 | Q3 | Q4 | Q5 |

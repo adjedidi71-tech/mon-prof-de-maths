@@ -437,6 +437,8 @@ LIBELLES_ACCEPTES_PAR_MODELE = {'P7-M01': (('Piles nécessaires',), ('Paquets à
 #   D  durée ou distance parcourue ;
 #   B  montant en euros (coût, recettes, dépenses, bénéfice) ;
 #   Q  autre quantité ou total.
+# Arbitrages de l'utilisateur (1/12/2026, après contre-expertise) : P8-M03
+# Q1–Q3 en R (soldes de pièces) ; P8-M15 Q5 en B (coût des lots nécessaires).
 # Le niveau indiqué en commentaire est le niveau réel du modèle (les cinq
 # modèles reclassés gardent leur identifiant historique).
 ANNOTATIONS_BANQUE_20261201 = {
@@ -626,7 +628,7 @@ ANNOTATIONS_BANQUE_20261201 = {
         'libelles': (('Mangas après réception',), ('Mangas disponibles',), ('Mangas manquants',), ('Coût des lots A',), ('Coût minimal',)),
     },
     'P8-M15': {  # N8
-        'codes': 'L L L R C',
+        'codes': 'L L L R B',
         'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
         'libelles': (('Capacité moteurs',), ('Capacité batteries',), ('Robots réalisables',), ('Batteries manquantes',), ('Coût des composants',)),
     },
@@ -691,7 +693,7 @@ ANNOTATIONS_BANQUE_20261201 = {
         'libelles': (('Robots selon moteurs',), ('Robots selon batteries',), ('Robots complets',), ('Batteries manquantes',), ('Achats au coût minimal',)),
     },
     'P8-M03': {  # N9
-        'codes': 'Q Q Q C R',
+        'codes': 'R R R C R',
         'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
         'libelles': (('Pièces après missions et potions',), ('Solde final du chemin A',), ('Solde final du chemin B',), ('Budget maximal pour un équipement (pièces)',), ('Avantage du chemin choisi',)),
     },
