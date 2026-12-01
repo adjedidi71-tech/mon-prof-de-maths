@@ -2882,16 +2882,16 @@ def generer_modele_p7_fresque():
 
 def generer_modele_p7_carnets_transport():
     """N7 : trois offres A/B/C calculées, puis choix direct de la moins chère."""
-    categorie = random.choice(["A", "B", "C"])
+    # Un carnet de 10 billets est toujours moins cher que 10 billets à l'unité.
+    # Garder des tirages où B ou C est optimal, sans créer d'égalité.
+    categorie = random.choice(["B", "C"])
     voyageurs = random.randint(38, 116)
     while voyageurs % 5 == 0 or (categorie == "B" and (voyageurs*2) % 10 < 6):
         voyageurs = random.randint(38, 116)
     billets = voyageurs * 2
     carnets, billets_isoles = divmod(billets, 10)
     prix_unitaire = random.randint(2, 6)
-    if categorie == "A":
-        prix_carnet = random.randint(11*prix_unitaire, 13*prix_unitaire)
-    elif categorie == "B":
+    if categorie == "B":
         prix_carnet = random.randint(4*prix_unitaire, billets_isoles*prix_unitaire - 1)
     else:
         prix_carnet = random.randint(billets_isoles*prix_unitaire+1, 9*prix_unitaire)
@@ -2910,8 +2910,8 @@ def generer_modele_p7_carnets_transport():
         "**Questions**\n\n"
         "1. **Choix A :** combien coûterait l'achat de tous les billets à l'unité ?\n\n"
         "2. **Choix B :** combien coûteraient des carnets entiers en quantité suffisante ?\n\n"
-        "3. **Choix C :** combien coûteraient des carnets complets, "
-        "complétés par les billets restants achetés à l'unité ?\n\n"
+        "3. **Choix C :** quel est le coût en achetant le maximum de carnets entiers "
+        "sans dépasser le besoin, puis les billets restants à l'unité ?\n\n"
         "4. Quel est le choix le moins cher : A, B ou C ?"
     )
     correction = (
@@ -2922,8 +2922,9 @@ def generer_modele_p7_carnets_transport():
         f"{billets} ÷ 10 : quotient {carnets}, reste {billets_isoles}. "
         f"Il faut {carnets+1} carnets pour couvrir tous les billets.\n"
         f"Coût : {carnets+1} × {prix_carnet} = {cout_carnets} €.\n\n"
-        "**3. Choix C — carnets et billets à l'unité**\n\n"
-        f"{carnets} carnets et {billets_isoles} billets à l'unité.\n"
+        "**3. Choix C — maximum de carnets entiers, puis billets restants à l'unité**\n\n"
+        f"{billets} ÷ 10 : quotient {carnets}, reste {billets_isoles}.\n"
+        f"On achète {carnets} carnets sans dépasser le besoin et {billets_isoles} billets à l'unité.\n"
         f"Coût : {carnets} × {prix_carnet} + {billets_isoles} × {prix_unitaire} "
         f"= {cout_mixte} €.\n\n"
         "**4. Comparaison**\n\n"
@@ -6786,7 +6787,7 @@ REGLES = {
     "P7-M19": [
         ('r1', "Choix A — combien coûteraient tous les billets à l'unité ?"),
         ('r2', 'Choix B — combien coûteraient suffisamment de carnets entiers ?'),
-        ('r3', "Choix C — combien coûteraient des carnets complétés par des billets à l'unité ?"),
+        ('r3', "Choix C — quel est le coût en achetant le maximum de carnets entiers sans dépasser le besoin, puis les billets restants à l'unité ?"),
         ('r4', 'Quel choix coûte le moins cher : A, B ou C ?'),
     ],
     "P7-M20": [
