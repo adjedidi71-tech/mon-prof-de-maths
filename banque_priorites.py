@@ -2898,7 +2898,10 @@ def generer_modele_p7_carnets_transport():
     cout_unite = billets * prix_unitaire
     cout_carnets = (carnets + 1)*prix_carnet
     cout_mixte = carnets*prix_carnet + billets_isoles*prix_unitaire
-    options = {"A":cout_unite, "B":cout_carnets, "C":cout_mixte}
+    # Le choix A est calculé pour la comparaison pédagogique, mais un carnet
+    # coûte toujours moins cher que dix billets à l'unité : seuls B et C
+    # peuvent être retenus comme meilleure solution.
+    options = {"B":cout_carnets, "C":cout_mixte}
     gagnant = min(options, key=options.get)
     enonce = (
         "**Les carnets de transport**\n\n"
@@ -2912,7 +2915,7 @@ def generer_modele_p7_carnets_transport():
         "2. **Choix B :** combien coûteraient des carnets entiers en quantité suffisante ?\n\n"
         "3. **Choix C :** quel est le coût en achetant le maximum de carnets entiers "
         "sans dépasser le besoin, puis les billets restants à l'unité ?\n\n"
-        "4. Quel est le choix le moins cher : A, B ou C ?"
+        "4. Quel choix coûte le moins cher : B ou C ?"
     )
     correction = (
         "**1. Choix A — uniquement des billets à l'unité**\n\n"
@@ -2928,7 +2931,7 @@ def generer_modele_p7_carnets_transport():
         f"Coût : {carnets} × {prix_carnet} + {billets_isoles} × {prix_unitaire} "
         f"= {cout_mixte} €.\n\n"
         "**4. Comparaison**\n\n"
-        f"A : {cout_unite} € ; B : {cout_carnets} € ; C : {cout_mixte} €.\n"
+        f"B : {cout_carnets} € ; C : {cout_mixte} €.\n"
         f"**Choix {gagnant}** : coût minimal {options[gagnant]} €."
     )
     return _mc_uniformiser_exercice({
@@ -2938,7 +2941,7 @@ def generer_modele_p7_carnets_transport():
             {"id":"r1", "question":1, "libelle":"Coût du choix A", "type":"nombre", "attendu":cout_unite, "unite":"€"},
             {"id":"r2", "question":2, "libelle":"Coût du choix B", "type":"nombre", "attendu":cout_carnets, "unite":"€"},
             {"id":"r3", "question":3, "libelle":"Coût du choix C", "type":"nombre", "attendu":cout_mixte, "unite":"€"},
-            {"id":"r4", "question":4, "libelle":"Choix le moins cher", "type":"choix", "attendu":gagnant, "options":["A","B","C"]},
+            {"id":"r4", "question":4, "libelle":"Choix le moins cher", "type":"choix", "attendu":gagnant, "options":["B","C"]},
         ],
     })
 
@@ -6788,7 +6791,7 @@ REGLES = {
         ('r1', "Choix A — combien coûteraient tous les billets à l'unité ?"),
         ('r2', 'Choix B — combien coûteraient suffisamment de carnets entiers ?'),
         ('r3', "Choix C — quel est le coût en achetant le maximum de carnets entiers sans dépasser le besoin, puis les billets restants à l'unité ?"),
-        ('r4', 'Quel choix coûte le moins cher : A, B ou C ?'),
+        ('r4', 'Quel choix coûte le moins cher : B ou C ?'),
     ],
     "P7-M20": [
         ("r1", "Combien de tours ont été réalisés par l'ensemble des groupes ?"),
@@ -10342,7 +10345,7 @@ def _mc_new_n9(idx,seed=None):
             f'Pour les moteurs : lot M1 de {ms1} moteurs à {mp1} €, ou lot M2 de {ms2} moteurs à {mp2} €.',
             f'Pour les batteries : lot B1 de {bs1} batteries à {bp1} €, ou lot B2 de {bs2} batteries à {bp2} €.',
             'Chaque lot est indivisible. Pour un même composant, on choisit un seul format de lot, mais le format des moteurs peut être différent de celui des batteries.'
-        ],['Combien de robots les moteurs actuels permettent-ils de fabriquer ?','Combien de robots les batteries actuelles permettent-elles de fabriquer ?','Combien de robots complets peut-on fabriquer aujourd’hui ?','Combien de batteries supplémentaires faut-il pour atteindre l’objectif ?','Quel est le coût total minimal des lots de moteurs et de batteries nécessaires en comparant les quatre formats disponibles ?'],
+        ],['Combien de robots les moteurs actuels permettent-ils de fabriquer ?','Combien de robots les batteries actuelles permettent-elles de fabriquer ?','Combien de robots complets peut-on fabriquer aujourd’hui ?','Combien de batteries supplémentaires faut-il pour atteindre l’objectif ? Les besoins en moteurs seront également pris en compte lors du choix final des achats.','Quel est le coût total minimal des lots de moteurs et de batteries nécessaires en comparant les quatre formats disponibles ?'],
         [motors//2,batteries//3,capacity,need_b,cost],['Robots selon moteurs','Robots selon batteries','Robots complets','Batteries manquantes','Achats au coût minimal'],['robots','robots','robots','batteries','€'],['L','L','L','R','C'],[
             f'{motors} ÷ 2 = {motors//2} robots.',f'{batteries} ÷ 3 = {batteries//3} robots.',f'Le minimum est {capacity} robots.',f'{target}×3−{batteries}={need_b} batteries.',f'Moteurs manquants : {need_m}. M1 coûte {option_m[0][0]} €, M2 {option_m[1][0]} €. Batteries : B1 coûte {option_b[0][0]} €, B2 {option_b[1][0]} €. Retenir {best_m[1]} et {best_b[1]}, soit {cost} €.'
         ],dict(kind='n9_robotique',target=target,motors=motors,batteries=batteries,ms1=ms1,ms2=ms2,mp1=mp1,mp2=mp2,bs1=bs1,bs2=bs2,bp1=bp1,bp2=bp2))
@@ -11947,8 +11950,8 @@ def _n9_v2_reviser(ex):
         title='Le spectacle solidaire — bénéfice et capacité de la salle'
         target=int(find(r'accroître son bénéfice ACTUEL de \*\*(\d+) €')[1]);oldcap=int(find(r'La salle possède (\d+) rangées de (\d+) places')[1])*int(find(r'La salle possède (\d+) rangées de (\d+) places')[2]);reserve=int(find(r'(\d+) places sont réservées')[1]);places=oldcap-reserve-v(1)
         price=int(find(r'vend \d+ billets élèves à (\d+) €')[1]);prog=int(find(r'coût de (\d+) € par programme')[1]);net=price-prog;n=_n9_v2_ceil(target,net);balance=places-n
-        qs[5]=_n9_v2_change_challenge('Après cette vente, combien de places resteront libres ou combien de places manqueront ?',
-          f'le collège cherche à augmenter son bénéfice de {target} € en vendant de nouveaux billets élèves. Chaque nouveau spectateur reçoit un programme au même prix. La capacité de la salle ne change pas.')
+        qs[5]=_n9_v2_change_challenge('Si le collège voulait atteindre cette hausse de bénéfice, combien de places supplémentaires lui manqueraient ou resteraient disponibles ?',
+          f'le collège souhaiterait augmenter son bénéfice d’au moins {target} € en vendant de nouveaux billets élèves. Chaque nouveau spectateur recevrait un programme au même prix. La capacité de la salle ne changerait pas.')
         ans[5]=abs(balance);labels[5]='Places libres ou manquantes'
         b[5]=(f'Gain net par billet : {price} − {prog} = {net} €.\n'
              f'Billets nécessaires : {target} ÷ {net} → {n}.\n'
