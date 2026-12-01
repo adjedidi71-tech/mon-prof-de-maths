@@ -57,8 +57,13 @@ class TestCalculsIndependantsActuels(unittest.TestCase):
             cout_a_apres = cout_a + (augmentation if entreprise == 'A' else 0)
             cout_b_apres = cout_b + (augmentation if entreprise == 'B' else 0)
             with self.subTest(graine=graine):
+                # Q5 demande l'écart de prix après la hausse : une valeur
+                # positive (décision du lot 05, HANDOFF §8.1), jamais un
+                # solde signé.
+                self.assertNotEqual(cout_a_apres, cout_b_apres)
                 self.assertEqual(attendus(ex), [total, cout_a, cout_b,
-                    'A' if cout_a < cout_b else 'B', cout_a_apres - cout_b_apres])
+                    'A' if cout_a < cout_b else 'B',
+                    abs(cout_a_apres - cout_b_apres)])
 
     def test_n9_tournoi_100_tirages(self):
         for graine in range(100):

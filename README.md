@@ -1,30 +1,55 @@
 # MathiCap — Dépôt de l'application
 
-Application pédagogique de mathématiques (Streamlit, Supabase).
+Application pédagogique de mathématiques pour le collège (Streamlit, Supabase).
+Parcours actuellement développé : 5e, chapitre 1 « Opérations », clôturé le
+1er décembre 2026 (76 modèles de problèmes N7–N9 : 26 / 24 / 26).
+
+## Documents de référence
+- `HANDOFF.md` : dossier de passation (état, décisions, feuille de route).
+- `docs/production/MathiCap_Kit_V2/` : guide maître V2, `LISEZ_MOI.md`,
+  checklist de livraison, outils d'audit et de préparation des lots, prompts
+  de contre-expertise, manifeste du chapitre 1 et preuves de validation du kit.
 
 ## Application
 - `app.py` : interface, génération des séries, sauvegarde et reprise
 - `banque_priorites.py` : banque des exercices du chapitre Opérations
+  (référence validée : blob Git `af69779534c74baf2b7a314fc3b178dbd0754a2a`)
 - `mathicap_*.py` et `auth_persistante.py` : composants métier et authentification
 - `requirements.txt` : dépendances de déploiement
 
-## Tests automatiques (22 novembre 2026)
-La commande `python -m unittest discover -p "test_*.py" -v`
-exécute la suite actualisée. Elle vérifie les 26 modèles N7, 24 modèles N8
-et 26 modèles N9, avec respectivement 4, 5 et 5 questions, ainsi que la
-diversité, la reproductibilité, l'historique des tirages et la structure des
-réponses. Trois modèles représentatifs font aussi l'objet de recalculs
-indépendants à partir de leurs énoncés (100 tirages chacun).
+Les secrets (`SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_SECRET_KEY`,
+`GEMINI_API_KEY`, `GROQ_API_KEY`) sont lus via `st.secrets` : en local dans
+`.streamlit/secrets.toml`, exclu de Git par `.gitignore`.
 
-Les contrôles structurels ne prouvent pas que tous les calculs des 76 modèles
-sont exacts. Le recalcul indépendant doit encore être élargi aux autres modèles.
+## Tests automatiques
+Commande : `python -m unittest discover -p "test_*.py" -v`
+
+- `test_banque_actuelle.py` : inventaire 26/24/26 et reclassements, structure
+  des questions et réponses, diversité, reproductibilité, historique des tirages.
+- `test_calculs_independants_actuels.py` : recalcul indépendant, depuis
+  l'énoncé, de trois modèles représentatifs (100 tirages chacun). Pour P8-M10,
+  la question 5 attend l'écart de prix positif (décision du lot 05).
+
+Le workflow GitHub `.github/workflows/test-banque.yml` exécute un contrôle de
+syntaxe puis cette suite à chaque push et pull request.
+
+Audit rapide du kit V2 (hors ligne, sans Streamlit ni Supabase), depuis
+`docs/production/MathiCap_Kit_V2/` :
+
+```sh
+python audit_mathicap.py --bank ../../../banque_priorites.py --manifest manifest_chapitre1.json --oracle oracles_exemples.py --app ../../../app.py --draws 30 --series 3 --jobs 4 --out audit_rapide
+```
+
+**Limites de preuve.** Les contrôles structurels ne prouvent pas que tous les
+calculs des 76 modèles sont exacts. Les recalculs indépendants (tests et
+oracles du kit) ne couvrent que quelques modèles : P7-M04, P7-M08, P7-M19,
+P8-M10 et P9-M02 (tournoi). Les autres oracles restent à écrire.
 
 ## Archives
 - `archives/tests_historiques/` : six anciens tests conservés à titre
   documentaire. Ils étaient adaptés à des modèles/énoncés précédents et ne
   doivent pas être exécutés comme contrôle de la banque actuelle.
-- `archives/outils_historiques/` : référentiel V1 et scripts historiques
-  non importés dans l'application. Ils ne sont pas supprimés de Git.
-
-Cette maintenance ne modifie ni `app.py`, ni `banque_priorites.py`,
-ni l'authentification, ni les données Supabase.
+- `archives/outils_historiques/` : référentiel V1, scripts historiques et
+  `validation_independante_v3.py` (archivé le 1/12/2026 : ses expressions
+  régulières ne reconnaissent plus la formulation actuelle de P9-M06 et
+  produisent un faux écart). Ils ne sont pas importés par l'application.

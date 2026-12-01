@@ -1,0 +1,22 @@
+# Secrets Streamlit et variables d'environnement : ne jamais versionner.
+.streamlit/secrets.toml
+.env
+.env.*
+!.env.example
+
+# Environnements Python et caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Rapports produits localement par le kit d'audit (à conserver hors Git
+# sauf décision explicite de les archiver dans docs/production/).
+audit_rapide/
+audit_complet/
+audit_demo/
+lot_demo/
+
+# Fichiers système
+.DS_Store
+Thumbs.db
