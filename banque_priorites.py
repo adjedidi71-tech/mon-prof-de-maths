@@ -1335,6 +1335,8 @@ def generer_modele_p7_photos():
     def euros(centimes):
         return f"{centimes / 100:.2f}".replace(".", ",")
 
+    # Choix équiprobable avant génération ; les tarifs et les calculs sont inchangés.
+    cible = random.choice(["A", "B"])
     while True:
         nb_photos = random.randint(12, 28)
 
@@ -1347,7 +1349,7 @@ def generer_modele_p7_photos():
         cout_a = frais_a * 100 + nb_photos * tarif_a
         cout_b = frais_b * 100 + nb_photos * tarif_b
 
-        if abs(cout_a - cout_b) >= 150:
+        if abs(cout_a - cout_b) >= 150 and ("A" if cout_a < cout_b else "B") == cible:
             break
 
     gagnant = "A" if cout_a < cout_b else "B"
@@ -9756,9 +9758,9 @@ def _mc_finaliser_questions_n8_20261119(ex):
             raise ValueError(f'P8-M10 : écart automatique incohérent {difference} != {champs[4]["attendu"]}')
         champs[4]['attendu']=abs(difference)
         champs[4]['libelle']='Écart de prix'
-        conclusion=(f"Le résultat négatif signifie que l'entreprise A coûte {abs(difference)} € de moins que B."
+        conclusion=(f"L’entreprise A coûte {abs(difference)} € de moins que l’entreprise B."
                     if difference<0 else
-                    f"Le résultat positif signifie que l'entreprise A coûte {difference} € de plus que B."
+                    f"L’entreprise B coûte {difference} € de moins que l’entreprise A."
                     if difference>0 else 'Les deux entreprises coûtent le même prix.')
         r5=(f"**Réponse 5 — Comparaison des prix**\n\n"
             f"L’entreprise {entreprise} augmente ses frais fixes de {augmentation} €.\n\n"
@@ -9838,6 +9840,51 @@ def _mc_finaliser_questions_n8_20261119(ex):
     ex['correction']=corr
     ex['mathicap_lot_20261119']='24-N8-26-N9'
     return ex
+
+def _mc_n7_reponses_detaillees(ex):
+    """Regroupe les calculs historiques par réponse, sans modifier les champs."""
+    if ex.get('mathicap_niveau_pedagogique') != 7:
+        return ex
+    mid = ex['id']
+    champs = ex['champs_reponse']
+    corps = ex['correction'].split('**Méthode et calculs détaillés**', 1)[1]
+    morceaux = re.split(r'(?m)^\*\*Étape : [^\n]+\*\*\s*', corps)
+    etapes = [s.strip() for s in morceaux[1:]]
+    if mid == 'P7-M02':
+        # Séparer le quotient (Q2) du reste (Q3), comme dans le PDF validé.
+        div = re.search(r'Division euclidienne : (\d+) ÷ (\d+)\.', etapes[1])
+        if not div:
+            raise ValueError(mid + ': division introuvable')
+        a, b = map(int, div.groups())
+        q, r = (c['attendu'] for c in champs[1:3])
+        etapes = [etapes[0],
+                  f'Division euclidienne de {a} par {b} : quotient {q}, reste {r}. '
+                  f'On peut préparer {q} sachets complets.',
+                  f'{a} − {b} × {q} = {r} '+('biscuit' if r == 1 else 'biscuits')+'.',
+                  etapes[2]]
+    elif mid == 'P7-M04':
+        choix, economie = etapes[2].split('**Expression numérique :**', 1)
+        etapes = etapes[:2] + [choix.strip(), economie.strip()]
+    elif mid == 'P7-M06':
+        reste, objectif = etapes[2].split('Le club souhaite conserver', 1)
+        etapes = etapes[:2] + [reste.strip(), 'Le club souhaite conserver' + objectif]
+    elif mid == 'P7-M11':
+        match = re.search(r'(\d+) × (\d+) \+ (\d+) = (\d+)', etapes[0])
+        if not match:
+            raise ValueError(mid + ': calcul par table introuvable')
+        a,b,essai,total = map(int, match.groups())
+        etapes = [f'{a} × {b} = {a*b} feuilles.',
+                  f'{a*b} + {essai} = {total} feuilles (essais compris).'] + etapes[1:]
+    if len(etapes) != 4 or len(champs) != 4:
+        raise ValueError(mid + ': quatre réponses détaillées attendues')
+    fragments = []
+    for i, (champ, detail) in enumerate(zip(champs, etapes), 1):
+        # Une seule rubrique numérotée par question ; garder les calculs et unités.
+        detail = re.sub(r'\n{2,}', '\n', detail.strip())
+        fragments.append(f'**Réponse {i} — {champ["libelle"].rstrip(" ?:")}**\n\n{detail}')
+    ex['correction'] = '**Réponses détaillées**\n\n' + '\n\n'.join(fragments)
+    return ex
+
 
 def _mc_uniformiser_exercice(exercice):
     """Retourne une COPIE structurée, sans altérer l'exercice historique source."""
@@ -10011,7 +10058,7 @@ def _mc_uniformiser_exercice(exercice):
     )
     resultat["mathicap_niveau_pedagogique"] = niveau
     resultat["mathicap_referentiel_pedagogique"] = "MathiCap V3.2 — contre-expertise et cohérence des variantes"
-    return _mc_finaliser_questions_n8_20261119(_mc_n8_polish(resultat))
+    return _mc_n7_reponses_detaillees(_mc_finaliser_questions_n8_20261119(_mc_n8_polish(resultat)))
 
 
 # ================================================================
@@ -10762,8 +10809,14 @@ def _mc_n8_choix_observe_20261119(ex):
     if mid == 'P8-M08':
         return val(5)
     if mid == 'P8-M10':
-        # Après la hausse : prix A − prix B (négatif = A moins chère).
-        return 'A' if val(5) < 0 else ('B' if val(5) > 0 else 'egalite')
+        # R5 est un écart absolu ; comparer les deux tarifs recalculés.
+        hausse = _re.search(r"l[’']entreprise ([AB]) augmente ses frais fixes de (\d+) €", ex['enonce'], _re.I)
+        if hausse is None:
+            raise ValueError('P8-M10 : entreprise augmentée introuvable pour équilibrage')
+        entreprise, montant = hausse[1], int(hausse[2])
+        prix_a = val(2) + (montant if entreprise == 'A' else 0)
+        prix_b = val(3) + (montant if entreprise == 'B' else 0)
+        return moins_cher(prix_a, prix_b)
     if mid == 'P8-M12':
         groupe = a['n'] + a['add']
         ca = ((groupe + a['cap_a'] - 1)//a['cap_a'])*a['price_a']
@@ -11793,6 +11846,9 @@ def _n9_v2_update(ex,questions=None,bodies=None,answers=None,labels=None,prepend
         questionlines=[f'{i}. {qs[i]}' for i in range(1,5)]+[challenge,'5. '+finalquestion.strip()]
     else:
         questionlines=[f'{i}. {qs[i]}' for i in range(1,6)]
+    # Repère pédagogique validé : ne modifier ni la Q5 ni les données.
+    if out['id'] in {'P9-M12','P9-M14','P9-M15','P9-M17','P9-M20','P9-M21','P9-M22','P9-M23','P9-M24'} and '**Nouveau défi :**' not in intro and not any('**Nouveau défi :**' in line for line in questionlines):
+        questionlines.insert(4, '**Nouveau défi :**')
     out['enonce']=intro+'\n\n**Questions**\n\n'+'\n\n'.join(questionlines)+'\n\n*Écris tes calculs et ton raisonnement au brouillon. Les champs de réponse sont notés automatiquement ; compare ta méthode avec la correction.*'
     fragments=[]
     for i in range(1,6):
