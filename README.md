@@ -33,6 +33,9 @@ Commande : `python -m unittest discover -p "test_*.py" -v`
 - `test_competences_historique.py` : annotations de compétences des 76 modèles
   (`mathicap_competences.py`) et rattachement de l'historique des tirages au
   niveau réel des modèles reclassés (`mathicap_historique.py`).
+- `test_lot_pedagogique_20261201.py` : P8-M24 Q5 (minutes restantes ou
+  manquantes, recalcul indépendant), P7-M09 Q4, absence de « signé » dans
+  les questions et contrôle correspondant du kit V2.
 
 Le workflow GitHub `.github/workflows/test-banque.yml` exécute un contrôle de
 syntaxe puis cette suite à chaque push et pull request.
@@ -47,7 +50,7 @@ python audit_mathicap.py --bank ../../../banque_priorites.py --manifest manifest
 **Limites de preuve.** Les contrôles structurels ne prouvent pas que tous les
 calculs des 76 modèles sont exacts. Les recalculs indépendants (tests et
 oracles du kit) ne couvrent que quelques modèles : P7-M04, P7-M08, P7-M19,
-P8-M10 et P9-M02 (tournoi). Les autres oracles restent à écrire.
+P8-M10, P8-M24 et P9-M02 (tournoi). Les autres oracles restent à écrire.
 
 ## Archives
 - `archives/tests_historiques/` : six anciens tests conservés à titre
