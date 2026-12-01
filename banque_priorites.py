@@ -1727,7 +1727,7 @@ def generer_modele_p7_cartes():
         f"Un collégien possède déjà {cartes_depart} cartes différentes dans son album.\n\n"
         f"Il achète {paquets} paquets de {cartes_paquet} cartes chacun.\n\n"
         f"Parmi les cartes achetées, {doublons} sont des doublons "
-        "(il les possède déjà dans son album).\n\n"
+        "(il les possède déjà dans son album) ; toutes les autres sont différentes entre elles et ne sont pas encore dans l’album.\n\n"
         "Il échange ensuite **tous ses doublons** avec un ami : "
         "pour **2 doublons donnés**, il reçoit **1 nouvelle carte** "
         "qu'il ne possède pas encore.\n\n"
@@ -2840,7 +2840,7 @@ def generer_modele_p7_fresque():
         "Chaque panneau doit recevoir **deux couches de peinture**.\n\n"
         f"Un pot permet de couvrir au maximum {couverture} m² pour une couche "
         f"et coûte {prix_pot} €. Le collège dispose d'un budget de {budget} €. "
-        "Les pots s'achètent entiers.\n\n"
+        "Les pots s'achètent entiers. La peinture de chaque pot peut être répartie entre plusieurs panneaux et couches.\n\n"
         "**Questions**\n\n"
         "1. Quelle est la surface totale des panneaux, en m² ?\n\n"
         "2. Quelle surface de peinture faut-il prévoir pour les deux couches, en m² ?\n\n"
@@ -7218,7 +7218,7 @@ def _mc_v3_preparer(exercice, par_id, regles, blocs):
                   "rejoignent la sortie. Le nombre de kilomètres, les frais fixes, "
                   "les prix par kilomètre, par personne, les entrées et les repas "
                   "ne changent pas. Les deux formules restent accessibles.\n\n")
-        par_id["mc_v3_q5"]=_mc_v3_champ("mc_v3_q5",economie,"Économie après nouvelles inscriptions", "€")
+        par_id["mc_v3_q5"]=_mc_v3_champ("mc_v3_q5",economie,"Écart de coût après nouvelles inscriptions", "€")
         regles=[*regles[:-1],("mc_v3_q5","Avec ces participants supplémentaires, combien d'euros le collège économisera-t-il en retenant la formule de transport globalement la moins chère ?")]
         calcul=("**Nouveau défi — sortie :** "
                 f"A = {couta} + {nouveaux} × {commun} = {nouveau_a} € ; "
@@ -9786,13 +9786,12 @@ def _mc_finaliser_questions_n8_20261119(ex):
         nouveau=(f"**Nouveau défi :** après le parcours, deux sentiers d'observation sont proposés, "
                  f"à la même allure :\n- **Sentier A :** {detail[1]} km de marche avec une pause de {pause_a} minutes ;\n"
                  f"- **Sentier B :** {detail[3]} km de marche, sans pause.\n\n"
-                 "Les pauses habituelles entre les tours sont conservées.")
+                 "Les pauses habituelles se prennent uniquement entre deux tours successifs : il n’y a pas de pause après le dernier tour, avant le sentier.")
         enonce=enonce.replace(defi,nouveau)
         vieille_q=re.search(r'5\. Quelle marge de temps SIGNÉE[^\n]+',enonce)
         if not vieille_q:raise ValueError('P8-M08 : ancienne Q5 introuvable')
         enonce=enonce[:vieille_q.start()]+(
-            "5. Quel sentier permet de terminer la randonnée sans dépasser la durée maximale autorisée : "
-            "A ou B ? Justifie ton choix par des calculs."
+            "5. Quel sentier respecte la durée maximale autorisée : A ou B ?"
         )+enonce[vieille_q.end():]
         champ=champs[4]
         champ['attendu']=unique
@@ -9844,7 +9843,7 @@ def _mc_uniformiser_exercice(exercice):
         if identifiant == "P7-M09":
             possible = par_id["r4"]["attendu"] == "Oui"
             regles[-1] = ("r5", (
-                "Peut-il acheter l'équipement ? Si oui, combien de pièces lui restera-t-il ?"
+                "S’il achète cet équipement, combien de pièces lui restera-t-il ?"
                 if possible else
                 "Peut-il acheter l'équipement ? Combien de pièces lui manque-t-il ?"))
         elif identifiant == "P7-M10":
@@ -10092,7 +10091,7 @@ def _mc_new_n8(idx,seed=None):
         return _mc_new_problem(8,idx,seed,'Les cadres de l’exposition',[
             f'Une exposition comprend {sections} panneaux portant chacun {per} photographies. Chaque photographie doit être encadrée.',
             f'Le collège possède {frames} cadres, dont {bad} inutilisables. Une boîte apporte {box} cadres pour {price} €.',
-            f'Après la première commande, {add} nouvelles photographies seront ajoutées.'
+            f'Après la première commande, {add} nouvelles photographies seront ajoutées. Les cadres achetés mais non utilisés restent disponibles pour ces nouvelles photographies.'
         ],['Combien de cadres faut-il pour l’exposition initiale ?','Combien de cadres utilisables le collège possède-t-il ?','Combien de cadres manque-t-il avant les achats ?','Quel est le coût minimal des boîtes nécessaires pour l’exposition initiale ?','Combien de nouvelles boîtes faut-il encore acheter pour les photographies ajoutées ?'],
         [need,usable,missing,boxes*price,newboxes],['Besoin en cadres','Cadres utilisables','Cadres manquants','Coût initial','Boîtes supplémentaires'],['cadres','cadres','cadres','€','boîtes'],['Q','Q','R','B','L'],[
             f'{sections} × {per} = {need}.',f'{frames} − {bad} = {usable}.',f'{need} − {usable} = {missing}.',f'Il faut ⌈{missing}/{box}⌉ = {boxes} boîtes, pour {boxes}×{price}={boxes*price} €.',f'Après le premier achat il reste {usable+boxes*box-need} cadres. Il faut {add} nouveaux cadres, donc ⌈max(0,{add}−{usable+boxes*box-need})/{box}⌉ = {newboxes} nouvelles boîtes.'
@@ -10243,7 +10242,7 @@ def _mc_new_n8(idx,seed=None):
             f'{teams} équipes doivent se rencontrer chacune une seule fois. Une rencontre dure {matchtime} minutes.',
             f'Le gymnase dispose de {courts} terrains. Chaque équipe ne peut disputer qu’un seul match à la fois. Entre deux séries de matchs, il y a {breaktime} minutes de pause, jamais après la dernière série.',
             f'La journée sportive réserve {duration} minutes à ce tournoi.'
-        ],['Combien de rencontres faut-il organiser au total, sans compter deux fois les mêmes équipes ?','Combien de matchs peuvent se dérouler simultanément ?','Combien de séries de matchs faut-il au minimum ?','Quelle est la durée minimale du tournoi, pauses comprises ?','Quel est l’écart signé entre la durée réservée et la durée du tournoi (positif s’il reste du temps, négatif sinon) ?'],
+        ],['Combien de rencontres faut-il organiser au total, sans compter deux fois les mêmes équipes ?','Combien de matchs peuvent se dérouler simultanément ?','Combien de séries de matchs faut-il au minimum, chaque équipe ne jouant qu’un match par série ?','Quelle est la durée minimale du tournoi, pauses comprises ?','Quel est l’écart signé entre la durée réservée et la durée du tournoi (positif s’il reste du temps, négatif sinon) ?'],
         [matches,matchs_simultanes,slots,total,duration-total],['Nombre de rencontres','Matchs simultanés','Séries de matchs','Durée du tournoi','Écart de temps'],['matchs','matchs','séries','min','min'],['Q','L','L','D','R'],[
             f'{teams}×({teams}−1)÷2={matches} rencontres.',f'Il faut deux équipes distinctes par match : {teams} équipes permettent {teams//2} rencontres à la fois. Le gymnase dispose de {courts} terrains ; on retient le plus petit des deux nombres, soit {matchs_simultanes} matchs simultanés.',f'{matches} ÷ {matchs_simultanes} impose {slots} séries.',f'{slots}×{matchtime}+({slots}−1)×{breaktime}={total} min.',f'{duration}−{total}={duration-total} min.'
         ],dict(kind='n8_tournoi',teams=teams,matchtime=matchtime,courts=courts,breaktime=breaktime,duration=duration))
@@ -10475,7 +10474,7 @@ def _mc_new_n9(idx,seed=None):
             f'Une équipe a {score_a} points et son adversaire {score_b}. Il reste {limit} minutes pour une manche décisive.',
             f'Une énigme facile prend {time_easy} minutes et rapporte {easy} points. Une énigme difficile prend {time_hard} minutes et rapporte {hard} points. Il reste au maximum {maxhard} énigmes difficiles, mais suffisamment de faciles.',
             'Chaque énigme commencée doit être entièrement résolue avant la fin du temps. Les énigmes rapportent leurs points uniquement si elles sont achevées.'
-        ],['Quel écart de points sépare les deux équipes ?','Combien d’énigmes faciles peuvent être entièrement résolues si l’on ne fait que des faciles ?','Combien d’énigmes difficiles peut-on résoudre dans le temps imparti, en respectant leur nombre disponible ?','Combien de points rapporteraient les seules énigmes faciles complètes réalisables dans le temps disponible ?','Quel est le nombre maximal de points supplémentaires possible en combinant librement les énigmes faciles et difficiles pendant la manche ?'],
+        ],['Quel écart de points sépare les deux équipes ?','Combien d’énigmes faciles peuvent être entièrement résolues si l’on ne fait que des faciles ?','Combien d’énigmes difficiles peut-on résoudre dans le temps imparti, en respectant leur nombre disponible ?','Combien de points rapporteraient les seules énigmes faciles complètes réalisables dans le temps disponible ?','Quel est le nombre maximal de points supplémentaires que l’équipe peut marquer pendant la manche en combinant les énigmes faciles et difficiles ?'],
         [abs(score_a-score_b),limit//time_easy,min(maxhard,limit//time_hard),(limit//time_easy)*easy,best[0]],['Écart initial','Faciles possibles','Difficiles possibles','Points faciles seuls','Maximum de points'],['points','énigmes','énigmes','points','points'],['R','L','L','Q','C'],[
             f'|{score_a}−{score_b}|={abs(score_a-score_b)} points.',f'{limit}//{time_easy}={limit//time_easy} faciles.',f'Minimum({maxhard},{limit}//{time_hard})={min(maxhard,limit//time_hard)} difficiles.',f'{limit//time_easy}×{easy}={(limit//time_easy)*easy} points.',f'Explorer 0 à {maxhard} énigmes difficiles ; compléter les minutes restantes en faciles. Maximum : {best[2]} faciles et {best[3]} difficiles, pour {best[0]} points en {best[2]*time_easy+best[3]*time_hard} minutes.'
         ],dict(kind='n9_enigmes_temps',easy=easy,hard=hard,time_easy=time_easy,time_hard=time_hard,maxhard=maxhard,limit=limit,score_a=score_a,score_b=score_b))
@@ -11470,7 +11469,7 @@ def _n9_reviser_exercice(ex):
     if mid=='P9-M21':
         z=res['_mathicap_audit_nouveau'];diff=abs(z['score_a']-z['score_b']);t=z['limit'];te=z['time_easy'];th=z['time_hard'];hard=min(z['maxhard'],t//th)
         sections[0]=f'{max(z["score_a"],z["score_b"])} − {min(z["score_a"],z["score_b"])} = **{diff} points**.'
-        sections[1]=f'{_n9_div(t,te)[0]}. Il peut réaliser **{t//te} énigmes faciles**.'
+        sections[1]=f'{_n9_div(t,te)[0]}. L’équipe peut réaliser **{t//te} énigmes faciles**.'
         sections[2]=f'{_n9_div(t,th)[0]}. Il reste au plus {z["maxhard"]} énigmes difficiles : **{hard} possibles**.'
     if len(sections)!=5:raise AssertionError(mid+': correction incomplète')
     # Deux détails de l'énoncé créent des contradictions ou données superflues.
