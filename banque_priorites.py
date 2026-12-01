@@ -10359,19 +10359,23 @@ def _mc_new_n9(idx,seed=None):
         limit=rng.randint(min_dur,initialdur-1)
         feasible=[]
         for pack2 in range(2):
-            for singles in range(4):
+            for singles in range(3):
                 extra=2*pack2+singles
-                if extra<=3 and duree(extra)<=limit:
+                if extra<=min(3, teams//2-courts) and duree(extra)<=limit:
                     feasible.append((pack2*double+singles*single,extra,singles,pack2,duree(extra)))
         assert feasible
         best=min(feasible)
         return _mc_new_problem(9,idx,seed,'Le championnat et les terrains à louer',[
             f'{teams} équipes jouent chacune contre toutes les autres une fois. Chaque match dure {duration} minutes. Entre deux séries de matchs, il faut {rest} minutes de pause, sauf après la dernière. Une équipe ne peut pas jouer deux matchs dans une même série.',
             f'Le gymnase dispose de {courts} terrains. Le championnat doit finir en {limit} minutes au maximum.',
-            f'Pour tout le tournoi, on peut louer un terrain supplémentaire pour {single} €, ou un ensemble de deux terrains pour {double} €. On peut combiner au maximum trois terrains supplémentaires ; au plus un ensemble de deux est proposé.'
+            f'Pour tout le tournoi, des terrains supplémentaires peuvent être loués selon deux formules : '
+            f'à l’unité, {single} € par terrain (au plus deux terrains à l’unité), '
+            f'ou au forfait, {double} € pour deux terrains (au plus un forfait). '
+            'Les deux formules peuvent être combinées, sans dépasser trois terrains supplémentaires au total '
+            'ni le nombre de terrains réellement utilisables par les équipes.'
         ],['Combien de matchs distincts faut-il organiser ?','Combien de séries faut-il avec les terrains actuels ?','Quelle serait la durée totale avec les terrains actuels, pauses comprises ?','Combien de minutes faudrait-il gagner sur cette durée initiale pour respecter la limite ?','Quel est le coût minimal de location de terrains supplémentaires, en comparant les terrains seuls et l’ensemble de deux ?'],
         [matches,_mc_new_ceil(matches,courts),initialdur,initialdur-limit,best[0]],['Nombre de matchs','Séries initiales','Durée initiale','Minutes à gagner','Coût minimal de location'],['matchs','séries','min','min','€'],['Q','L','D','R','C'],[
-            f'{teams}×({teams}−1)÷2={matches} matchs.',f'⌈{matches}/{courts}⌉={_mc_new_ceil(matches,courts)} séries.',f'{_mc_new_ceil(matches,courts)}×{duration}+({_mc_new_ceil(matches,courts)}−1)×{rest}={initialdur} min.',f'{initialdur}−{limit}={initialdur-limit} min.',f'Tester 1 à 3 terrains supplémentaires, par terrain seul à {single} € ou par ensemble de 2 à {double} €. Le moins cher : {best[2]} terrain(s) seul(s) et {best[3]} ensemble(s) de 2, soit {best[1]} terrains ajoutés pour {best[0]} € ; durée {best[4]} min.'
+            f'{teams}×({teams}−1)÷2={matches} matchs.',f'⌈{matches}/{courts}⌉={_mc_new_ceil(matches,courts)} séries.',f'{_mc_new_ceil(matches,courts)}×{duration}+({_mc_new_ceil(matches,courts)}−1)×{rest}={initialdur} min.',f'{initialdur}−{limit}={initialdur-limit} min.',f'Comparer les locations possibles : un ou deux terrains à l’unité ({single} € chacun), un forfait de deux ({double} €) et un forfait accompagné d’un terrain à l’unité, sans dépasser les terrains utiles. Coût minimal : {best[2]} terrain(s) à l’unité et {best[3]} forfait(s) de deux, soit {best[1]} terrains ajoutés pour {best[0]} € ; durée {best[4]} min.'
         ],dict(kind='n9_terrains',teams=teams,duration=duration,rest=rest,courts=courts,limit=limit,single=single,double=double))
     elif idx==15:
         # Deux contraintes actives : missions rares limitées et énergie disponible.
@@ -11583,7 +11587,9 @@ def _mc_n9_decisions_20261120(ex):
     if mid=='P9-M14':
         a=audit;n=a['teams'];match=n*(n-1)//2
         candidates=[]
-        for singles,doubles in [(0,0),(1,0),(2,0),(3,0),(0,1),(1,1)]:
+        for singles,doubles in [(0,0),(1,0),(2,0),(0,1),(1,1)]:
+            # Un maximum de deux terrains à l'unité et un forfait de deux.
+            if singles+2*doubles>max(0,n//2-a['courts']):continue
             # maximum de rencontres par série = min(terrains, équipes//2)
             cap=min(a['courts']+singles+2*doubles,n//2)
             series=(match+cap-1)//cap
@@ -12057,9 +12063,9 @@ def _n9_v2_reviser(ex):
         return _n9_v2_update(ex,qs,b,ans,labels,prepend=intro,title=title)
     elif mid=='P9-M14':
         n=a['teams'];matches=n*(n-1)//2;max_courts=n//2;existing=a['courts'];maxextra=max(0,max_courts-existing)
-        choices=[(0,0),(1,0),(0,1),(2,0),(1,1)]
-        # Retirer les options dépassant la capacité réelle ou dont le coût est
-        # dominé pour la même capacité (2 terrains isolés > forfait de deux).
+        # Conserver les cinq formules pour les comparer dans le corrigé,
+        # même si deux terrains à l'unité sont plus chers qu'un forfait de deux.
+        choices=[(0,0),(1,0),(2,0),(0,1),(1,1)]
         raw=[]
         for singles,packs in choices:
             extra=singles+2*packs
@@ -12069,12 +12075,9 @@ def _n9_v2_reviser(ex):
             duration=series*a['duration']+(series-1)*a['rest']
             price=singles*a['single']+packs*a['double']
             raw.append((price,duration,series,courts,singles,packs))
-        # Même capacité : supprimer la formule dominée.
-        best_for_capacity={}
-        for opt in raw:
-            courts=opt[3]
-            if courts not in best_for_capacity or opt[0]<best_for_capacity[courts][0]:best_for_capacity[courts]=opt
-        variants=sorted(best_for_capacity.values(),key=lambda x:x[3])
+        # Afficher toutes les formules admissibles, même lorsqu'une
+        # formule coûte davantage pour une capacité identique.
+        variants=sorted(raw,key=lambda x:(x[3],x[0]))
         feasible=[o for o in variants if o[1]<=a['limit']]
         if not feasible:raise ValueError(mid+': aucune location ne tient la limite')
         best=min(feasible,key=lambda x:(x[0],x[1]))
@@ -12083,22 +12086,25 @@ def _n9_v2_reviser(ex):
         # Ne pas annoncer des locations supplémentaires au-delà de ce qui peut
         # être réellement exploité par les équipes.
         pre=en.split('**Questions**',1)[0]
-        pre=re.sub(r'On peut combiner au maximum trois terrains supplémentaires\s*;',
-                   f'On peut utiliser au maximum {maxextra} terrains supplémentaires ;',pre)
+        pre=pre.replace(
+            'sans dépasser trois terrains supplémentaires au total',
+            f'sans dépasser {maxextra} terrain' + ('s' if maxextra != 1 else '') +
+            ' supplémentaire' + ('s' if maxextra != 1 else '') + ' au total')
         pre+= (f'\n\nAvec {n} équipes, au plus {n//2} matchs peuvent se jouer simultanément : '
                f'le championnat ne peut donc utiliser plus de {max_courts} terrains à la fois.')
         rows=[]
         for price,dur,series,courts,singles,packs in variants:
             head=('aucune location' if singles==packs==0 else
-                  (f'{singles} terrain'+('s' if singles!=1 else '')+' seul'+('s' if singles!=1 else '') if not packs else
-                   ('un ensemble de deux' if singles==0 else 'un ensemble de deux + un terrain')))
+                  (f'{singles} terrain'+('s' if singles!=1 else '')+' à l’unité' if not packs else
+                   ('un forfait de deux terrains' if singles==0 else 'un forfait de deux terrains + un terrain à l’unité')))
             seriescalc=f'{matches} ÷ {courts} → {series} séries'
             timecalc=f'{series} × {a["duration"]} + {series-1} × {a["rest"]} = {dur} min'
             rows.append(f'- **{head} :** {seriescalc} ; {timecalc} ; {price} € — '+('durée respectée' if dur<=a['limit'] else 'trop long')+'.')
         ans[5]=best[0];labels[5]='Coût minimal de location'
         b[2]=(f'{matches} matchs (réponse 1) à répartir sur {existing} terrains.\n'
               f'{matches} ÷ {existing} = {matches//existing}, reste {matches%existing}.\n'
-              f'Il faut **{_n9_v2_ceil(matches,existing)} séries**, car un match restant nécessite une dernière série.' )
+              f'Il faut **{_n9_v2_ceil(matches,existing)} séries**'
+              + (' : les matchs restants nécessitent une dernière série.' if matches%existing else '.'))
         b[5]=(f'{n} équipes : au maximum {max_courts} matchs simultanés, donc {max_courts} terrains utiles.\n'
               f'Durée maximale : {a["limit"]} minutes.\n'+'\n'.join(rows)+
               f'\n**Coût minimal : {best[0]} €, pour une durée de {best[1]} min (limite respectée).**')
