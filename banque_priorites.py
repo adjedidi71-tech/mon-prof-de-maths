@@ -9003,12 +9003,23 @@ def _mc_n8_modele_eleve_20261119(ex, etapes):
         if m and objectif:
             robinets=int(m[1]);cible=float(objectif[1].replace(',','.'))
             deja=v[3]; manque=cible-deja; gain=deja/robinets
-            assert abs(manque/gain-v[4])<1 or manque==0
+            # Division avec quotient entier et reste, à la précision du centilitre :
+            # ne jamais présenter une valeur décimale tronquée comme un arrondi.
+            manque_centilitres = int(round(manque * 100))
+            gain_centilitres = int(round(gain * 100))
+            quotient, reste_centilitres = divmod(manque_centilitres, gain_centilitres)
+            nombre_robinets = quotient + (1 if reste_centilitres else 0)
+            assert nombre_robinets == v[4], 'P8-M07 : calcul du nombre de robinets incohérent'
+            reste_affiche = f"{reste_centilitres/100:.2f}".replace(".", ",")
             etapes[4]=(f"Économie déjà réalisée : {f(deja)} L (réponse 4). "
                        f"Il reste {f(cible)} − {f(deja)} = {f(manque)} L à économiser.\n"
                        f"Économie par robinet : {f(deja)} ÷ {robinets} = {f(gain)} L.\n"
-                       f"{f(manque)} ÷ {f(gain)} = {f(manque/gain)}. "
-                       f"Il faut **{v[4]} robinets supplémentaires** (arrondi à l'entier supérieur).")
+                       f"Division avec quotient entier et reste : {f(manque)} ÷ {f(gain)}, "
+                       f"quotient {quotient}, reste {reste_affiche} L.\n"
+                       + (f"Il reste {reste_affiche} L à économiser après {quotient} robinets ; "
+                          f"il faut donc **{nombre_robinets} robinets supplémentaires**."
+                          if reste_centilitres else
+                          f"La division est exacte : **{nombre_robinets} robinets supplémentaires** suffisent."))
     elif nom == 'P8-M05':
         # Recomposition douce depuis le texte de référence, sans recalculer les éléments.
         t=etapes[4]
