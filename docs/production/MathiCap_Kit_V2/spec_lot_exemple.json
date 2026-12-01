@@ -1,0 +1,15 @@
+{
+  "lot": "DEMO-LOT01-V1",
+  "prefixe": "MC",
+  "premier_code": 1,
+  "modeles": [
+    {
+      "id": "DEMO-N7-01",
+      "graines": [
+        0,
+        1,
+        2
+      ]
+    }
+  ]
+}

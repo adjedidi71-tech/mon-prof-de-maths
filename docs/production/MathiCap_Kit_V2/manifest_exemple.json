@@ -1,0 +1,18 @@
+{
+  "chapitre": "DEMONSTRATION",
+  "selecteur": "selectionner",
+  "modeles": [
+    {
+      "id": "DEMO-N7-01",
+      "niveau": 7,
+      "fonction": "generer_devis",
+      "titre_correction_obligatoire": true,
+      "binaire": [
+        "A",
+        "B"
+      ],
+      "question_choix": 3,
+      "oracle": "exemple_devis"
+    }
+  ]
+}

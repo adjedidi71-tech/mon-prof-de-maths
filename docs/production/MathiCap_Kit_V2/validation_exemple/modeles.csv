@@ -1,0 +1,2 @@
+﻿id;niveau;fonction;tentatives;termines;conformes;champs_structure;reponses_recalculees;comparaisons;variantes;choix;erreurs;alertes;exemples
+DEMO-N7-01;7;generer_devis;1000;1000;1000;4000;4000;0;10;"{""B"": 528, ""A"": 472}";{};[];[]
