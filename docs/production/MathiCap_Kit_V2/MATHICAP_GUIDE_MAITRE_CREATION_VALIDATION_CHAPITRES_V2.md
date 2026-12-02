@@ -432,4 +432,5 @@ Document de référence : « Référentiel N1 à N9 — Chapitre 1 Opérations �
 
 ### 13.3 Avancement
 - Lot 1 (2/12/2026) : partie Priorités opératoires, N1 à N6 (18 gabarits). Audit : `docs/production/audits/lot1_n1n6_20261202/`.
-- À venir : Décimaux et Division par un décimal ; Division euclidienne et Distributivité (vérifier d'abord le programme de 5e) ; N6 des cinq parties ; audit complet.
+- Lot 2 (2/12/2026) : Décimaux et Division par un décimal, N1 à N6 (37 gabarits) ; Priorités N1 sans quatre nombres identiques. Les décimaux sont tirés en centièmes entiers (aucun arrondi flottant). Plus aucun exercice N1-N6 n'utilise la case unique `number_input` : toutes les réponses passent par `mathicap_saisie.py`. Audit : `docs/production/audits/lot2_n1n6_20261202/`.
+- À venir : Division euclidienne et Distributivité (vérifier d'abord le programme de 5e) ; audit complet.

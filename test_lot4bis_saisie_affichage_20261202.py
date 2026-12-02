@@ -92,8 +92,11 @@ class TestUnites(unittest.TestCase):
 
     def test_unite_facultative_et_inconnue_exacte(self):
         self.assertEqual(ms.lire_nombre("113", "cristaux"), ("valide", 113))
-        self.assertEqual(ms.lire_nombre("4 bracelets", "bracelets"), ("valide", 4))
-        self.assertEqual(ms.lire_nombre("4 bracelet", "bracelets")[0], "invalide")
+        # Unité absente du dictionnaire : seule la forme exacte est admise.
+        # (« bracelets » servait d'exemple jusqu'au lot 2, qui l'a ajouté au
+        # dictionnaire ; « colliers » joue désormais ce rôle.)
+        self.assertEqual(ms.lire_nombre("4 colliers", "colliers"), ("valide", 4))
+        self.assertEqual(ms.lire_nombre("4 collier", "colliers")[0], "invalide")
         self.assertIn("cristaux", ms.message_saisie_invalide({"unite": "cristaux"}, ms.UNITE))
 
     def test_p8_m03_unite_renseignee(self):
