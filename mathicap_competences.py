@@ -417,29 +417,457 @@ LIBELLES_ACCEPTES_PAR_MODELE = {'P7-M01': (('Piles nécessaires',), ('Paquets à
             ('Économie réalisée',),
             ('Carreaux supplémentaires non utilisés',))}
 
+# ---------------------------------------------------------------------------
+# Annotations de la banque validée le 1er décembre 2026 (commit 9f6d812).
+#
+# Les 31 entrées historiques ci-dessus décrivent les schémas d'exercices
+# antérieurs à l'audit final : elles restent en place pour les séries déjà
+# enregistrées avec ces anciens énoncés. Aucune de ces anciennes
+# correspondances ne reconnaît les exercices produits par la banque actuelle
+# (vérifié sur les 76 modèles actifs), d'où ce second registre, indexé par
+# l'identifiant stable du modèle.
+#
+# Une entrée par modèle actif : un code de type de tâche par question
+# (4 en N7, 5 en N8/N9), le schéma exact (question, id, type) des champs et
+# l'ensemble des libellés observés pour chaque champ sur 1 500 tirages.
+# Règles de codage, appliquées dans cet ordre :
+#   C  réponse de type « choix » ou recherche d'un optimum entre options ;
+#   R  reste, manque, écart, économie ou dépassement (quelle que soit l'unité) ;
+#   L  nombre de lots, de contenants, de groupes complets ou capacité ;
+#   D  durée ou distance parcourue ;
+#   B  montant en euros (coût, recettes, dépenses, bénéfice) ;
+#   Q  autre quantité ou total.
+# Arbitrages de l'utilisateur (1/12/2026, après contre-expertise) : P8-M03
+# Q1–Q3 en R (soldes de pièces) ; P8-M15 Q5 en B (coût des lots nécessaires).
+# Le niveau indiqué en commentaire est le niveau réel du modèle (les cinq
+# modèles reclassés gardent leur identifiant historique).
+ANNOTATIONS_BANQUE_20261201 = {
+    'P7-M01': {  # N7
+        'codes': 'Q R L R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r_manquantes', 'nombre'), (3, 'r2', 'nombre'), (4, 'r3', 'nombre')),
+        'libelles': (('Piles nécessaires',), ('Piles supplémentaires nécessaires',), ('Paquets à acheter',), ('Budget restant',)),
+    },
+    'P7-M02': {  # N7
+        'codes': 'Q L R B',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Biscuits disponibles',), ('Sachets complets',), ('Biscuits hors des sachets',), ('Bénéfice du club',)),
+    },
+    'P7-M03': {  # N7
+        'codes': 'Q Q R L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r4', 'nombre'), (4, 'r5', 'nombre')),
+        'libelles': (("Score de l'équipe A",), ("Score de l'équipe B",), ('Écart de points',), ('Énigmes faciles à résoudre',)),
+    },
+    'P7-M04': {  # N7
+        'codes': 'B B C R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'choix'), (4, 'r4', 'nombre')),
+        'libelles': (("Coût de l'offre A",), ("Coût de l'offre B",), ('Offre la moins chère',), ('Économie réalisée',)),
+    },
+    'P7-M05': {  # N7
+        'codes': 'D D R L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (("Aller-retour d'un cycliste",), ('Distance cumulée du groupe',), ('Distance manquante du groupe',), ('Petits tours par cycliste',)),
+    },
+    'P7-M06': {  # N7
+        'codes': 'B B R C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'choix', 'choix')),
+        'libelles': (('Recettes totales',), ('Dépenses totales',), ('Argent restant',), ('Le club atteint-il son objectif ?',)),
+    },
+    'P7-M07': {  # N7
+        'codes': 'Q Q R L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Cartes achetées',), ("Cartes ajoutées à l'album",), ('Emplacements encore vides',), ('Lots supplémentaires nécessaires',)),
+    },
+    'P7-M08': {  # N7
+        'codes': 'Q Q Q R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r5', 'nombre')),
+        'libelles': (('Volants achetés',), ('Volants utilisables',), ('Volants nécessaires',), ('Nombre de volants manquants', 'Nombre de volants restants')),
+    },
+    'P7-M09': {  # N7
+        'codes': 'Q Q R R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r5', 'nombre')),
+        'libelles': (('Total des pièces gagnées',), ('Pièces dépensées ou perdues',), ("Pièces restantes avant l'achat",), ('Pièces manquantes', "Pièces restantes après l'achat")),
+    },
+    'P7-M10': {  # N7
+        'codes': 'Q Q R R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r5', 'nombre')),
+        'libelles': (('Feuilles achetées',), ('Feuilles utilisées',), ("Feuilles restantes après l'atelier",), ('Feuilles manquantes', "Feuilles restantes après l'exposition")),
+    },
+    'P7-M11': {  # N7
+        'codes': 'Q Q Q R',
+        'champs': ((1, 'r_eleves', 'nombre'), (2, 'r1', 'nombre'), (3, 'r2', 'nombre'), (4, 'r3', 'nombre')),
+        'libelles': (("Feuilles pour les élèves d'une table",), ('Feuilles nécessaires par table',), ('Feuilles nécessaires au total',), ('Feuilles restantes',)),
+    },
+    'P7-M12': {  # N7
+        'codes': 'Q L B R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Participants',), ('Cars nécessaires',), ('Coût des billets',), ('Écart avec le budget',)),
+    },
+    'P7-M13': {  # N7
+        'codes': 'Q Q L R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Moteurs utilisables',), ('Batteries utilisables',), ('Robots réalisables',), ('Moteurs ou batteries manquants',)),
+    },
+    'P7-M14': {  # N7
+        'codes': 'Q Q L L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Vêtements collectés',), ('Vêtements utilisables',), ('Cartons nécessaires',), ('Trajets de camionnette',)),
+    },
+    'P7-M15': {  # N7
+        'codes': 'D D D L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Durée des scènes',), ('Durée des pauses',), ('Durée utilisée',), ('Répétitions supplémentaires',)),
+    },
+    'P7-M16': {  # N7
+        'codes': 'Q Q R L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Graines à semer',), ('Graines disponibles',), ('Graines restantes',), ('Planches supplémentaires',)),
+    },
+    'P7-M17': {  # N7
+        'codes': 'Q Q B R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Adversaires par joueur',), ('Parties distinctes',), ('Recettes des inscriptions',), ('Montant restant ou manquant après dépenses',)),
+    },
+    'P7-M18': {  # N7
+        'codes': 'Q Q L R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Surface totale',), ('Surface pour deux couches',), ('Pots nécessaires',), ('Budget restant après achat', "Montant manquant pour l'achat")),
+    },
+    'P7-M19': {  # N7
+        'codes': 'B B B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'choix')),
+        'libelles': (('Coût du choix A',), ('Coût du choix B',), ('Coût du choix C',), ('Choix le moins cher',)),
+    },
+    'P7-M20': {  # N7
+        'codes': 'Q D B R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Tours parcourus',), ('Distance cumulée',), ('Somme des parrainages',), ("Dépassement de l'objectif", "Montant manquant pour atteindre l'objectif")),
+    },
+    'P7-M21': {  # N7
+        'codes': 'Q Q L R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Granulés par jour',), ('Stock disponible',), ('Jours complets',), ('Granulés manquants',)),
+    },
+    'P7-M22': {  # N7
+        'codes': 'Q Q Q L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Pages déjà lues',), ('Pages prévues',), ('Total prévu',), ('Pages du groupe par jour',)),
+    },
+    'P7-M23': {  # N7
+        'codes': 'Q Q L L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Ruban par fanion',), ('Ruban total',), ('Rouleaux nécessaires',), ('Nœuds du dernier rouleau',)),
+    },
+    'P7-M24': {  # N7
+        'codes': 'Q Q Q L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Élèves le matin',), ("Élèves l'après-midi",), ('Casiers utilisables',), ('Équipes supplémentaires',)),
+    },
+    'P7-M25': {  # N7
+        'codes': 'D D D D',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Distance du sentier A',), ('Distance du sentier B',), ('Retour A avec détour',), ('Distance totale',)),
+    },
+    'P7-M26': {  # N7
+        'codes': 'R R L R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre')),
+        'libelles': (('Eau restante',), ('Eau à ajouter',), ('Bidons nécessaires',), ('Montant restant ou manquant selon le cas',)),
+    },
+    'P8-M01': {  # N8
+        'codes': 'B B B R R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r_benefice', 'nombre'), (4, 'r3', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Recettes totales',), ('Dépenses totales',), ('Bénéfice avant mise en réserve',), ('Somme totale à partager entre les clubs',), ('Recettes complémentaires nécessaires',)),
+    },
+    'P8-M02': {  # N8
+        'codes': 'Q Q L R L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Nouveaux dessins réalisés',), ('Dessins pouvant être exposés',), ('Panneaux entièrement remplis',), ('Dessins sur le dernier panneau',), ('Panneaux pour tous les dessins',)),
+    },
+    'P8-M04': {  # N8
+        'codes': 'Q Q L B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r4', 'nombre'), (4, 'r5', 'nombre'), (5, 'mc_v31_q5', 'nombre')),
+        'libelles': (('Batteries nécessaires au total',), ('Batteries utilisables',), ('Boîtes supplémentaires nécessaires',), ('Coût des boîtes supplémentaires',), ('Coût minimal des batteries après changement',)),
+    },
+    'P8-M07': {  # N8
+        'codes': 'D Q Q R L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (("Durée totale d'utilisation",), ('Consommation avec les anciens équipements',), ('Consommation avec les nouveaux équipements',), ("Quantité d'eau économisée",), ('Robinets supplémentaires',)),
+    },
+    'P8-M08': {  # N8
+        'codes': 'D D D D C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'mc_v3_q5', 'choix')),
+        'libelles': (("Distance d'un tour",), ('Distance totale',), ('Durée de marche',), ('Durée totale avec les pauses',), ('Sentier respectant la durée maximale',)),
+    },
+    'P8-M09': {  # N8
+        'codes': 'Q Q L R L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (("Volume d'une préparation",), ('Volume total',), ('Bouteilles entièrement remplies',), ('Volume de la dernière bouteille',), ('Lots de bouteilles à acheter',)),
+    },
+    'P8-M10': {  # N8
+        'codes': 'D B B C R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'choix'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Distance totale',), ("Coût de l'entreprise A",), ("Coût de l'entreprise B",), ('Entreprise la moins chère',), ('Écart de prix',)),
+    },
+    'P8-M11': {  # N8
+        'codes': 'Q Q R L L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Badges nécessaires',), ('Badges utilisables',), ('Badges manquants',), ('Boîtes initiales',), ('Boîtes supplémentaires',)),
+    },
+    'P8-M12': {  # N8
+        'codes': 'L B B C C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Navettes A',), ('Coût A',), ('Coût B',), ('Coût initial minimal',), ('Coût final minimal',)),
+    },
+    'P8-M13': {  # N8
+        'codes': 'Q Q R B L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Besoin en cadres',), ('Cadres utilisables',), ('Cadres manquants',), ('Coût initial',), ('Boîtes supplémentaires',)),
+    },
+    'P8-M14': {  # N8
+        'codes': 'Q R R B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Mangas après réception',), ('Mangas disponibles',), ('Mangas manquants',), ('Coût des lots A',), ('Coût minimal',)),
+    },
+    'P8-M15': {  # N8
+        'codes': 'L L L R B',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Capacité moteurs',), ('Capacité batteries',), ('Robots réalisables',), ('Batteries manquantes',), ('Coût des composants',)),
+    },
+    'P8-M16': {  # N8
+        'codes': 'B B C R C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Prix A',), ('Prix B',), ('Prix minimal initial',), ('Écart de prix',), ('Prix minimal final',)),
+    },
+    'P8-M17': {  # N8
+        'codes': 'Q L L R L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Ruban par fanion',), ('Fanions par rouleau',), ('Rouleaux initiaux',), ('Chute dernier rouleau',), ('Nouveaux rouleaux',)),
+    },
+    'P8-M18': {  # N8
+        'codes': 'D D D D C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'choix')),
+        'libelles': (('Distance initiale',), ('Durée de marche',), ('Durée des pauses',), ('Durée initiale',), ('Durée maximale respectée',)),
+    },
+    'P8-M19': {  # N8
+        'codes': 'Q Q R L C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Économie d’un A',), ('Économie totale',), ('Économie manquante',), ('Nombre de A supplémentaires',), ('Coût des nouveaux économiseurs à acheter',)),
+    },
+    'P8-M20': {  # N8
+        'codes': 'Q B L B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Participants',), ('Coût des entrées',), ('Cars A',), ('Budget avec A',), ('Budget minimal',)),
+    },
+    'P8-M22': {  # N8
+        'codes': 'D D D C R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'choix'), (5, 'r5', 'nombre')),
+        'libelles': (('Distance A',), ('Distance B',), ('Distance A modifiée',), ('Sentier le plus court',), ('Écart de distance',)),
+    },
+    'P8-M23': {  # N8
+        'codes': 'Q R L B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Besoin de compost',), ('Compost manquant',), ('Sacs A',), ('Coût A',), ('Coût minimal',)),
+    },
+    'P8-M24': {  # N8
+        'codes': 'Q L L D R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Nombre de rencontres',), ('Matchs simultanés',), ('Séries de matchs',), ('Durée du tournoi',), ('Minutes restantes ou manquantes',)),
+    },
+    'P8-M25': {  # N8
+        'codes': 'Q Q R B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Portions reçues',), ('Portions utilisables',), ('Portions manquantes',), ('Coût A',), ('Coût minimal',)),
+    },
+    'P8-M26': {  # N8
+        'codes': 'Q Q R R C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'choix')),
+        'libelles': (('Cristaux gagnés',), ('Cristaux après le piège',), ('Cristaux restants',), ('Cristaux manquants',), ('Portail qui atteint l’objectif',)),
+    },
+    'P9-M01': {  # N8
+        'codes': 'Q Q B B L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Plants pour le projet A',), ('Plants pour le projet B',), ('Coût du projet A',), ('Coût du projet B',), ('Parcelles supplémentaires',)),
+    },
+    'P9-M13': {  # N8
+        'codes': 'L L L R C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Robots selon moteurs',), ('Robots selon batteries',), ('Robots complets',), ('Batteries manquantes',), ('Achats au coût minimal',)),
+    },
+    'P8-M03': {  # N9
+        'codes': 'R R R C R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Pièces après missions et potions',), ('Solde final du chemin A',), ('Solde final du chemin B',), ('Budget maximal pour un équipement (pièces)',), ('Avantage du chemin choisi',)),
+    },
+    'P8-M05': {  # N9
+        'codes': 'Q B R R C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r6', 'nombre')),
+        'libelles': (("Nombre d'enveloppes",), ('Dépenses obligatoires',), ('Argent disponible après les achats',), ('Montant restant ou manquant',), ('Budget supplémentaire nécessaire',)),
+    },
+    'P8-M06': {  # N9
+        'codes': 'B B B C C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'choix'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (("Prix d'un kit",), ('Prix de tous les kits',), ('Montant total à payer',), ('Budget suffisant ?',), ('Budget supplémentaire nécessaire',)),
+    },
+    'P9-M02': {  # N9
+        'codes': 'B B B R C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r4', 'nombre'), (3, 'r5', 'nombre'), (4, 'r7', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Recettes totales',), ('Bénéfice de A',), ('Bénéfice de B',), ('Écart entre les bénéfices',), ('Bénéfice maximal parmi quatre stratégies',)),
+    },
+    'P9-M03': {  # N9
+        'codes': 'Q B B B R',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r3', 'nombre'), (3, 'r4', 'nombre'), (4, 'r5', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Nombre de participants',), ('Entrées et repas',), ('Coût global avec A',), ('Coût global avec B',), ('Écart de coût après nouvelles inscriptions',)),
+    },
+    'P9-M04': {  # N9
+        'codes': 'Q Q L R L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Cristaux gagnés',), ('Cristaux disponibles avant achat',), ('Équipements pour l’équipe',), ('Cristaux restants après achats',), ('Missions minimales',)),
+    },
+    'P9-M05': {  # N9
+        'codes': 'Q Q R Q C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Mangas reçus en colis',), ('Mangas prêtés',), ('Nombre de mangas gagnés ou perdus',), ('Stock initial de mangas',), ('Coût minimal de commande',)),
+    },
+    'P9-M06': {  # N9
+        'codes': 'Q B B B R',
+        'champs': ((1, 'r2', 'nombre'), (2, 'r3', 'nombre'), (3, 'r4', 'nombre'), (4, 'r5', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Billets vendus',), ('Recettes',), ('Dépenses',), ('Bénéfice',), ('Places libres ou manquantes',)),
+    },
+    'P9-M07': {  # N9
+        'codes': 'Q R B B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r7', 'nombre'), (4, 'r8', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Masse totale avant le tri',), ('Masse après le tri',), ("Coût total de l'offre A",), ("Coût total de l'offre B",), ('Coût minimal du stockage',)),
+    },
+    'P9-M08': {  # N9
+        'codes': 'Q L B B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r4', 'nombre'), (4, 'r5', 'nombre'), (5, 'mc_v31_q5', 'nombre')),
+        'libelles': (('Participants',), ('Places de la salle A',), ('Coût total de la salle A',), ('Coût total de la salle B',), ('Financement minimal de la projection élargie',)),
+    },
+    'P9-M09': {  # N9
+        'codes': 'Q Q L R C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Hélices utilisables',), ('Batteries utilisables',), ('Drones complets possibles',), ('Hélices restantes',), ('Coût minimal pour tous les composants',)),
+    },
+    'P9-M10': {  # N9
+        'codes': 'Q B B R C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r4', 'nombre'), (3, 'r5', 'nombre'), (4, 'r7', 'nombre'), (5, 'mc_v3_q5', 'nombre')),
+        'libelles': (('Carreaux nécessaires',), ('Coût total de A',), ('Coût total de B',), ('Économie réalisée',), ('Coût minimal de la mosaïque agrandie',)),
+    },
+    'P9-M11': {  # N9
+        'codes': 'R R B B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Stock disponible',), ('BD à acquérir',), ('Coût A seul',), ('Coût B seul',), ('Coût minimal de la commande',)),
+    },
+    'P9-M12': {  # N9
+        'codes': 'L B R R L',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Places vendables',), ('Bénéfice actuel',), ('Places restantes',), ('Bénéfice manquant',), ('Billets supplémentaires nécessaires',)),
+    },
+    'P9-M14': {  # N9
+        'codes': 'Q L D R C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Nombre de matchs',), ('Séries initiales',), ('Durée initiale',), ('Minutes à gagner',), ('Coût minimal de location',)),
+    },
+    'P9-M15': {  # N9
+        'codes': 'R R L Q C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Cristaux restants',), ('Cristaux à gagner',), ('Missions ordinaires sans limite',), ('Énergie pour les rares',), ('Minimum de missions faisables',)),
+    },
+    'P9-M16': {  # N9
+        'codes': 'Q Q B B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Carreaux de mosaïque',), ('Carreaux nécessaires',), ('Coût lots A',), ('Coût lots B',), ('Coût minimal de la grande mosaïque',)),
+    },
+    'P9-M17': {  # N9
+        'codes': 'L B L R C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Navettes A seules',), ('Prix A seul',), ('Capacité des B',), ('Participants non couverts',), ('Coût minimal',)),
+    },
+    'P9-M18': {  # N9
+        'codes': 'L B L B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Paquets A seuls',), ('Prix A seul',), ('Paquets B seuls',), ('Prix B livré',), ('Coût minimal des accessoires',)),
+    },
+    'P9-M19': {  # N9
+        'codes': 'L L B B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('A pour azote',), ('A pour potassium',), ('Coût A seul',), ('Coût B seul',), ('Coût minimal de l’engrais',)),
+    },
+    'P9-M20': {  # N9
+        'codes': 'L B L R C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Trajets A',), ('Coût A seul',), ('Capacité de trois B',), ('Cartons restants',), ('Coût optimal',)),
+    },
+    'P9-M21': {  # N9
+        'codes': 'R L L Q C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Écart initial',), ('Faciles possibles',), ('Difficiles possibles',), ('Points faciles seuls',), ('Maximum de points',)),
+    },
+    'P9-M22': {  # N9
+        'codes': 'Q Q L L C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Besoin minimal',), ('Stock maximal',), ('Lots A sans limite',), ('Lots B sans limite',), ('Coût admissible minimal',)),
+    },
+    'P9-M23': {  # N9
+        'codes': 'L L B Q C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('A pour carburant',), ('B pour bouclier',), ('Prix A seul',), ('Bouclier maximal avec B',), ('Coût optimal',)),
+    },
+    'P9-M24': {  # N9
+        'codes': 'Q L B B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Spectateurs initiaux',), ('Capacité A étendue',), ('Coût A initial',), ('Coût B initial',), ('Financement après inscriptions',)),
+    },
+    'P9-M25': {  # N9
+        'codes': 'Q L L B C',
+        'champs': ((1, 'r1', 'nombre'), (2, 'r2', 'nombre'), (3, 'r3', 'nombre'), (4, 'r4', 'nombre'), (5, 'r5', 'nombre')),
+        'libelles': (('Ruban par fanion',), ('Capacité A',), ('Capacité B',), ('Coût A seul',), ('Coût minimal des rouleaux',)),
+    },
+}
+
+
+def _codes_si_schema_exact(champs, schema_attendu, libelles_acceptes, codes):
+    """Retourne la liste des codes si le schéma et les libellés concordent."""
+    schema = []
+    for c in champs:
+        if not isinstance(c, dict):
+            return None
+        schema.append((c.get("question"), c.get("id"), c.get("type")))
+    if tuple(schema) != tuple(schema_attendu):
+        return None
+    if any(c.get("libelle", "") not in libelles_acceptes[i]
+           for i, c in enumerate(champs)):
+        return None
+    return codes.split()
+
+
 def competences_par_question(exercice):
     """Retourne {numéro_pédagogique: [type de tâche]}, ou {} si non fiable.
 
     Les modèles inconnus, partiellement annotés ou modifiés ne sont PAS
     automatiquement classés à partir de la position ou de mots-clés.
+    Le registre historique est consulté en premier (anciennes séries), puis
+    celui de la banque du 1er décembre 2026 ; tous deux exigent une
+    correspondance exacte du schéma et des libellés.
     """
     if not isinstance(exercice, dict):
         return {}
     modele = exercice.get("id")
-    if modele not in CODES_PAR_MODELE:
-        return {}
     champs = exercice.get("champs_reponse")
     if not isinstance(champs, list):
         return {}
-    schema = []
-    for c in champs:
-        if not isinstance(c, dict):
-            return {}
-        schema.append((c.get("question"), c.get("id"), c.get("type")))
-    if tuple(schema) != CHAMPS_PAR_MODELE[modele]:
-        return {}
-    if any(c.get("libelle", "") not in LIBELLES_ACCEPTES_PAR_MODELE[modele][i]
-           for i, c in enumerate(champs)):
-        return {}
-    codes = CODES_PAR_MODELE[modele].split()
-    return {i + 1: [CATEGORIES[code]] for i, code in enumerate(codes)}
+    if modele in CODES_PAR_MODELE:
+        codes = _codes_si_schema_exact(
+            champs, CHAMPS_PAR_MODELE[modele],
+            LIBELLES_ACCEPTES_PAR_MODELE[modele], CODES_PAR_MODELE[modele])
+        if codes is not None:
+            return {i + 1: [CATEGORIES[code]] for i, code in enumerate(codes)}
+    annotation = ANNOTATIONS_BANQUE_20261201.get(modele)
+    if annotation is not None:
+        codes = _codes_si_schema_exact(
+            champs, annotation["champs"], annotation["libelles"],
+            annotation["codes"])
+        if codes is not None:
+            # Un champ par question : le code suit le numéro de la question.
+            return {c["question"]: [CATEGORIES[code]]
+                    for c, code in zip(champs, codes)}
+    return {}

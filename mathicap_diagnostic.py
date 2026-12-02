@@ -6,16 +6,19 @@ La base PostgreSQL fait respecter l'unicité atomique.
 
 MARQUEUR = "__mc_diag_actif_v1"
 
+from mathicap_saisie import (bilan_champs, bilan_champs_historique,
+                             lire_nombre, valeur_renseignee)
 
-def valeur_renseignee(v):
-    return v is not None and str(v).strip() not in ("", "Choisir...", "Choisir…")
 
-
-def premier_bilan(exercice, reponses):
-    """Score du 1er clic, selon la règle actuelle de l'exercice principal.
+def premier_bilan(exercice, reponses, *, historique=False):
+    """Score du 1er clic, selon la règle commune de mathicap_saisie.
 
     Une vérification partielle est enregistrée, mais n'est PAS autonome.
-    Les textes libres n'entrent jamais dans le dénominateur.
+    Les textes libres n'entrent jamais dans le dénominateur. Une saisie
+    illisible n'est ni juste ni fausse : le bilan n'est pas complet (l'appli
+    bloque d'ailleurs la vérification avant tout enregistrement).
+    `historique=True` relit un événement enregistré avant le 2/12/2026
+    avec la règle de l'époque, sans le recalculer.
     """
     if not isinstance(exercice, dict):
         return None
@@ -24,8 +27,15 @@ def premier_bilan(exercice, reponses):
         valeur = reponses.get("valeur") if isinstance(reponses, dict) else None
         if not valeur_renseignee(valeur):
             return {"bonnes": 0, "total": 1, "complet": False, "reponses": {}}
+        if historique:
+            correcte = valeur == attendu_simple
+        else:
+            statut, nombre = lire_nombre(valeur)
+            if statut != "valide":
+                return {"bonnes": 0, "total": 1, "complet": False, "reponses": {}}
+            correcte = abs(nombre - float(attendu_simple)) < 1e-6
         return {
-            "bonnes": int(valeur == attendu_simple), "total": 1, "complet": True,
+            "bonnes": int(correcte), "total": 1, "complet": True,
             "reponses": {"valeur": valeur},
         }
     champs = [c for c in (exercice.get("champs_reponse") or [])
@@ -36,36 +46,9 @@ def premier_bilan(exercice, reponses):
     if not isinstance(saisies, dict):
         saisies = {}
     copies = {c.get("id"): saisies.get(c.get("id")) for c in champs if c.get("id")}
-    complet = all(valeur_renseignee(copies.get(c.get("id"))) for c in champs)
-    bonnes = 0
-    for c in champs:
-        valeur = copies.get(c.get("id"))
-        if not valeur_renseignee(valeur):
-            continue
-        if c.get("type") == "nombre":
-            try:
-                # Identique au calcul du bouton principal (égalité stricte).
-                correcte = float(str(valeur).replace(",", ".")) == float(c.get("attendu"))
-            except (TypeError, ValueError):
-                correcte = False
-        elif c.get("type") == "choix":
-            correcte = valeur == c.get("attendu")
-            if correcte:
-                for dependance in c.get("dependances", []):
-                    autre = next((a for a in champs if a.get("id") == dependance), None)
-                    if autre and autre.get("type") == "nombre":
-                        try:
-                            correcte = (float(str(copies.get(dependance)).replace(",", "."))
-                                        == float(autre.get("attendu")))
-                        except (TypeError, ValueError):
-                            correcte = False
-                    if not correcte:
-                        break
-        else:
-            correcte = valeur == c.get("attendu")
-        bonnes += int(correcte)
-    return {"bonnes": bonnes, "total": len(champs),
-            "complet": complet, "reponses": copies}
+    bilan = (bilan_champs_historique if historique else bilan_champs)(champs, copies)
+    return {"bonnes": bilan["bonnes"], "total": bilan["total"],
+            "complet": bilan["complet"], "reponses": copies}
 
 
 def enregistrer_premier_evenement(client, eleve_id, code_reprise, numero,

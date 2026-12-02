@@ -1,0 +1,68 @@
+{
+  "banque_sha256": "97e039f2f101ccc28db31098c6a21ecbfa92d5b78056be4c8abda87af7529260",
+  "manifest_sha256": "d046b773648be6193cf6d353d00aea6f306fdcb451edbec639973c5557bf974e",
+  "configuration": {
+    "bank": "exemple_banque.py",
+    "manifest": "manifest_exemple.json",
+    "app": null,
+    "oracle": "oracles_exemples.py",
+    "baseline": null,
+    "require_oracles": true,
+    "draws": 1000,
+    "start": 0,
+    "determinism": 3,
+    "compare": 30,
+    "variants": 10,
+    "series": 10,
+    "series_size": 5,
+    "timeout": 120,
+    "jobs": 2,
+    "out": "validation_exemple",
+    "worker": null
+  },
+  "modeles": [
+    {
+      "id": "DEMO-N7-01",
+      "niveau": 7,
+      "fonction": "generer_devis",
+      "tentatives": 1000,
+      "termines": 1000,
+      "conformes": 1000,
+      "champs_structure": 4000,
+      "reponses_recalculees": 4000,
+      "comparaisons": 0,
+      "variantes": 10,
+      "erreurs": {},
+      "exemples": [],
+      "alertes": [],
+      "choix": {
+        "B": 528,
+        "A": 472
+      }
+    }
+  ],
+  "integration": {
+    "banques": 10,
+    "series": 10,
+    "erreurs": [],
+    "repetitions_evitables": 0
+  },
+  "registre_app": null,
+  "limites": [
+    "Contrôle structurel ≠ preuve mathématique.",
+    "Oracle indépendant uniquement pour les modèles explicitement munis d’un oracle.",
+    "La variante directe ne teste pas le bouton Streamlit ni Supabase.",
+    "Le test de registre ne teste pas les conditions d’affichage ou la reprise."
+  ],
+  "totaux": {
+    "tentatives": 1000,
+    "termines": 1000,
+    "conformes": 1000,
+    "champs_structure": 4000,
+    "reponses_recalculees": 4000,
+    "comparaisons": 0,
+    "variantes": 10,
+    "modeles_en_erreur": 0
+  },
+  "statut": "CONTROLES_EXECUTES_OK"
+}

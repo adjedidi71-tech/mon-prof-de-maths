@@ -1,0 +1,558 @@
+{
+  "chapitre": "1. Opérations",
+  "commit": "9f6d8123288d7bb5c7f93c7ac240614e1c04d4c2",
+  "selecteur": "generer_exercices_priorites",
+  "registre_app": "_MC_SIM_MODELES",
+  "modeles": [
+    {
+      "id": "P7-M06",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_fete",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M07",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_cartes",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M08",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_badminton",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M09",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_jeu_video",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M10",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_dessin",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M11",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_tables_dessin",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M01",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_sciences",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M02",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_patisserie",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M03",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_enigmes",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M04",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_photos",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false,
+      "binaire": [
+        "A",
+        "B"
+      ],
+      "question_choix": 3,
+      "oracle": "photos"
+    },
+    {
+      "id": "P7-M05",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_velo",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M12",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_planetarium",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M13",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_robotique",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M14",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_collecte_solidaire",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M15",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_repetitions",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M16",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_plantations",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M17",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_echecs",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M18",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_fresque",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M19",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_carnets_transport",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false,
+      "binaire": [
+        "B",
+        "C"
+      ],
+      "question_choix": 4,
+      "oracle": "carnets"
+    },
+    {
+      "id": "P7-M20",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_course_solidaire",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M21",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_refuge",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M22",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_defi_lecture",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M23",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_couture",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M24",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_casiers",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M25",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_carte_orientation",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P7-M26",
+      "niveau": 7,
+      "fonction": "generer_modele_p7_aquarium",
+      "titre_correction_obligatoire": true,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P9-M01",
+      "niveau": 8,
+      "fonction": "generer_modele_p9_potager",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P9-M13",
+      "niveau": 8,
+      "fonction": "generer_modele_p9_m13",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M01",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_clubs",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M02",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_manga",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M04",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_robotique",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M07",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_eau",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M08",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_parcours",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M09",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_boissons",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M10",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_transport",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false,
+      "binaire": [
+        "A",
+        "B"
+      ],
+      "observateur": "choix_transport_apres_hausse",
+      "oracle": "transport"
+    },
+    {
+      "id": "P8-M11",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m11",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M12",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m12",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M13",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m13",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M14",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m14",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M15",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m15",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M16",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m16",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M17",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m17",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M18",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m18",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M19",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m19",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M20",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m20",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M26",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m26_portails",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M22",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m22",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M23",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m23",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M24",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m24",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M25",
+      "niveau": 8,
+      "fonction": "generer_modele_p8_m25",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": false
+    },
+    {
+      "id": "P8-M03",
+      "niveau": 9,
+      "fonction": "generer_modele_p8_jeu_video",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M02",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_tournoi",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M03",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_festival",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M04",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_cristaux",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M05",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_bibliotheque",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M06",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_spectacle",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M07",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_recyclage",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M08",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_salles",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M09",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_drones",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M10",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_mosaique",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M11",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m11",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M12",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m12",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M14",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m14",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M15",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m15",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M16",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m16",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M17",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m17",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M18",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m18",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M19",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m19",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M20",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m20",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M21",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m21",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M22",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m22",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M23",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m23",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M24",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m24",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P9-M25",
+      "niveau": 9,
+      "fonction": "generer_modele_p9_m25",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P8-M05",
+      "niveau": 9,
+      "fonction": "generer_modele_p8_jeu_piste",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    },
+    {
+      "id": "P8-M06",
+      "niveau": 9,
+      "fonction": "generer_modele_p8_kits",
+      "titre_correction_obligatoire": false,
+      "defi_obligatoire": true
+    }
+  ]
+}
