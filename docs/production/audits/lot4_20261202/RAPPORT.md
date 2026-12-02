@@ -53,7 +53,7 @@ Les défis dont la stratégie optimale reste identique sont conservés.
   (150 banques complètes par niveau). Champs, libellés, unités, options et
   réponses attendues : **0 différence**. Textes modifiés uniquement dans les modèles
   ci-dessus.
-- Tests : `python -m unittest discover -p "test_*.py"` → **39 tests OK** (23 anciens + 16 du lot 4),
+- Tests : `python -m unittest discover -p "test_*.py"` → **40 tests OK** (23 anciens + 17 du lot 4),
   dont une comparaison sur les 76 modèles × 6 banques × 4 jeux de saisies :
   même statut, même score et même blocage pour l'exercice principal, l'exercice
   similaire et le diagnostic.
@@ -61,13 +61,22 @@ Les défis dont la stratégie optimale reste identique sont conservés.
 - Audit renforcé du kit V2 (300 tirages, 30 séries) : 22 800/22 800 conformes,
   106 200 champs contrôlés, 3 900 réponses recalculées par les oracles, 0 modèle en erreur.
 
-## Point ouvert (décision de l'utilisateur)
+## P9-M12 : bénéfice actuel négatif (décision de l'utilisateur, option A)
 
-P9-M12 (« Le spectacle solidaire — derniers billets ») : la réponse attendue de Q2
-« Bénéfice actuel » est négative dans ≈ 3,4 % des tirages (34 sur 1 000), par
-exemple « −17 € », et Q4 calcule alors « 35 − −17 ». Ce n'est pas rédactionnel :
-il faut soit écarter ces tirages (contrainte de génération), soit reformuler Q2
-(« bénéfice ou perte »). Le test du lot 4 l'exclut explicitement en attendant.
+Constat : la réponse attendue de Q2 « Bénéfice actuel » était strictement négative
+dans ≈ 3,4 % des tirages (34 sur 1 000), par exemple « −17 € ».
+
+Décision du 2/12/2026 : rejeter uniquement les tirages strictement négatifs et
+régénérer un tirage complet. Mise en œuvre : `_n9_v2_reviser` lève
+« bénéfice actuel négatif » et `_n9_v2_wrap` relance le tirage (80 essais au plus,
+graine déterministe). Le bénéfice nul reste admis (correction « 65 − 0 = 65 € »).
+
+Vérifications :
+- 5 000 graines de P9-M12 : 4 807 tirages déjà conformes **identiques** (énoncé,
+  correction, champs) ; 193 tirages négatifs régénérés ; 5 tirages à 0 € conservés ;
+  aucun bénéfice négatif ; Q5 toujours ≤ places libres ; même graine, même tirage.
+- 7 600 exercices tirés par le sélecteur (100 banques par niveau) comparés au
+  commit précédent : seules 2 occurrences de P9-M12 diffèrent, toutes deux négatives.
 
 ## Limites
 

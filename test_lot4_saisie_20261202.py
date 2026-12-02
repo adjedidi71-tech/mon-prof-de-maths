@@ -171,9 +171,6 @@ class TestBilansHistoriques(unittest.TestCase):
 class TestCorrectionsPedagogiques(unittest.TestCase):
     NEGATIF = re.compile(r"= ?\**[-−]\d|\(-\d|[-−] ?\(-|^[-−]\d", re.M)
     DIFFERENCE = re.compile(r"\((\d+) − (\d+) × (\d+)\)")
-    # P9-M12 : un bénéfice actuel négatif peut être la réponse attendue
-    # (≈ 3 % des tirages). Décision de l'utilisateur en attente.
-    EXCLUS_ATTENDU_NEGATIF = {"P9-M12"}
 
     def test_aucun_resultat_negatif_ni_tiret_dans_les_corrections(self):
         for graine in range(25):
@@ -183,10 +180,27 @@ class TestCorrectionsPedagogiques(unittest.TestCase):
                     self.assertNotRegex(texte, r"[\d)] - [\d(]")
                     for m in self.DIFFERENCE.finditer(ex["correction"]):
                         self.assertGreaterEqual(int(m[1]) - int(m[2]) * int(m[3]), 0)
-                    negatif = any(c["type"] == "nombre" and c["attendu"] < 0
-                                  for c in ex["champs_reponse"])
-                    if not (negatif and ex["id"] in self.EXCLUS_ATTENDU_NEGATIF):
-                        self.assertNotRegex(ex["correction"], self.NEGATIF)
+                    self.assertNotRegex(ex["correction"], self.NEGATIF)
+                    self.assertTrue(all(c["attendu"] >= 0 for c in ex["champs_reponse"]
+                                        if c["type"] == "nombre"))
+
+    def test_p9_m12_benefice_actuel_jamais_negatif(self):
+        """Décision du 2/12/2026 : tirages négatifs régénérés, 0 € admis."""
+        for graine in range(1, 1500):
+            ex = banque.generer_modele_p9_m12(seed=graine)
+            champs = ex["champs_reponse"]
+            with self.subTest(graine=graine):
+                self.assertEqual(len(champs), 5)
+                self.assertGreaterEqual(champs[1]["attendu"], 0)
+                self.assertLessEqual(champs[4]["attendu"], champs[2]["attendu"])  # Q5 faisable
+                self.assertEqual(champs[3]["attendu"], self.objectif(ex) - champs[1]["attendu"])
+        self.assertEqual(banque.generer_modele_p9_m12(seed=77), banque.generer_modele_p9_m12(seed=77))
+        source = (RACINE / "banque_priorites.py").read_text(encoding="utf-8")
+        self.assertIn("if v(2)<0:", source)  # strictement négatif : 0 € reste admis
+
+    @staticmethod
+    def objectif(ex):
+        return int(re.search(r"bénéfice total à au moins (\d+) €", ex["enonce"])[1])
 
     def test_p7_m15_scene_supplementaire(self):
         for graine in range(30):

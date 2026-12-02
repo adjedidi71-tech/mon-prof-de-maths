@@ -1,5 +1,5 @@
 {
-  "banque_sha256": "ef030b99dd2555253dc097740aa4d432fdfe2f6496f6a5a38264b6b997d791b8",
+  "banque_sha256": "7338d112df73b91564552671b4139bda75da37215b8678506e6adb12c7ed1918",
   "manifest_sha256": "617398152a5096e8b256dba6295df1dac3ec81a87e4b7ee3474fa68208b722cf",
   "configuration": {
     "bank": "../../../banque_priorites.py",

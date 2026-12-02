@@ -12204,6 +12204,12 @@ def _n9_v2_reviser(ex):
     elif mid=='P9-M12':
         title='Le spectacle solidaire — derniers billets disponibles'
         qs[2]='Quel est le bénéfice avec les billets déjà vendus ?'
+        # Lot 4 (2/12/2026, décision de l'utilisateur) : un bénéfice actuel
+        # strictement négatif n'est pas admis au chapitre 1 (0 € reste admis).
+        # Le tirage complet est alors régénéré par _n9_v2_wrap (80 essais au
+        # plus) ; les tirages déjà conformes restent identiques.
+        if v(2)<0:
+            raise ValueError(mid+': bénéfice actuel négatif')
         gain_s=a['price_s']-a['program'];gain_a=a['price_a']-a['program'];need=int(v(4));places=int(v(3))
         # Le nombre de billets adultes varie avec les tirages. La question fixe
         # cette quantité (2 à 5) ; les élèves calculent les billets élèves.
@@ -12410,7 +12416,8 @@ def _n9_v2_wrap(old):
                 # contraintes de faisabilité ou le plafond de cinq cas.
                 if any(z in str(err) for z in ('impossible de diversifier','diversification des commandes impossible',
                                                'aucun groupe de billets réalisable','plus de cinq combinaisons admissibles',
-                                               'impossible de diversifier les missions','choix du chemin impossible','plusieurs optima au même coût')):
+                                               'impossible de diversifier les missions','choix du chemin impossible','plusieurs optima au même coût',
+                                               'bénéfice actuel négatif')):
                     continue
                 raise
         raise RuntimeError(f'{old.__name__} : impossible de générer une variante conforme')
