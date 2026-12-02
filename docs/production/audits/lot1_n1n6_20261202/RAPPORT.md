@@ -14,7 +14,7 @@
 ## Vérifications
 - `test_lot1_n1_n6_priorites_20261202.py` : 11 tests. Oracle indépendant (le texte affiché est recalculé), chaque gabarit tiré 1 000 fois, chaque étape de correction vérifiée, aucune somme partielle négative, virgule, signe « − », saisie commune, raccordement dans app.py.
 - `audit_lot1_priorites.py` : 18 000 tirages, 0 anomalie (voir `RESULTATS.md`).
-- Suite complète `test_*.py` : voir le message de la PR.
+- Suite complète `test_*.py` : 81 tests réussis (dont les 11 nouveaux).
 
 ## Limites connues
 - Pas encore d'historique anti-répétition entre séries pour N1-N6 (les énoncés varient beaucoup : 450 à 1 000 énoncés différents sur 1 000 tirages par gabarit).
