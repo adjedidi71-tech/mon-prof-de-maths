@@ -184,10 +184,11 @@ class TestRaccordementApp(unittest.TestCase):
     def test_autres_parties_inchangees(self):
         gen = self.espace["generer_exercice"]
         random.seed(1)
-        ex = gen("1. Opérations",
-                 "Addition, soustraction et multiplication de nombres décimaux",
+        # Lot 2 : les Décimaux sont migrés ; la division euclidienne reste
+        # sur l'ancien générateur (quotient et reste).
+        ex = gen("1. Opérations", "Division euclidienne, multiples et diviseurs",
                  1, "Mes automatismes")
-        self.assertIsNotNone(ex["reponse_attendue"])
+        self.assertEqual([c["libelle"] for c in ex["champs_reponse"]], ["Quotient", "Reste"])
         ex = gen("1. Opérations", "Distributivité simple", 1, "Mes automatismes")
         self.assertTrue(ex["enonce"].startswith("Utilise la distributivité"))
 

@@ -33,7 +33,7 @@ _ENTREES = (
     # Objets et personnes comptés (singulier, pluriel).
     ("adversaire", "adversaires"), ("badge", "badges"), ("batterie", "batteries"),
     ("BD", "BD"), ("bidon", "bidons"), ("billet", "billets"), ("biscuit", "biscuits"),
-    ("bouteille", "bouteilles"), ("boîte", "boîtes"), ("cadre", "cadres"),
+    ("bouteille", "bouteilles"), ("boîte", "boîtes"), ("bracelet", "bracelets"), ("cadre", "cadres"),
     ("car", "cars"), ("carreau", "carreaux"), ("carte", "cartes"), ("carton", "cartons"),
     ("casier", "casiers"), ("coffre", "coffres"), ("cristal", "cristaux"),
     ("dessin", "dessins"), ("drone", "drones"), ("emplacement", "emplacements"),
