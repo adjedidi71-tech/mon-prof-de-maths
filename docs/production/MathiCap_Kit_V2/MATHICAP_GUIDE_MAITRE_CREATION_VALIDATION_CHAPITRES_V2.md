@@ -217,6 +217,7 @@ La banque « Opérations » inspectée le 22 novembre 2026 (`MathiCap_Banque_N9_
 - [ ] R5 rappelle le besoin et sa provenance (énoncé ou réponse précédente), puis les expressions et la conclusion.
 - [ ] Pas d'essais dominés sans nécessité ; justification suffisante du minimum/maximum ; pas de calculs déjà faits intégralement recopiés.
 - [ ] Aucun artefact Python/Markdown, aucun accord incorrect, titres distinctifs.
+- [ ] Aucun résultat négatif ni tiret « - » à la place du signe moins « − » dans les corrections du chapitre 1 ; montants décimaux à deux décimales (« 12,90 € ») ; entiers ≥ 1 000 écrits « 19 600 » (voir § 11).
 
 ### D. Livraison et application
 
@@ -226,6 +227,7 @@ La banque « Opérations » inspectée le 22 novembre 2026 (`MathiCap_Banque_N9_
 - [ ] Fichier unique consolidé, instructions pour branche d'essai et sauvegarde.
 - [ ] Test de génération, notation, sauvegarde et reprise dans Streamlit effectué **ou déclaré non réalisé**.
 - [ ] Aucune modification non demandée de `app.py`, authentification, Supabase ou d'autres chapitres.
+- [ ] Chaque champ numérique a une `unite` présente dans `mathicap_unites.py` (ou ajoutée avec un test) ; la saisie passe uniquement par `mathicap_saisie.py` (voir § 11).
 
 **Règle de décision :** s'il manque une case pédagogique ou mathématique critique, **ne pas livrer une banque prétendument validée**. Corriger en interne le lot concerné, relancer les tests, puis présenter un résultat unique. Ne pas demander à l'utilisateur de rechercher lui-même les défauts qu'un contrôle automatique ou une relecture systématique pouvait trouver.
 
@@ -344,3 +346,32 @@ ChatGPT : architecture, rédaction, implémentation, tests automatisés, export 
 
 ### 10.4 Périmètre et décisions restant à prendre
 Le chapitre 2 n’est pas sélectionné dans ce document. Le registre unique, les seuils de test, la taille des lots et la nouvelle architecture constituent un standard proposé pour les futurs développements, non une autorisation de refactoriser le chapitre 1. Les nouvelles notions pourront nécessiter d’autres types de champs, règles de précision ou contraintes pédagogiques : les adapter explicitement avant implémentation. Le guide V3.1-E reste descriptif sans pondération ni seuil de classement officiel.
+
+---
+
+## 11. Conventions de saisie, d'unités et d'écriture des nombres (2 décembre 2026)
+
+Décisions de l'utilisateur après les tests Streamlit du chapitre 1 (lots 4 et 4 bis). Elles s'appliquent dès la création des prochains chapitres.
+
+### 11.1 Saisie des réponses numériques
+- **Une seule règle** : `mathicap_saisie.py` (`analyser_saisie`, `statuts_champs`, `saisies_invalides`). Exercices principaux, exercices similaires et premier résultat du diagnostic l'utilisent ; aucune autre conversion d'une saisie en nombre n'est admise.
+- Acceptés : espaces (ordinaires, insécables, fines) entre groupes de trois chiffres (« 1 000 ») ; virgule décimale (« 12,9 », « 7,160 ») ; point décimal non ambigu (« 12.5 », « 20.8 », « 0.125 ») ; signe moins en tête (« −4 »), conservé pour les futurs chapitres ; unité attendue facultative (« 12,90 € », « 4coffre »).
+- **Saisie invalide** (format illisible, écriture **ambiguë** comme « 1.000 » ou « 7.160 » — point suivi d'exactement trois chiffres —, ou unité non conforme) : la vérification est bloquée avec un message explicatif par champ. Elle n'est ni juste ni fausse, n'entre ni dans le score ni dans le premier résultat autonome du diagnostic ; l'élève corrige.
+- Comparaison numérique à 10⁻⁶ près. Les bilans historiques ne sont jamais recalculés (relecture avec la règle de l'époque).
+
+### 11.2 Unités
+- Dictionnaire commun `mathicap_unites.py` : pour chaque unité, singulier, pluriel et synonymes admis (« cristal / cristaux », « € / euro / euros », « min / minute / minutes », « L / litre / litres »). Majuscules, accents et ligatures sont ignorés (« pieces », « noeuds »).
+- Aucune forme fabriquée automatiquement : « cristau », « cristals », « crista » sont refusés. Une unité absente du dictionnaire n'admet que sa forme exacte : **ajouter toute nouvelle unité au dictionnaire, avec un test**, dès la création du modèle.
+- Chaque champ numérique déclare son `unite` ; une unité incorrecte déclenche un message (« l'unité attendue est … ») sans sanction pédagogique.
+
+### 11.3 Écriture des nombres dans les textes
+- Fonction commune `mathicap_format.py` (`nombre_fr`, `montant_fr`) utilisée **à la source**, dans les f-strings des générateurs (énoncés, libellés, corrections) — jamais par remplacement automatique dans un texte déjà généré.
+- Entiers ≥ 1 000 avec espace insécable (« 19 600 g ») ; virgule décimale ; montants décimaux à deux décimales (« 12,90 € ») ; signe « − ».
+- Ne pas appliquer aux années, dates, identifiants et numéros de modèles ; une échelle s'écrit « 1:25 000 ».
+- Si un texte est relu par une couche ultérieure (expression régulière), cette lecture doit accepter « 1 190 » (`\d{1,3}(?:\u00a0\d{3})+`).
+- La valeur interne et la réponse attendue ne changent jamais : contrôler, à graine égale, que seul l'espacement des milliers diffère.
+
+### 11.4 Résultats négatifs au chapitre 1
+- Aucune réponse attendue négative (P9-M12 : tirages à bénéfice strictement négatif régénérés, 0 € admis).
+- Dans les corrections, pas de résultat ni de différence intermédiaire négatifs : comparer d'abord, puis soustraire le plus petit du plus grand (« 17 − 12,90 = 4,10 €. Il manque 4,10 €. »). Rédaction justifiée, jamais une valeur absolue appliquée mécaniquement.
+

@@ -78,6 +78,33 @@ Vérifications :
 - 7 600 exercices tirés par le sélecteur (100 banques par niveau) comparés au
   commit précédent : seules 2 occurrences de P9-M12 diffèrent, toutes deux négatives.
 
+## Lot 4 bis — retours du test Streamlit (décision de l'utilisateur, 2/12/2026)
+
+Test de l'utilisateur : « d » bloqué avec le bon message ; « 20.8 kg », « 84€ »,
+« 4coffre », « 1,9000 » acceptés. Trois corrections validées :
+
+1. **Saisies ambiguës** : un point suivi d'exactement trois chiffres (« 1.000 »,
+   « 7.160 ») est refusé comme ambigu (mille ou décimal ?), sans être compté,
+   avec le message « pour mille, écris 1 000 ; pour un nombre décimal, utilise la
+   virgule ». « 12.5 », « 0.125 », « 7,160 » restent acceptés.
+2. **Unités** : dictionnaire commun `mathicap_unites.py` (singulier, pluriel,
+   synonymes) ; unité facultative ; plus aucune forme fabriquée (« cristau »,
+   « cristals », « crista » refusés) ; message « l'unité attendue est … » sans
+   sanction. Les 82 unités de la banque y figurent (test). P8-M03 Q4 reçoit
+   l'unité « pièces » qui lui manquait (réponse attendue inchangée).
+3. **Nombres ≥ 1 000** : fonction commune `mathicap_format.py` (`nombre_fr`,
+   `montant_fr`) utilisée à la source dans les générateurs (13 modèles :
+   P7-M12, P7-M19 à P7-M23, P8-M09, P8-M20, P9-M03, P9-M07, P9-M17, P9-M25 et les
+   en-têtes N9). Une lecture par expression régulière de P8-M09 accepte
+   désormais « 1 190 ».
+
+Contrôles : 19 000 exercices tirés par le sélecteur (250 banques par niveau)
+comparés au commit précédent à graine égale : champs et réponses identiques,
+textes identiques à l'espacement des milliers près, plus aucun entier de quatre
+chiffres sans espace. Tests : 53/53 (dont 13 du lot 4 bis). Audit renforcé du kit
+V2 : 22 800/22 800 conformes. Guide maître V2 : nouveau § 11 et deux cases de
+checklist.
+
 ## Limites
 
 Les contrôles structurels et les recalculs ne prouvent pas l'exactitude de tous

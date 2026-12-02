@@ -6264,8 +6264,8 @@ def _mc_typographie(texte):
 def _mc_afficher_saisies_invalides(champs_invalides):
     """Saisie illisible : rien n'est vérifié ni enregistré, l'élève corrige."""
     lignes = "\n".join(
-        f"- **{champ.get('libelle', 'Réponse')}** : {message_saisie_invalide(champ)}"
-        for champ in champs_invalides
+        f"- **{champ.get('libelle', 'Réponse')}** : {message_saisie_invalide(champ, motif)}"
+        for champ, motif in champs_invalides
     )
     st.warning(
         "Certaines réponses ne sont pas lisibles. Corrige-les, puis vérifie à "

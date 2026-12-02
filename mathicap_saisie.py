@@ -7,17 +7,20 @@ l'application ne doit convertir elle-même une saisie en nombre.
 Saisies numériques acceptées :
 - espaces ordinaires, insécables ou fines entre groupes de trois chiffres
   (« 1 000 », « 12 500,5 ») ;
-- virgule ou point décimal (« 12,9 », « 12.90 ») ;
+- virgule ou point décimal (« 12,9 », « 12.90 ») ; un point suivi d'exactement
+  trois chiffres (« 1.000 », « 7.160 ») est AMBIGU (mille ou décimal ?) et refusé ;
 - signe moins ou plus en tête (« -4 », « −4,5 »), pour les futurs chapitres ;
 - l'unité attendue par le champ, avant ou sans espace (« 12,90 € », « 4,5km »),
-  avec ses formes usuelles (euros, minutes, litres, singulier/pluriel).
+  sous une forme admise par le dictionnaire commun `mathicap_unites`
+  (singulier, pluriel, synonymes) ; l'unité reste facultative.
 
-Une saisie illisible (« d », « 12 km » quand des euros sont attendus) est
+Une saisie illisible (« d », « 1.000 », « 12 km » quand des euros sont attendus) est
 INVALIDE : elle n'est ni juste ni fausse, n'entre ni dans le score ni dans le
 diagnostic, et l'élève est invité à la corriger avant toute vérification.
 """
 import re
-import unicodedata
+
+from mathicap_unites import unite_conforme
 
 VIDES = ("", "Choisir...", "Choisir…")
 
@@ -35,79 +38,62 @@ _NOMBRE = re.compile(
     r"(?:[.,](?P<decimales>\d+))?"
     r"\s*(?P<unite>[^\d\s.,+\-−].*)?"
 )
-_SYNONYMES = (
-    {"€", "euro", "euros", "eur"},
-    {"min", "mn", "minute", "minutes"},
-    {"l", "litre", "litres"},
-    {"cl", "centilitre", "centilitres"},
-    {"km", "kilometre", "kilometres"},
-    {"cm", "centimetre", "centimetres"},
-    {"m", "metre", "metres"},
-    {"m²", "m2", "metre carre", "metres carres"},
-    {"kg", "kilogramme", "kilogrammes"},
-    {"g", "gramme", "grammes"},
-    {"h", "heure", "heures"},
-)
 TOLERANCE = 1e-6
+
+# Motifs d'une saisie invalide (message adapté, jamais de sanction).
+FORMAT = "format"
+AMBIGU = "ambigu"
+UNITE = "unite"
 
 
 def valeur_renseignee(valeur):
     return valeur is not None and str(valeur).strip() not in VIDES
 
 
-def _forme(texte):
-    """Minuscules, sans accents ni ligatures, espaces réduits."""
-    texte = unicodedata.normalize("NFKD", str(texte).replace("œ", "oe").replace("Œ", "oe"))
-    # NFKD écrit aussi « m² » sous la forme « m2 ».
-    texte = "".join(c for c in texte if not unicodedata.combining(c))
-    return " ".join(texte.casefold().split())
+def analyser_saisie(saisie, unite=None):
+    """Retourne (statut, valeur, motif).
 
-
-def _variantes(mot):
-    formes = {mot}
-    if mot.endswith("aux"):
-        formes.add(mot[:-3] + "al")
-    if mot.endswith("al"):
-        formes.add(mot[:-2] + "aux")
-    if mot.endswith(("s", "x")):
-        formes.add(mot[:-1])
-    else:
-        formes.update({mot + "s", mot + "x"})
-    for groupe in _SYNONYMES:
-        if mot in groupe:
-            formes |= groupe
-    return formes
-
-
-def unite_correspond(saisie_unite, unite_attendue):
-    """Vrai si l'unité écrite par l'élève est celle attendue (ou une forme usuelle)."""
-    if not unite_attendue or not str(unite_attendue).strip():
-        return False
-    ecrite = _forme(saisie_unite)
-    attendue = _forme(unite_attendue)
-    return bool(_variantes(ecrite) & _variantes(attendue))
+    statut : 'vide', 'valide' ou 'invalide' ; motif (si invalide) : FORMAT,
+    AMBIGU (« 1.000 », « 7.160 » : point suivi d'exactement trois chiffres,
+    lecture millier/décimal incertaine) ou UNITE (unité écrite non conforme
+    au dictionnaire commun `mathicap_unites`).
+    """
+    if not valeur_renseignee(saisie):
+        return "vide", None, None
+    if isinstance(saisie, bool):
+        return "invalide", None, FORMAT
+    if isinstance(saisie, (int, float)):
+        return "valide", float(saisie), None
+    texte = str(saisie).translate(_ESPACES).strip()
+    m = _NOMBRE.fullmatch(texte)
+    if not m:
+        return "invalide", None, FORMAT
+    separateur = texte[m.end("entier")] if m["decimales"] else ""
+    if (separateur == "." and len(m["decimales"]) == 3
+            and " " not in m["entier"] and not m["entier"].startswith("0")):
+        return "invalide", None, AMBIGU
+    if m["unite"] and not unite_conforme(m["unite"], unite):
+        return "invalide", None, UNITE
+    nombre = float(m["entier"].replace(" ", "") + ("." + m["decimales"] if m["decimales"] else ""))
+    return "valide", (-nombre if m["signe"] in ("-", "\u2212") else nombre), None
 
 
 def lire_nombre(saisie, unite=None):
     """Retourne (statut, valeur) avec statut 'vide', 'valide' ou 'invalide'."""
-    if not valeur_renseignee(saisie):
-        return "vide", None
-    if isinstance(saisie, bool):
-        return "invalide", None
-    if isinstance(saisie, (int, float)):
-        return "valide", float(saisie)
-    texte = str(saisie).translate(_ESPACES).strip()
-    m = _NOMBRE.fullmatch(texte)
-    if not m:
-        return "invalide", None
-    if m["unite"] and not unite_correspond(m["unite"], unite):
-        return "invalide", None
-    nombre = float(m["entier"].replace(" ", "") + ("." + m["decimales"] if m["decimales"] else ""))
-    return "valide", (-nombre if m["signe"] in ("-", "−") else nombre)
+    statut, valeur, _ = analyser_saisie(saisie, unite)
+    return statut, valeur
 
 
-def message_saisie_invalide(champ):
+def message_saisie_invalide(champ, motif=FORMAT):
     unite = str(champ.get("unite") or "").strip()
+    if motif == AMBIGU:
+        return ("écriture ambiguë : pour mille, écris 1 000 ; pour un nombre "
+                "décimal, utilise la virgule (par exemple 7,16).")
+    if motif == UNITE:
+        if unite:
+            return (f"l'unité attendue est « {unite} ». Corrige l'unité ou écris "
+                    "seulement le nombre.")
+        return "aucune unité n'est attendue ici : écris seulement le nombre."
     exemple = "12,5 ou 1 000"
     if unite:
         return f"écris uniquement un nombre (par exemple {exemple}), éventuellement suivi de « {unite} »."
@@ -158,8 +144,10 @@ def statuts_champs(champs, saisies):
 
 
 def saisies_invalides(champs, saisies):
-    """Champs dont la saisie est illisible : ils bloquent la vérification."""
-    return [champ for champ, statut in statuts_champs(champs, saisies) if statut == INVALIDE]
+    """[(champ, motif)] des saisies illisibles : elles bloquent la vérification."""
+    saisies = saisies if isinstance(saisies, dict) else {}
+    return [(champ, analyser_saisie(saisies.get(champ.get("id")), champ.get("unite"))[2])
+            for champ, statut in statuts_champs(champs, saisies) if statut == INVALIDE]
 
 
 def bilan_champs(champs, saisies):

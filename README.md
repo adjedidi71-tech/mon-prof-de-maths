@@ -17,6 +17,8 @@ Parcours actuellement développé : 5e, chapitre 1 « Opérations », clôturé 
 - `mathicap_*.py` et `auth_persistante.py` : composants métier et authentification ;
   `mathicap_saisie.py` est la seule règle de lecture des réponses numériques
   (exercices principaux, exercices similaires, diagnostic)
+- `mathicap_unites.py` : dictionnaire commun des unités admises ;
+  `mathicap_format.py` : écriture française des nombres (« 19 600 », « 12,90 »)
 - `docs/production/audits/` : rapports d'audit et de tests archivés par lot
 - `requirements.txt` : dépendances de déploiement
 
@@ -42,6 +44,8 @@ Commande : `python -m unittest discover -p "test_*.py" -v`
   négatifs, saisies illisibles), réaction identique de l'exercice principal,
   des exercices similaires et du diagnostic sur les 76 modèles, relecture des
   bilans historiques, corrections rédactionnelles du lot 4.
+- `test_lot4bis_saisie_affichage_20261202.py` : saisies ambiguës (« 1.000 »),
+  dictionnaire des unités, écriture des nombres ≥ 1 000 sur les 76 modèles.
 
 Le workflow GitHub `.github/workflows/test-banque.yml` exécute un contrôle de
 syntaxe puis cette suite à chaque push et pull request.
