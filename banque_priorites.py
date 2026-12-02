@@ -16,6 +16,8 @@ import math
 
 from mathicap_format import nombre_fr as _mc_nombre_fr
 from mathicap_format import montant_fr as _mc_deux_decimales
+# Lot C (2/12/2026) : familles de raisonnement, au plus 2 par série.
+from mathicap_familles import choisir_varie as _mc_choisir_varie
 
 
 BANQUE_PRIORITES = {
@@ -11121,9 +11123,15 @@ def generer_exercices_priorites(difficulte, nombre=1, historique_modeles=None):
             ),
             reverse=True,
         )
-        exercices = banque[:nombre]
+        # Lot C : modèles vus dans les trois dernières séries (même taille) ;
+        # l'historique prime sur le plafond de deux exercices par famille.
+        recents = {m for m, position in derniere_apparition.items()
+                   if position < 3 * nombre}
+        exercices = _mc_choisir_varie(banque, nombre, recents=recents)
     else:
-        exercices = random.sample(banque, k=nombre)
+        # Lot C (2/12/2026) : ordre aléatoire complet, puis au plus deux
+        # exercices par famille de raisonnement (mathicap_familles).
+        exercices = _mc_choisir_varie(random.sample(banque, k=len(banque)), nombre)
     for exercice in exercices:
         if "champs_reponse" not in exercice:
             exercice["champs_reponse"] = deepcopy(

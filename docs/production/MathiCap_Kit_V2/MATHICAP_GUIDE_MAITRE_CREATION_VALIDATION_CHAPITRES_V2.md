@@ -222,6 +222,7 @@ La banque « Opérations » inspectée le 22 novembre 2026 (`MathiCap_Banque_N9_
 ### D. Livraison et application
 
 - [ ] Code complet importable ; choix de modèles sans doublons ; anciennes fonctions non concernées inchangées.
+- [ ] Chaque nouveau modèle est classé dans une famille de raisonnement de `mathicap_familles.py` (test obligatoire) ; chaque niveau compte au moins 5 familles (voir § 12).
 - [ ] Tests et statistiques conservés, avec compte rendu honnête de leur portée.
 - [ ] Catalogue réellement **généré depuis le code final** vérifié visuellement.
 - [ ] Fichier unique consolidé, instructions pour branche d'essai et sauvegarde.
@@ -377,4 +378,34 @@ Décisions de l'utilisateur après les tests Streamlit du chapitre 1 (lots 4 et 
 ### 11.4 Résultats négatifs au chapitre 1
 - Aucune réponse attendue négative (P9-M12 : tirages à bénéfice strictement négatif régénérés, 0 € admis).
 - Dans les corrections, pas de résultat ni de différence intermédiaire négatifs : comparer d'abord, puis soustraire le plus petit du plus grand (« 17 − 12,90 = 4,10 €. Il manque 4,10 €. »). Rédaction justifiée, jamais une valeur absolue appliquée mécaniquement.
+
+## 12. Familles de raisonnement et variété des séries (lot C, 2 décembre 2026)
+
+Décision d'Amor : dans une série de 5 exercices, **au plus 2 exercices d'une même famille**, donc au moins 3 familles, lorsque cela est possible sans compromettre l'historique des tirages.
+
+### 12.1 Les 8 familles (`mathicap_familles.py`)
+Chaque modèle reçoit une seule famille : celle du raisonnement qui fait sa difficulté principale (souvent la dernière question). Le classement est indépendant des catégories du diagnostic (Q, B, C, D, L, R).
+
+| Code | Famille | Définition | Modèles (ch. 1) |
+|---|---|---|---|
+| F1 | Bilan d'une quantité | Ajouts et retraits successifs, puis ce qui reste ou ce qui manque, sans choix d'offre ni groupement décisif. | 8 |
+| F2 | Budget et bénéfice | Recettes moins dépenses (argent réel), comparées à un objectif, à une réserve, ou partagées. | 8 |
+| F3 | Comparaison d'offres | Coût de deux ou trois offres exclusives (tarifs, ou lots et véhicules entiers arrondis au supérieur), choix et écart, sans mélange. | 18 |
+| F4 | Contenants entiers | Division euclidienne pour une seule offre : contenants entiers, arrondi au supérieur, quotient et reste. | 15 |
+| F5 | Temps, distances et rythmes | Durées avec pauses, distances, échelles, consommation ou production à un rythme. | 9 |
+| F6 | Ressource limitante | Plusieurs ressources pour un même objet : celle qui limite, puis ce qui manque. | 4 |
+| F7 | Optimisation combinée | Mélange de deux offres ou plusieurs contraintes simultanées : coût minimal ou meilleur score. | 11 |
+| F8 | Rencontres et séries | Rencontres « chacun contre chacun » réparties en séries sur plusieurs terrains. | 3 |
+
+Règle de rattachement : une démarche « arrondir au lot supérieur, puis comparer A et B » relève toujours de F3 (jamais de F4), pour que le plafond limite réellement sa répétition. Une offre unique en contenants entiers relève de F4 ; le mélange autorisé des offres relève de F7.
+
+### 12.2 Sélection
+- Le sélecteur trie les modèles du moins récent au plus récent (historique de l'élève), puis passe un modèle dont la famille compte déjà 2 exercices ; ce modèle garde sa priorité pour la série suivante.
+- L'historique prime : un modèle non récent écarté par le plafond passe avant un modèle vu dans les trois dernières séries. Le plafond peut alors être dépassé (simulation de 30 000 séries par niveau : 0 cas en N7, 23 en N8, 5 en N9 ; toujours au moins 3 familles).
+- Sans historique : ordre aléatoire complet, plafond toujours respecté. Pour une grande série (plus de 2 exercices par famille impossibles à éviter), les modèles écartés complètent la série.
+
+### 12.3 Pour un nouveau chapitre
+- Classer chaque modèle à sa création, en justifiant la famille par le raisonnement de sa question la plus difficile ; signaler les cas limites.
+- Prévoir au moins 5 familles par niveau et aucune famille au-delà d'environ 40 % des modèles du niveau.
+- Simuler des séries avec historique avant livraison : plafond, nombre de familles, absence de répétition sur trois séries, fréquence par modèle.
 
