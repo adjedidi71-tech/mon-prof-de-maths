@@ -357,13 +357,13 @@ Décisions de l'utilisateur après les tests Streamlit du chapitre 1 (lots 4 et 
 ### 11.1 Saisie des réponses numériques
 - **Une seule règle** : `mathicap_saisie.py` (`analyser_saisie`, `statuts_champs`, `saisies_invalides`). Exercices principaux, exercices similaires et premier résultat du diagnostic l'utilisent ; aucune autre conversion d'une saisie en nombre n'est admise.
 - Acceptés : espaces (ordinaires, insécables, fines) entre groupes de trois chiffres (« 1 000 ») ; virgule décimale (« 12,9 », « 7,160 ») ; point décimal non ambigu (« 12.5 », « 20.8 », « 0.125 ») ; signe moins en tête (« −4 »), conservé pour les futurs chapitres ; unité attendue facultative (« 12,90 € », « 4coffre »).
-- **Saisie invalide** (format illisible, écriture **ambiguë** comme « 1.000 » ou « 7.160 » — point suivi d'exactement trois chiffres —, ou unité non conforme) : la vérification est bloquée avec un message explicatif par champ. Elle n'est ni juste ni fausse, n'entre ni dans le score ni dans le premier résultat autonome du diagnostic ; l'élève corrige.
+- **Saisie invalide** (format illisible, écriture **ambiguë** comme « 1.000 » ou « 7.160 » — point suivi d'exactement trois chiffres —, ou unité non conforme) : la vérification est bloquée avec un message court par champ, identique pour l'exercice principal et l'exercice similaire : « Rien n'a été compté », puis « Écris seulement un nombre, ou laisse la case vide. » (variantes courtes pour l'unité et l'écriture ambiguë, dans `message_saisie_invalide`). Une case vide reste « Réponse manquante ». Elle n'est ni juste ni fausse, n'entre ni dans le score ni dans le premier résultat autonome du diagnostic ; l'élève corrige.
 - Comparaison numérique à 10⁻⁶ près. Les bilans historiques ne sont jamais recalculés (relecture avec la règle de l'époque).
 
 ### 11.2 Unités
 - Dictionnaire commun `mathicap_unites.py` : pour chaque unité, singulier, pluriel et synonymes admis (« cristal / cristaux », « € / euro / euros », « min / minute / minutes », « L / litre / litres »). Majuscules, accents et ligatures sont ignorés (« pieces », « noeuds »).
 - Aucune forme fabriquée automatiquement : « cristau », « cristals », « crista » sont refusés. Une unité absente du dictionnaire n'admet que sa forme exacte : **ajouter toute nouvelle unité au dictionnaire, avec un test**, dès la création du modèle.
-- Chaque champ numérique déclare son `unite` ; une unité incorrecte déclenche un message (« l'unité attendue est … ») sans sanction pédagogique.
+- Chaque champ numérique déclare son `unite` ; une unité incorrecte déclenche un message (« Unité attendue : « … ». Ou écris seulement le nombre. ») sans sanction pédagogique.
 
 ### 11.3 Écriture des nombres dans les textes
 - Fonction commune `mathicap_format.py` (`nombre_fr`, `montant_fr`) utilisée **à la source**, dans les f-strings des générateurs (énoncés, libellés, corrections) — jamais par remplacement automatique dans un texte déjà généré.

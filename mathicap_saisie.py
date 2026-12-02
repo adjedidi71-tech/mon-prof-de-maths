@@ -43,6 +43,7 @@ TOLERANCE = 1e-6
 # Motifs d'une saisie invalide (message adapté, jamais de sanction).
 FORMAT = "format"
 AMBIGU = "ambigu"
+MESSAGE_FORMAT = "Écris seulement un nombre, ou laisse la case vide."
 UNITE = "unite"
 
 
@@ -85,19 +86,19 @@ def lire_nombre(saisie, unite=None):
 
 
 def message_saisie_invalide(champ, motif=FORMAT):
+    """Message court affiché sous « Vérifier mes réponses » (décision du 2/12/2026).
+
+    Même texte pour l'exercice principal et l'exercice similaire. Une case
+    vide reste « Réponse manquante » (autre message, inchangé).
+    """
     unite = str(champ.get("unite") or "").strip()
     if motif == AMBIGU:
-        return ("écriture ambiguë : pour mille, écris 1 000 ; pour un nombre "
-                "décimal, utilise la virgule (par exemple 7,16).")
+        return "Écris 1 000 pour mille, ou une virgule pour un décimal (7,16)."
     if motif == UNITE:
         if unite:
-            return (f"l'unité attendue est « {unite} ». Corrige l'unité ou écris "
-                    "seulement le nombre.")
-        return "aucune unité n'est attendue ici : écris seulement le nombre."
-    exemple = "12,5 ou 1 000"
-    if unite:
-        return f"écris uniquement un nombre (par exemple {exemple}), éventuellement suivi de « {unite} »."
-    return f"écris uniquement un nombre (par exemple {exemple})."
+            return f"Unité attendue : « {unite} ». Ou écris seulement le nombre."
+        return "Écris seulement un nombre, sans unité, ou laisse la case vide."
+    return MESSAGE_FORMAT
 
 
 def _nombre_correct(champ, saisie):

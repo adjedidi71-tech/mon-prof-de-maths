@@ -11,7 +11,7 @@ from google import genai
 from groq import Groq
 from banque_priorites import generer_exercices_priorites
 from mathicap_historique import id_modele_pour_niveau
-from mathicap_saisie import (INVALIDE, bilan_champs, lire_nombre,
+from mathicap_saisie import (MESSAGE_FORMAT, INVALIDE, bilan_champs, lire_nombre,
                              message_saisie_invalide, saisies_invalides,
                              statuts_champs)
 import banque_priorites as _mc_banque_priorites
@@ -6267,10 +6267,7 @@ def _mc_afficher_saisies_invalides(champs_invalides):
         f"- **{champ.get('libelle', 'Réponse')}** : {message_saisie_invalide(champ, motif)}"
         for champ, motif in champs_invalides
     )
-    st.warning(
-        "Certaines réponses ne sont pas lisibles. Corrige-les, puis vérifie à "
-        "nouveau (rien n'a été compté) :\n\n" + lignes
-    )
+    st.warning("Rien n'a été compté :\n\n" + lignes)
 
 
 def _mc_afficher_retour_question(libelle, statut):
@@ -6287,7 +6284,7 @@ def _mc_afficher_retour_question(libelle, statut):
             "⚠", "Bon choix, mais certains calculs sont faux ou incomplets. Vérifie-les.",
             "partiel",
         ),
-        INVALIDE: ("!", "Saisie non reconnue : écris un nombre.", "manquant"),
+        INVALIDE: ("!", MESSAGE_FORMAT, "manquant"),
     }
     symbole, message, css = rendus[statut]
     st.markdown(
