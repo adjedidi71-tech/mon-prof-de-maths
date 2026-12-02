@@ -15,6 +15,7 @@ import re
 import math
 
 from mathicap_format import nombre_fr as _mc_nombre_fr
+from mathicap_format import montant_fr as _mc_deux_decimales
 
 
 BANQUE_PRIORITES = {
@@ -7309,7 +7310,7 @@ def _mc_v3_preparer(exercice, par_id, regles, blocs):
         calcul=("**Nouveau défi — partage :** "
                 f"pour {clubs} clubs il faut {clubs} × {objectif} = {clubs*objectif} € "
                 f"à partager ; le montant initial à partager est {montant} €. "
-                f"Il faut **{nouvelle_recette:.2f} €** supplémentaires.\n\n")
+                f"Il faut **{_mc_deux_decimales(nouvelle_recette)} €** supplémentaires.\n\n")
 
     elif identifiant == "P8-M07":
         d=_mc_v3_extraire(r"(\d+) robinets sont utilisés chacun (\d+) minutes par jour pendant (\d+) jours", avant,identifiant)
@@ -7331,8 +7332,8 @@ def _mc_v3_preparer(exercice, par_id, regles, blocs):
         regles=[*regles[:-1],("mc_v3_q5","Quel est le nombre minimal de robinets supplémentaires à équiper pour atteindre le nouvel objectif total d'économie d'eau ?")]
         calcul=("**Nouveau défi — nouveaux robinets :** "
                 f"gain pour un robinet = {minutes} × {jours} × ({debit1} − {debit2}) "
-                f"= {gain_par_robinet:.2f} L ; déjà économisés {economie} L ; "
-                f"objectif {objectif:.2f} L ; nombre minimal **{besoin} robinets**.\n\n")
+                f"= {_mc_deux_decimales(gain_par_robinet)} L ; déjà économisés {economie} L ; "
+                f"objectif {objectif_affiche} L ; nombre minimal **{besoin} robinets**.\n\n")
 
     elif identifiant == "P9-M07":
         masse_kg=par_id["r2"]["attendu"]
@@ -8009,7 +8010,7 @@ def _mc_v32_finaliser(exercice, champs, regles, blocs, contexte, calcul):
                 f"en lots : {lots/100:.2f} €. Minimum : {min(unites,lots)/100:.2f} €. "
                 f"Budget après achats initiaux : {restants/100:.2f} € ; "
                 f"réserve : {reserve/100:.2f} €. "
-                f"Solde final : **{solde:.2f} €**.")
+                f"Solde final : **{_mc_deux_decimales(solde)} €**.")
 
     elif identifiant == 'P8-M07':
         # RV04 : éviter un objectif arrondi au centième alors que la valeur
@@ -9180,7 +9181,7 @@ def _mc_n8_revision_fusionnee_20261119(ex):
             reserve=float(match[1].replace(',','.')); partage=float(match[2].replace(',','.')); n=int(match[3])
             assert abs(v[2]-reserve-partage)<0.011 and abs(partage-v[3])<0.011
             d[3]=(f'{f(v[2])} − {f(reserve)} = {f(partage)} € à partager.\n'
-                  f'{f(partage)} ÷ {n} = **{f(round(partage/n,2))} € par club**.')
+                  f'{f(partage)} ÷ {n} = **{_mc_deux_decimales(round(partage/n,2))} € par club**.')
         else:
             raise ValueError('P8-M01 : montant de réserve ou nombre de clubs introuvable')
     elif nom=='P8-M02':
@@ -12452,3 +12453,41 @@ def _n9_v2_wrap(old):
 for _n9v2_name in _N9_V2_FONCTIONS:
     globals()[_n9v2_name]=_n9_v2_wrap(globals()[_n9v2_name])
 del _n9v2_name
+
+# ============================================================================
+# 2/12/2026 — finition du texte : « 15 € » au lieu de « 15,00 € » et accord
+# au singulier après « 1 » (« 1 fanion », « 1 énigme difficile »). Passe commune (mathicap_accord) appliquée en sortie de chaque
+# générateur et du sélecteur : exercices principaux et similaires reçoivent le
+# même texte. Valeurs, réponses attendues et raisonnements inchangés.
+# ============================================================================
+from functools import wraps as _mc_wraps
+from mathicap_accord import accorder_exercice as _mc_accorder_exercice
+from mathicap_format import sans_zeros_inutiles as _mc_sans_zeros
+
+
+def _mc_finition_texte(exercice):
+    # Valeur entière sans « ,00 » (15 €, décision du 2/12/2026), puis accords.
+    if isinstance(exercice, dict):
+        for cle in ("enonce", "correction"):
+            if isinstance(exercice.get(cle), str):
+                exercice[cle] = _mc_sans_zeros(exercice[cle])
+        for champ in exercice.get("champs_reponse") or ():
+            if isinstance(champ.get("libelle"), str):
+                champ["libelle"] = _mc_sans_zeros(champ["libelle"])
+    return _mc_accorder_exercice(exercice)
+
+
+def _mc_accord_wrap(fonction):
+    @_mc_wraps(fonction)
+    def nouvelle(*args, **kwargs):
+        resultat = fonction(*args, **kwargs)
+        if isinstance(resultat, list):
+            return [_mc_finition_texte(ex) for ex in resultat]
+        return _mc_finition_texte(resultat)
+    return nouvelle
+
+
+for _mc_nom in [n for n, f in list(globals().items())
+                if callable(f) and (n.startswith("generer_modele_") or n == "generer_exercices_priorites")]:
+    globals()[_mc_nom] = _mc_accord_wrap(globals()[_mc_nom])
+del _mc_nom

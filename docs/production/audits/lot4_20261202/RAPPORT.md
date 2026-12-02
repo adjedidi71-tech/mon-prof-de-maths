@@ -105,6 +105,31 @@ chiffres sans espace. Tests : 53/53 (dont 13 du lot 4 bis). Audit renforcé du k
 V2 : 22 800/22 800 conformes. Guide maître V2 : nouveau § 11 et deux cases de
 checklist.
 
+## Lot 4 ter — euros entiers et accord après « 1 » (2/12/2026)
+
+Test Streamlit des lots A, B et 4 bis validé par l'utilisateur. Deux retours traités :
+
+1. **Valeurs entières sans « ,00 »** (décision de l'utilisateur) : « 15 € » et non
+   « 15,00 € », même dans un calcul avec un prix à centimes ; une valeur non entière
+   garde deux décimales. Modèles concernés : P7-M04 (« 1 € par photo », « 16 × 1 = 16 € »),
+   P8-M05, P8-M07 (« 1 litre »), P9-M07 (« 3 kg », « 2 kg »). P8-M01 écrit désormais
+   « 43,80 € par club » (au lieu de « 43,8 € »). Les relectures internes du chapitre 1
+   lisant encore « 3,00 kg », les « ,00 » sont retirés par une passe d'affichage
+   finale (`mathicap_format.sans_zeros_inutiles`) ; trois montants affichés avec un
+   point décimal dans des branches de réécriture passent par `montant_fr`.
+2. **Accord au singulier après « 1 »** : 30 tournures fautives sur 21 modèles
+   repérés sur 1 500 tirages complets (« 1 fanions », « 1 énigmes difficiles »,
+   « 1 moteurs manquants », « 1 nouvelles photographies seront ajoutées »…).
+   Passe commune `mathicap_accord.accorder_un`, appliquée à la sortie de chaque
+   générateur et du sélecteur : exercice principal et exercice similaire reçoivent
+   le même texte. Noms invariables (colis, fois, châssis) inchangés.
+
+Contrôles : 9 120 exercices (120 banques complètes) comparés au commit précédent à
+graine égale : champs, unités, options et réponses attendues identiques ; seuls
+les textes ci-dessus changent. Tests : 60/60 (dont 7 du lot 4 ter). Audit renforcé du kit V2 : 22 800/22 800 conformes,
+0 modèle en erreur. Guide maître V2 :
+§ 11.3 complété et case de checklist mise à jour.
+
 ## Limites
 
 Les contrôles structurels et les recalculs ne prouvent pas l'exactitude de tous

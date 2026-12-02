@@ -217,7 +217,7 @@ La banque « Opérations » inspectée le 22 novembre 2026 (`MathiCap_Banque_N9_
 - [ ] R5 rappelle le besoin et sa provenance (énoncé ou réponse précédente), puis les expressions et la conclusion.
 - [ ] Pas d'essais dominés sans nécessité ; justification suffisante du minimum/maximum ; pas de calculs déjà faits intégralement recopiés.
 - [ ] Aucun artefact Python/Markdown, aucun accord incorrect, titres distinctifs.
-- [ ] Aucun résultat négatif ni tiret « - » à la place du signe moins « − » dans les corrections du chapitre 1 ; montants décimaux à deux décimales (« 12,90 € ») ; entiers ≥ 1 000 écrits « 19 600 » (voir § 11).
+- [ ] Aucun résultat négatif ni tiret « - » à la place du signe moins « − » dans les corrections du chapitre 1 ; montants décimaux à deux décimales (« 12,90 € »), valeurs entières sans « ,00 » (« 15 € ») ; entiers ≥ 1 000 écrits « 19 600 » ; accord au singulier après « 1 » (voir § 11).
 
 ### D. Livraison et application
 
@@ -367,6 +367,9 @@ Décisions de l'utilisateur après les tests Streamlit du chapitre 1 (lots 4 et 
 ### 11.3 Écriture des nombres dans les textes
 - Fonction commune `mathicap_format.py` (`nombre_fr`, `montant_fr`) utilisée **à la source**, dans les f-strings des générateurs (énoncés, libellés, corrections) — jamais par remplacement automatique dans un texte déjà généré.
 - Entiers ≥ 1 000 avec espace insécable (« 19 600 g ») ; virgule décimale ; montants décimaux à deux décimales (« 12,90 € ») ; signe « − ».
+- **Valeurs entières sans « ,00 »** (décision d'Amor du 2/12/2026) : « 15 € », « 3 kg », « 1 litre », même dans un calcul où figure un prix avec centimes (« 25 × 0,60 = 15 € » ; « 8 × 2 + 4 × 0,80 = 19,20 kg »). Une valeur non entière garde deux décimales (« 0,60 € », « 43,80 € », jamais « 43,8 € »). `montant_fr` applique les deux règles.
+- Chapitre 1 seulement : plusieurs couches internes relisent encore « 3,00 kg » dans les énoncés ; les « ,00 » y sont retirés par une passe d'affichage finale (`mathicap_format.sans_zeros_inutiles`), appliquée à la sortie de chaque générateur. Les nouveaux chapitres écrivent directement `montant_fr(valeur)` à la source.
+- **Accord après « 1 »** : « 1 fanion », « 1 énigme difficile », « 1 nouvelle photographie sera ajoutée ». Écrire l'accord dans le générateur quand une quantité peut valoir 1 ; la passe commune `mathicap_accord.accorder_un` (couples singulier/pluriel de `mathicap_unites` et adjectifs usuels) sert de filet de sécurité pour le chapitre 1. Noms invariables (colis, fois, châssis) inchangés. Tout nouveau nom compté s'ajoute au dictionnaire, avec un test.
 - Ne pas appliquer aux années, dates, identifiants et numéros de modèles ; une échelle s'écrit « 1:25 000 ».
 - Si un texte est relu par une couche ultérieure (expression régulière), cette lecture doit accepter « 1 190 » (`\d{1,3}(?:\u00a0\d{3})+`).
 - La valeur interne et la réponse attendue ne changent jamais : contrôler, à graine égale, que seul l'espacement des milliers diffère.
