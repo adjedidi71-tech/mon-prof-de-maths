@@ -32,7 +32,22 @@ def charger_evenements(client, eleve_id):
     raise RuntimeError("Trop d'événements diagnostiques à lire")
 
 
-def _details_verification(exercice, saisies):
+def _details_verification(exercice, saisies, bonnes=None):
+    """Détaille un bilan enregistré, sans jamais le recalculer.
+
+    La règle de saisie actuelle est essayée d'abord ; si elle ne retrouve pas
+    le score enregistré (événement antérieur au 2/12/2026, par exemple
+    « 1 000 » ou une lettre alors comptés faux), la règle de l'époque sert à
+    la relecture. Le score officiel reste toujours celui de l'événement.
+    """
+    for historique in (False, True):
+        details = _details_selon_regle(exercice, saisies, historique)
+        if details is not None and (bonnes is None or sum(details) == bonnes):
+            return details
+    return None
+
+
+def _details_selon_regle(exercice, saisies, historique):
     """Détaille un bilan à l'aide du correcteur PREMIER_BILAN existant.
 
     Pour les choix avec dépendances, soustrait les points de leurs dépendances
@@ -41,7 +56,7 @@ def _details_verification(exercice, saisies):
     if not isinstance(exercice, dict) or not isinstance(saisies, dict):
         return None
     if exercice.get("reponse_attendue") is not None:
-        b = premier_bilan(exercice, {"valeur": saisies.get("valeur")})
+        b = premier_bilan(exercice, {"valeur": saisies.get("valeur")}, historique=historique)
         return [bool(b["bonnes"])] if b and b["complet"] and b["total"] == 1 else None
 
     champs = [c for c in (exercice.get("champs_reponse") or [])
@@ -49,7 +64,7 @@ def _details_verification(exercice, saisies):
     if not champs:
         return None
     reponses = {"champs": saisies}
-    complet = premier_bilan(exercice, reponses)
+    complet = premier_bilan(exercice, reponses, historique=historique)
     if not complet or not complet["complet"] or complet["total"] != len(champs):
         return None
     par_id = {c.get("id"): c for c in champs if c.get("id")}
@@ -58,8 +73,10 @@ def _details_verification(exercice, saisies):
         dependances = [par_id[d] for d in (champ.get("dependances") or [])
                        if d in par_id and d != champ.get("id")]
         # Le correcteur traite les choix dépendants avec leurs réponses liées.
-        bloc = premier_bilan({"champs_reponse": [champ, *dependances]}, reponses)
-        dep = (premier_bilan({"champs_reponse": dependances}, reponses)
+        bloc = premier_bilan({"champs_reponse": [champ, *dependances]}, reponses,
+                             historique=historique)
+        dep = (premier_bilan({"champs_reponse": dependances}, reponses,
+                             historique=historique)
                if dependances else None)
         if bloc is None:
             return None
@@ -127,7 +144,8 @@ def calculer_bilan(series_filtrees, evenements):
         if (type(bonnes) is not int or type(total) is not int
                 or total < 1 or not 0 <= bonnes <= total):
             continue
-        repartition = _details_verification(exercice, ev.get("reponses_evaluables") or {})
+        repartition = _details_verification(exercice, ev.get("reponses_evaluables") or {},
+                                             bonnes)
         # Préserver les totaux officiels ; exclure du tableau les métadonnées
         # non cohérentes plutôt que présenter des cases trompeuses.
         if repartition is None or len(repartition) != total or sum(repartition) != bonnes:

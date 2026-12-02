@@ -11,6 +11,9 @@ from google import genai
 from groq import Groq
 from banque_priorites import generer_exercices_priorites
 from mathicap_historique import id_modele_pour_niveau
+from mathicap_saisie import (INVALIDE, bilan_champs, lire_nombre,
+                             message_saisie_invalide, saisies_invalides,
+                             statuts_champs)
 import banque_priorites as _mc_banque_priorites
 from copy import deepcopy
 from supabase import create_client
@@ -6213,48 +6216,25 @@ def _mc_sim_mettre_a_jour_reponse(numero, identifiant, bilan=None):
 
 
 def _mc_sim_evaluer(exercice, reponse):
+    """Score d'une variante : même règle que l'exercice principal (mathicap_saisie)."""
     attendu = exercice.get("reponse_attendue")
     if attendu is not None:
         valeur = reponse.get("valeur") if isinstance(reponse, dict) else None
-        if valeur is None:
+        statut, nombre = lire_nombre(valeur)
+        if statut != "valide":
             return None
-        return {"bonnes": int(valeur == attendu), "total": 1}
+        return {"bonnes": int(abs(nombre - float(attendu)) < 1e-6), "total": 1}
     champs = exercice.get("champs_reponse") or []
     if not champs or not isinstance(reponse, dict):
         return None
     saisies = reponse.get("champs") or {}
     if not isinstance(saisies, dict):
         return None
-    bonnes = 0
-    total = 0
-    for champ in champs:
-        if not isinstance(champ, dict) or champ.get("type") == "texte_libre":
-            continue
-        total += 1
-        saisie = saisies.get(champ.get("id"))
-        if saisie is None or str(saisie).strip() in ("", "Choisir..."):
-            continue
-        if champ.get("type") == "nombre":
-            try:
-                correcte = abs(float(str(saisie).replace(",", ".")) - float(champ["attendu"])) < 1e-6
-            except (TypeError, ValueError):
-                correcte = False
-        elif champ.get("type") == "choix":
-            correcte = saisie == champ.get("attendu")
-            if correcte:
-                for dep in champ.get("dependances", []):
-                    autre = next((c for c in champs if c.get("id") == dep), None)
-                    if autre and autre.get("type") == "nombre":
-                        try:
-                            correcte = abs(float(str(saisies.get(dep)).replace(",", ".")) - float(autre["attendu"])) < 1e-6
-                        except (TypeError, ValueError):
-                            correcte = False
-                    if not correcte:
-                        break
-        else:
-            correcte = saisie == champ.get("attendu")
-        bonnes += int(correcte)
-    return {"bonnes": bonnes, "total": total} if total else None
+    bilan = bilan_champs(champs, saisies)
+    if not bilan or bilan["invalides"]:
+        # Une saisie illisible n'est jamais comptée : l'élève la corrige d'abord.
+        return None
+    return {"bonnes": bilan["bonnes"], "total": bilan["total"]}
 
 
 def _mc_sim_statuts_par_question(exercice, reponse):
@@ -6262,49 +6242,35 @@ def _mc_sim_statuts_par_question(exercice, reponse):
 
     Restitue la vérification à partir des réponses sauvegardées, y compris
     après actualisation. Les réponses rédigées sont volontairement exclues.
+    Règle commune aux exercices principaux et similaires (mathicap_saisie).
     """
     champs = exercice.get("champs_reponse") or []
     saisies = reponse.get("champs") if isinstance(reponse, dict) else None
     if not isinstance(saisies, dict):
         return []
-    details = []
-    for champ in champs:
-        if not isinstance(champ, dict) or champ.get("type") == "texte_libre":
-            continue
-        libelle = champ.get("libelle", "Question")
-        justification_a_revoir = False
-        saisie = saisies.get(champ.get("id"))
-        if saisie is None or str(saisie).strip() in ("", "Choisir..."):
-            details.append((libelle, None))
-            continue
-        if champ.get("type") == "nombre":
-            try:
-                correcte = abs(float(str(saisie).replace(",", ".")) - float(champ["attendu"])) < 1e-6
-            except (TypeError, ValueError):
-                correcte = False
-        elif champ.get("type") == "choix":
-            correcte = saisie == champ.get("attendu")
-            if correcte:
-                for dep in champ.get("dependances", []):
-                    autre = next((c for c in champs if c.get("id") == dep), None)
-                    if autre and autre.get("type") == "nombre":
-                        try:
-                            correcte = abs(
-                                float(str(saisies.get(dep)).replace(",", "."))
-                                - float(autre["attendu"])
-                            ) < 1e-6
-                        except (TypeError, ValueError):
-                            correcte = False
-                    if not correcte:
-                        justification_a_revoir = True
-                        break
-        else:
-            correcte = saisie == champ.get("attendu")
-        details.append((
-            libelle,
-            "choix_justification" if justification_a_revoir else correcte,
-        ))
-    return details
+    return [(champ.get("libelle", "Question"), statut)
+            for champ, statut in statuts_champs(champs, saisies)]
+
+
+def _mc_typographie(texte):
+    """Affichage seulement : espace insécable avant « ? ! ; : ».
+
+    Le point d'interrogation ne tombe plus seul en début de ligne. Le texte
+    enregistré de l'exercice (banque, séries sauvegardées) reste inchangé.
+    """
+    return re.sub(r" ([?!;:])", "\u00a0\\1", str(texte))
+
+
+def _mc_afficher_saisies_invalides(champs_invalides):
+    """Saisie illisible : rien n'est vérifié ni enregistré, l'élève corrige."""
+    lignes = "\n".join(
+        f"- **{champ.get('libelle', 'Réponse')}** : {message_saisie_invalide(champ)}"
+        for champ in champs_invalides
+    )
+    st.warning(
+        "Certaines réponses ne sont pas lisibles. Corrige-les, puis vérifie à "
+        "nouveau (rien n'a été compté) :\n\n" + lignes
+    )
 
 
 def _mc_afficher_retour_question(libelle, statut):
@@ -6321,6 +6287,7 @@ def _mc_afficher_retour_question(libelle, statut):
             "⚠", "Bon choix, mais certains calculs sont faux ou incomplets. Vérifie-les.",
             "partiel",
         ),
+        INVALIDE: ("!", "Saisie non reconnue : écris un nombre.", "manquant"),
     }
     symbole, message, css = rendus[statut]
     st.markdown(
@@ -6510,7 +6477,7 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                 lignes_calcul = exercice["enonce"].split("\n\n")[1:]
                 st.write("Utilise la distributivité pour calculer :")
             else:
-                st.write(exercice.get("enonce", ""))
+                st.write(_mc_typographie(exercice.get("enonce", "")))
         if exercice.get("reponse_attendue") is not None:
             cle = _mc_sim_cle_widget(identifiant, "nombre")
             if cle not in st.session_state:
@@ -6650,8 +6617,14 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                 valeurs = ([donnees.get("valeur")]
                           if donnees.get("type") != "banque" else
                           list((donnees.get("champs") or {}).values()))
+                invalides = (saisies_invalides(exercice.get("champs_reponse"), donnees.get("champs"))
+                             if donnees.get("type") == "banque" else [])
                 if not any(v is not None and str(v).strip() not in ("", "Choisir...") for v in valeurs):
                     st.warning("Saisis d'abord au moins une réponse.")
+                elif invalides:
+                    # Même règle que l'exercice principal : rien n'est compté.
+                    st.session_state[cle_resultats] = False
+                    _mc_afficher_saisies_invalides(invalides)
                 else:
                     nouveau_bilan = _mc_sim_evaluer(exercice, donnees)
                     if nouveau_bilan is None:
@@ -8732,7 +8705,7 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                         st.write("Utilise la distributivité pour calculer :")
                     else:
                         with st.container(key=f"mathicap_enonce_{numero}"):
-                            st.write(exercice["enonce"])
+                            st.write(_mc_typographie(exercice["enonce"]))
 
     
                     if exercice.get("reponse_attendue") is not None:  
@@ -8908,6 +8881,20 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                 st.session_state[cle_visible] = False
                             verification_effectuee = clic_verifier and not masquer_resultats
                             if verification_effectuee:
+                                # Saisie illisible : ni score, ni sauvegarde du bilan,
+                                # ni premier résultat du diagnostic. L'élève corrige.
+                                invalides = saisies_invalides(exercice["champs_reponse"], {
+                                    champ["id"]: st.session_state.get(
+                                        f"banque_{version_banque}_{numero}_{champ['id']}", ""
+                                    )
+                                    for champ in exercice["champs_reponse"]
+                                    if isinstance(champ, dict) and champ.get("id")
+                                })
+                                if invalides:
+                                    verification_effectuee = False
+                                    st.session_state[cle_visible] = False
+                                    _mc_afficher_saisies_invalides(invalides)
+                            if verification_effectuee:
                                 saisies_premier_clic = {
                                     champ["id"]: st.session_state.get(
                                         f"banque_{version_banque}_{numero}_{champ['id']}", ""
@@ -8945,81 +8932,17 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                     st.error("Diagnostic indisponible : vérification reportée.")
                                     st.stop()
                                 st.session_state[cle_visible] = True
-                                bonnes_reponses = 0
-                                total_reponses = sum(
-                                    1 for champ in exercice["champs_reponse"]
-                                    if champ["type"] != "texte_libre"
+                                # Règle commune (mathicap_saisie) : identique aux
+                                # exercices similaires et au diagnostic.
+                                statuts_verification = statuts_champs(
+                                    exercice["champs_reponse"], saisies_premier_clic
                                 )
-                                for champ in exercice["champs_reponse"]:
-                                    if champ["type"] == "texte_libre":
-                                        continue
-    
-                                    cle = (
-                                        f"banque_{st.session_state.get('serie_version', 0)}"
-                                        f"_{numero}_{champ['id']}"
-                                    )
-                                    saisie = st.session_state.get(cle, "")
-    
-                                    if saisie in ("", "Choisir..."):
-                                        _mc_afficher_retour_question(champ['libelle'], None)
-                                        continue
-    
-                                    if champ["type"] == "nombre":
-                                        try:
-                                            correcte = (
-                                                float(str(saisie).replace(",", "."))
-                                                == float(champ["attendu"])
-                                            )
-                                        except (ValueError, TypeError):
-                                            correcte = False
-                                    else:
-                                        correcte = saisie == champ["attendu"]
-    
-                                    if correcte and champ["type"] == "choix":
-                                        calculs_corrects = True
-                                        dependances = champ.get("dependances", [])
-
-                                        for autre in exercice["champs_reponse"]:
-                                            if autre["id"] not in dependances:
-                                                continue
-        
-                                            if autre["type"] != "nombre":
-                                                continue
-        
-                                            autre_cle = (
-                                                f"banque_{st.session_state.get('serie_version', 0)}"
-                                                f"_{numero}_{autre['id']}"
-                                            )
-        
-                                            valeur = st.session_state.get(autre_cle, "")
-        
-                                            try:
-                                                valeur_saisie = float(
-                                                    str(valeur).replace(",", ".")
-                                                )
-                                                valeur_attendue = float(autre["attendu"])
-        
-                                                if abs(valeur_saisie - valeur_attendue) > 1e-6:
-                                                    calculs_corrects = False
-        
-                                            except (ValueError, TypeError):
-                                                calculs_corrects = False
-
-    
-                                        if calculs_corrects:
-                                            bonnes_reponses += 1
-                                            _mc_afficher_retour_question(champ['libelle'], True)
-                                        else:
-                                            _mc_afficher_retour_question(
-                                                champ['libelle'], "choix_justification"
-                                            )
-    
-                                    elif correcte:
-                                        bonnes_reponses += 1
-                                        _mc_afficher_retour_question(champ['libelle'], True)
-    
-                                    else:
-                                        _mc_afficher_retour_question(champ['libelle'], False)
+                                bonnes_reponses = sum(
+                                    1 for _, statut in statuts_verification if statut is True
+                                )
+                                total_reponses = len(statuts_verification)
+                                for champ, statut in statuts_verification:
+                                    _mc_afficher_retour_question(champ['libelle'], statut)
                                 code = st.session_state.get("code_actuel")
     
                                 if code and st.session_state.get("eleve_id"):

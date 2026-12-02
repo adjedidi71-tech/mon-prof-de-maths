@@ -1,0 +1,77 @@
+# Lot 4 — Saisie des réponses (A) et corrections pédagogiques (B)
+
+Date : 2 décembre 2026. Branche `claude/project-thread-ik8gmh` (PR #2, non fusionnée).
+Origine : tests Streamlit de l'utilisateur (4 séries N7, N8 et N9) et contre-expertise.
+Validation de l'utilisateur : lots A et B le 2/12/2026 ; lot C (familles de raisonnement) traité à part.
+
+## Vérification des séries de l'utilisateur
+
+| Niveau | Exercices | Réponses recalculées | Erreurs de calcul | Modèles répétés |
+|---|---|---|---|---|
+| N9 | 20 (20 modèles différents) | 100 | 0 | 0 |
+| N8 | 20 (20 modèles différents) | 100 | 0 | 0 |
+| N7 | 20 (20 modèles différents) | 80 | 0 | 0 |
+
+## A. Saisie des réponses
+
+- `mathicap_saisie.py` : seule règle de lecture (`lire_nombre`, `statuts_champs`,
+  `saisies_invalides`, `bilan_champs`). Plus aucune conversion `replace(",", ".")`
+  dans `app.py`, `mathicap_diagnostic.py` ou `mathicap_tableau_bilan.py`.
+- Acceptés : « 1 000 » (espace ordinaire, insécable ou fine), « 12,9 », « 12.90 »,
+  l'unité du champ (`unite`) et ses formes usuelles (« 12,90 € », « 12 euros »,
+  « 7 minutes » pour « min », « 3 cristal » pour « cristaux », « 5 m2 »), et les
+  nombres négatifs (« -4 », « −4,5 ») pour les futurs chapitres.
+- Saisie illisible (« d », « 12 km » au lieu d'euros, « 12 5 ») : la vérification
+  est bloquée avec un message par champ. Rien n'est compté, ni sauvegardé comme
+  bilan, ni envoyé au premier résultat du diagnostic ; l'élève corrige.
+- Exercices principaux, exercices similaires et diagnostic utilisent la même
+  fonction ; égalité à 10⁻⁶ partout (avant : égalité stricte pour le principal).
+- Bilans historiques non recalculés : le tableau relit chaque événement avec la
+  règle actuelle et, si elle ne retrouve pas le score enregistré, avec la règle
+  antérieure (`bilan_champs_historique`). Le score officiel reste celui enregistré.
+- Affichage : espace insécable avant « ? ! ; : » dans l'énoncé (texte stocké inchangé).
+
+## B. Corrections pédagogiques (rédaction seule)
+
+| Modèle | Correction |
+|---|---|
+| P7-M15 | Q4 : « …répéter entièrement cette scène supplémentaire… » (ambiguïté avec la dernière scène de 22 min) |
+| P9-M09 | Plus de « offre gratuitement 0 châssis » ; « Des châssis supplémentaires… », correction sans « + 0 » |
+| P8-M05 | Q4 et Q5 sans résultat négatif (somme à garder comparée à l'argent disponible) ; montants décimaux à deux décimales |
+| P8-M07 | Q5 : comparaison avec n − 1 puis n robinets au lieu d'une division euclidienne sur un décimal |
+| P8-M22 | « L'échelle de la carte reste la même. » ; « 25 000 » |
+| P8-M26 | Consigne commune à tous les modèles |
+| P7-M01, P7-M06, P8-M02 | Signe moins « − » au lieu du tiret |
+| P7-M17, P9-M05, P9-M06 | Résultats négatifs retirés des corrections (on soustrait la plus petite somme de la plus grande) |
+| Modèles N9 à lots A/B | « 1 B : 1 × 15 = 15, au moins 13 → 0 A » au lieu de « (13 − 1 × 15) ÷ 7 » |
+
+Les défis dont la stratégie optimale reste identique sont conservés.
+
+## Non-régression
+
+- Comparaison avec la banque du lot 3 (même graine, même tirage) : 11 400 exercices
+  (150 banques complètes par niveau). Champs, libellés, unités, options et
+  réponses attendues : **0 différence**. Textes modifiés uniquement dans les modèles
+  ci-dessus.
+- Tests : `python -m unittest discover -p "test_*.py"` → **39 tests OK** (23 anciens + 16 du lot 4),
+  dont une comparaison sur les 76 modèles × 6 banques × 4 jeux de saisies :
+  même statut, même score et même blocage pour l'exercice principal, l'exercice
+  similaire et le diagnostic.
+- Audit rapide du kit V2 (30 tirages, 3 séries) : 2280/2280 conformes, 0 modèle en erreur.
+- Audit renforcé du kit V2 (300 tirages, 30 séries) : 22 800/22 800 conformes,
+  106 200 champs contrôlés, 3 900 réponses recalculées par les oracles, 0 modèle en erreur.
+
+## Point ouvert (décision de l'utilisateur)
+
+P9-M12 (« Le spectacle solidaire — derniers billets ») : la réponse attendue de Q2
+« Bénéfice actuel » est négative dans ≈ 3,4 % des tirages (34 sur 1 000), par
+exemple « −17 € », et Q4 calcule alors « 35 − −17 ». Ce n'est pas rédactionnel :
+il faut soit écarter ces tirages (contrainte de génération), soit reformuler Q2
+(« bénéfice ou perte »). Le test du lot 4 l'exclut explicitement en attendant.
+
+## Limites
+
+Les contrôles structurels et les recalculs ne prouvent pas l'exactitude de tous
+les calculs des 76 modèles. Le comportement Streamlit (message de saisie
+illisible, enregistrement Supabase) n'a pas été exécuté par Claude : il est à
+vérifier lors du test fonctionnel de l'utilisateur.

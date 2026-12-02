@@ -1053,6 +1053,11 @@ REPONSES_PRIORITES = {'P7-01': [{'id': 'r1',
             'libelle': 'Mon expression numérique (à comparer avec la correction)',
             'type': 'texte_libre'}]}
 
+
+def _mc_milliers(n):
+    """Lot 4 (2/12/2026) : « 25 000 » avec espace insécable des milliers."""
+    return f"{int(n):,}".replace(",", "\u00a0")
+
 def generer_modele_p7_sciences():
     groupes = random.randint(6, 10)
     eleves_par_groupe = random.choice([4, 5])
@@ -1112,7 +1117,7 @@ def generer_modele_p7_sciences():
         f"= {paquets * prix_paquet} €.\n"
         f"Dépense totale : {paquets * prix_paquet} "
         f"+ {frais} = {depense} €.\n"
-        f"Budget restant : {budget} - {depense} "
+        f"Budget restant : {budget} − {depense} "
         f"= {restant} €."
     )
 
@@ -1633,13 +1638,13 @@ def generer_modele_p7_fete():
         f"+ {cout_badges} = {depenses} €.\n\n"
 
         "**3. Argent restant**\n\n"
-        f"{caisse} + {recettes} - {depenses} "
+        f"{caisse} + {recettes} − {depenses} "
         f"= {restant} €.\n\n"
 
         "**Expression complète :**\n\n"
         f"{caisse} + ({eleves} × {prix_eleve} + "
         f"{parents} × {prix_parent}) "
-        f"- ({salle} + {decoration} + "
+        f"− ({salle} + {decoration} + "
         f"({eleves} + {parents}) × {prix_badge}) "
         f"= {restant} €.\n\n"
 
@@ -2622,7 +2627,7 @@ def generer_modele_p7_repetitions():
         "1. Combien de minutes dure l'ensemble des premières répétitions, sans les pauses ?\n\n"
         "2. Combien de minutes durent les pauses au total ?\n\n"
         "3. Combien de minutes sont utilisées pour les scènes et les pauses ?\n\n"
-        "4. Combien de fois peut-on répéter entièrement la dernière scène dans le temps restant ?"
+        "4. Combien de fois peut-on répéter entièrement cette scène supplémentaire dans le temps restant ?"
     )
     correction = (
         "**1. Temps des premières scènes**\n\n"
@@ -2636,7 +2641,7 @@ def generer_modele_p7_repetitions():
         f"Temps disponible : {minutes_creneau} − {minutes_total} = {marge} min.\n"
         f"{marge} ÷ {minutes_suppl} : quotient entier {repetitions}, "
         f"reste {marge % minutes_suppl}.\n"
-        f"La troupe peut répéter la dernière scène {repetitions} fois entièrement."
+        f"La troupe peut répéter la scène supplémentaire {repetitions} fois entièrement."
     )
     return _mc_uniformiser_exercice({
         "id": "P7-M15", "titre": "Les répétitions de théâtre",
@@ -2797,8 +2802,13 @@ def generer_modele_p7_echecs():
         f"**Location de la salle :** {location_salle} €.\n"
         f"**Dépenses totales :** {rencontres * prix_recompense} + {location_salle} = {couts} €.\n\n"
         "**Expression complète du bilan :**\n"
-        f"{fonds_club} + ({joueurs} × {prix_inscription}) − "
-        f"(({rencontres} × {prix_recompense}) + {location_salle}) = {solde} €.\n"
+        # Lot 4 (2/12/2026) : jamais de résultat négatif ; on soustrait la
+        # plus petite somme de la plus grande selon le cas.
+        + (f"{fonds_club} + ({joueurs} × {prix_inscription}) − "
+           f"(({rencontres} × {prix_recompense}) + {location_salle}) = {solde} €.\n"
+           if solde >= 0 else
+           f"(({rencontres} × {prix_recompense}) + {location_salle}) − "
+           f"({fonds_club} + {joueurs} × {prix_inscription}) = {-solde} €.\n")
         + (f"**Différence :** {fonds_club + recettes} − {couts} = {solde} €.\n"
            if solde > 0 else
            f"**Montant manquant :** {couts} − {fonds_club + recettes} = {-solde} €.\n")
@@ -3690,8 +3700,8 @@ def generer_modele_p8_manga():
         f"Il retire {dessins_ecartes} dessins abîmés "
         f"et réserve {dessins_reserves} dessins.\n\n"
 
-        f"{total_dessins} - {dessins_ecartes} "
-        f"- {dessins_reserves} "
+        f"{total_dessins} − {dessins_ecartes} "
+        f"− {dessins_reserves} "
         f"= {dessins_exposables} dessins.\n\n"
 
         "**Expression complète :**\n\n"
@@ -6772,7 +6782,7 @@ REGLES = {
         ("r1", "Combien de minutes dure l'ensemble des premières répétitions, sans les pauses ?"),
         ("r2", "Combien de minutes durent les pauses au total ?"),
         ("r3", "Combien de minutes sont utilisées pour les scènes et les pauses ?"),
-        ("r4", "Combien de fois peut-on répéter entièrement la dernière scène dans le temps restant ?"),
+        ("r4", "Combien de fois peut-on répéter entièrement cette scène supplémentaire dans le temps restant ?"),
     ],
     "P7-M16": [
         ("r1", "Combien de graines faut-il pour les planches prévues au départ ?"),
@@ -9012,16 +9022,26 @@ def _mc_n8_modele_eleve_20261119(ex, etapes):
             quotient, reste_centilitres = divmod(manque_centilitres, gain_centilitres)
             nombre_robinets = quotient + (1 if reste_centilitres else 0)
             assert nombre_robinets == v[4], 'P8-M07 : calcul du nombre de robinets incohérent'
-            reste_affiche = f"{reste_centilitres/100:.2f}".replace(".", ",")
+            # Lot 4 (2/12/2026) : pas de « division euclidienne » sur un nombre
+            # décimal (hors programme de 5e) ; on compare les économies obtenues
+            # avec n − 1 puis n robinets. Réponse attendue inchangée.
+            def litres(k):
+                return f(k * gain_centilitres / 100)
+            def robinets_txt(k):
+                return f"{k} robinet" + ("s" if k > 1 else "")
+            n = nombre_robinets
+            comparaison = ""
+            if n > 1:
+                comparaison += (f"Avec {robinets_txt(n - 1)} : {n - 1} × {f(gain)} = {litres(n - 1)} L, "
+                                f"c'est moins que {f(manque)} L : ce n'est pas suffisant.\n")
+            comparaison += (f"Avec {robinets_txt(n)} : {n} × {f(gain)} = {litres(n)} L, "
+                            + (f"c'est exactement {f(manque)} L.\n" if not reste_centilitres
+                               else f"c'est plus que {f(manque)} L : l'objectif est atteint.\n"))
             etapes[4]=(f"Économie déjà réalisée : {f(deja)} L (réponse 4). "
                        f"Il reste {f(cible)} − {f(deja)} = {f(manque)} L à économiser.\n"
                        f"Économie par robinet : {f(deja)} ÷ {robinets} = {f(gain)} L.\n"
-                       f"Division avec quotient entier et reste : {f(manque)} ÷ {f(gain)}, "
-                       f"quotient {quotient}, reste {reste_affiche} L.\n"
-                       + (f"Il reste {reste_affiche} L à économiser après {quotient} robinets ; "
-                          f"il faut donc **{nombre_robinets} robinets supplémentaires**."
-                          if reste_centilitres else
-                          f"La division est exacte : **{nombre_robinets} robinets supplémentaires** suffisent."))
+                       + comparaison
+                       + f"Il faut donc **{nombre_robinets} {'robinets supplémentaires' if n > 1 else 'robinet supplémentaire'}**.")
     elif nom == 'P8-M05':
         # Recomposition douce depuis le texte de référence, sans recalculer les éléments.
         t=etapes[4]
@@ -9386,9 +9406,9 @@ def _mc_n8_revision_fusionnee_20261119(ex):
         ex['enonce']=ex['enonce'].replace('Quelle distance réelle sépare les deux sentiers après la déviation ?',
                 'Quelle est la différence entre les longueurs réelles des deux sentiers après la déviation ?')
         def km(q):return f(round(q,5))
-        d[0]=f"{a['a']} × {a['scale']} ÷ 100 000 = **{km(v[0])} km**."
-        d[1]=f"{a['b']} × {a['scale']} ÷ 100 000 = **{km(v[1])} km**."
-        d[2]=f"({a['a']} + {a['detour']}) × {a['scale']} ÷ 100 000 = **{km(v[2])} km**."
+        d[0]=f"{a['a']} × {_mc_milliers(a['scale'])} ÷ 100 000 = **{km(v[0])} km**."
+        d[1]=f"{a['b']} × {_mc_milliers(a['scale'])} ÷ 100 000 = **{km(v[1])} km**."
+        d[2]=f"({a['a']} + {a['detour']}) × {_mc_milliers(a['scale'])} ÷ 100 000 = **{km(v[2])} km**."
         choisi=v[3];d[3]=(f"Sentier A : {km(v[2])} km ; sentier B : {km(v[1])} km.\n"
                             f"**{'Les sentiers sont aussi longs.' if choisi=='C' else 'Le sentier '+choisi+' est le plus court.'}**")
         d[4]=f"{km(max(v[2],v[1]))} − {km(min(v[2],v[1]))} = **{km(v[4])} km**."
@@ -10307,8 +10327,8 @@ def _mc_new_n8(idx,seed=None):
         ecart=round(abs(new_a-km_b),2)
         fr_km=lambda value:f'{value:.2f}'.rstrip('0').rstrip('.').replace('.',',')
         return _mc_new_problem(8,idx,seed,'La carte du rallye d’orientation',[
-            f'Une carte est à l’échelle 1:{scale}. Le sentier A mesure {a} cm sur la carte et le sentier B {b} cm.',
-            f'Une déviation augmente le sentier A de {detour} cm sur cette même carte. On conserve les mêmes unités de conversion.'
+            f'Une carte est à l’échelle 1:{_mc_milliers(scale)}. Le sentier A mesure {a} cm sur la carte et le sentier B {b} cm.',
+            f'Une déviation augmente le sentier A de {detour} cm sur cette même carte. L’échelle de la carte reste la même.'
         ],['Quelle est la longueur réelle du sentier A, en kilomètres ?','Quelle est la longueur réelle du sentier B, en kilomètres ?','Quelle sera la longueur réelle du sentier A après déviation ?','Quel sentier est le plus court après la déviation : A ou B (C s’ils sont égaux) ?','Quelle distance réelle sépare les deux sentiers après la déviation ?'],
         [km_a,km_b,new_a,_mc_new_choose_a_b(new_a,km_b),ecart],['Distance A','Distance B','Distance A modifiée','Sentier le plus court','Écart de distance'],['km','km','km','','km'],['D','D','D','C','D'],[
             f'{a}×{scale} cm = {fr_km(km_a)} km.',f'{b}×{scale} cm = {fr_km(km_b)} km.',f'({a}+{detour})×{scale} cm = {fr_km(new_a)} km.',f'Comparer {fr_km(new_a)} et {fr_km(km_b)} : réponse {_mc_new_choose_a_b(new_a,km_b)}.',f'|{fr_km(new_a)}−{fr_km(km_b)}|={fr_km(ecart)} km.'
@@ -10750,7 +10770,8 @@ def generer_modele_p8_m26_portails(seed=None):
     enonce = ('**' + titre + '**\n\n' + '\n\n'.join(paragraphes)
               + '\n\n**Questions**\n\n'
               + '\n\n'.join(f'{i}. {q}' for i,q in enumerate(questions, 1))
-              + '\n\n*Écris tes calculs au brouillon ; compare-les ensuite avec les corrections.*')
+              # Lot 4 (2/12/2026) : consigne commune à tous les modèles.
+              + '\n\n*Écris tes calculs et ton raisonnement au brouillon. Les champs de réponse sont notés automatiquement ; compare ta méthode avec la correction.*')
     morceaux = [
         ('Cristaux gagnés', f'{nb_victoires} × {recompense} = **{gains_depart} cristaux**.'),
         ('Cristaux après le piège', f'{depart} + {gains_depart} − {perte_piege} = **{apres_piege} cristaux**.'),
@@ -11885,6 +11906,9 @@ def _n9_v2_make_1d(need, sa,pa,sb,pb, maxb, noun='colis', fee=0, minb=0, stop_wh
         cost=a*pa+b*pb+(fee if b else 0)
         # Brève justification du nombre de lots A avant le coût.
         if b==0:head=f'{b} B : {need} ÷ {sa} → {a} A'
+        elif b*sb>=need:
+            # Lot 4 (2/12/2026) : pas de différence négative ; B couvre le besoin.
+            head=f'{b} B : {b} × {sb} = {b*sb}, au moins {need} → 0 A'
         else:head=f'{b} B : ({need} − {b} × {sb}) ÷ {sa} → {a} A'
         row=f'- {head}. Coût : {a} × {pa} + {b} × {pb}'
         if b and fee:row+=f' + {fee} (livraison)'
@@ -11950,24 +11974,32 @@ def _n9_v2_reviser(ex):
         souvenir=num(find(r'Chaque souvenir coûte (\d+[,.]\d+) €')[1]);reserve=num(find(r'au moins \*\*(\d+[,.]\d+) €\*\* de réserve')[1]);budget=num(find(r'budget total de \*\*(\d+[,.]\d+) €\*\*')[1])
         qs[4]='Après les achats obligatoires, les souvenirs et la réserve prévue, combien d’argent reste-t-il dans le budget ou combien manque-t-il ?'
         solde=round(v(3)-teams*souvenir-reserve,2);ans[4]=abs(solde);labels[4]='Montant restant ou manquant'
+        # Lot 4 (2/12/2026) : rédaction sans résultat négatif. On compare
+        # d'abord l'argent disponible aux sommes à garder (souvenirs + réserve),
+        # puis on soustrait le plus petit montant du plus grand.
+        a_garder=round(teams*souvenir+reserve,2)
         b[4]=(f'Argent disponible : {_n9_v2_fmt(v(3))} € (réponse 3).\n'
               f'Souvenirs : {teams} × {_n9_v2_fmt(souvenir)} = {_n9_v2_fmt(teams*souvenir)} €.\n'
-              f'{_n9_v2_fmt(v(3))} − {_n9_v2_fmt(teams*souvenir)} − {_n9_v2_fmt(reserve)} = {_n9_v2_fmt(solde)} €.\n'
-              +('**Il manque '+_n9_v2_fmt(-solde)+' €.**' if solde<0 else '**Il reste '+_n9_v2_fmt(solde)+' €.**'))
+              f'Souvenirs et réserve : {_n9_v2_fmt(teams*souvenir)} + {_n9_v2_fmt(reserve)} = {_n9_v2_fmt(a_garder)} €.\n'
+              +(f'{_n9_v2_fmt(a_garder)} − {_n9_v2_fmt(v(3))} = {_n9_v2_fmt(-solde)} €.\n**Il manque '+_n9_v2_fmt(-solde)+' €.**' if solde<0
+                else f'{_n9_v2_fmt(v(3))} − {_n9_v2_fmt(a_garder)} = {_n9_v2_fmt(solde)} €.\n**Il reste '+_n9_v2_fmt(solde)+' €.**'))
         newteams=rng.randint(1,3);newn=teams+newteams
         batch=3;batchprice=round(souvenir*3*rng.choice([0.78,0.87,1.04]),2)
         individual=round(newn*souvenir,2);bybatch=_n9_v2_ceil(newn,batch)*batchprice
         chosen=min(individual,bybatch)
-        missing=round(max(0,(posts*envp+pocket)*newteams+chosen+reserve-v(3)),2)
+        besoin_defi=round((posts*envp+pocket)*newteams+chosen+reserve,2)
+        missing=round(max(0,besoin_defi-v(3)),2)
         qs[5]=_n9_v2_change_challenge('Quel budget supplémentaire le collège doit-il prévoir pour réaliser ce nouveau défi ?',
             f'{newteams} équipe'+('s' if newteams>1 else '')+f' supplémentaire'+('s' if newteams>1 else '')+f' s’inscri'+('vent' if newteams>1 else 't')+f'. Elles reçoivent les mêmes enveloppes et pochettes que les premières. Le collège offre un souvenir à chacune des {newn} équipes. Les souvenirs coûtent {_n9_v2_fmt(souvenir)} € à l’unité ou {_n9_v2_fmt(batchprice)} € le lot entier de 3, sans mélanger les deux modes d’achat. Le budget initial et la réserve restent inchangés.')
         ans[5]=missing;labels[5]='Budget supplémentaire nécessaire'
         b[5]=(f'Coût obligatoire supplémentaire : {newteams} × ({posts} × {_n9_v2_fmt(envp)} + {_n9_v2_fmt(pocket)}) = {_n9_v2_fmt((posts*envp+pocket)*newteams)} €.\n'
              f'Souvenirs pour {newn} équipes : à l’unité, {newn} × {_n9_v2_fmt(souvenir)} = {_n9_v2_fmt(individual)} € ; par lots, {newn} ÷ 3 → {_n9_v2_ceil(newn,3)} lots, soit {_n9_v2_ceil(newn,3)} × {_n9_v2_fmt(batchprice)} = {_n9_v2_fmt(bybatch)} €.\n'
              f'On retient {_n9_v2_fmt(chosen)} € pour les souvenirs.\n'
-             f'Solde initial : {_n9_v2_fmt(v(3))} € (réponse 3).\n'
-             f'Dépense à financer : {_n9_v2_fmt((posts*envp+pocket)*newteams)} + {_n9_v2_fmt(chosen)} + {_n9_v2_fmt(reserve)} − {_n9_v2_fmt(v(3))} = {_n9_v2_fmt(round((posts*envp+pocket)*newteams+chosen+reserve-v(3),2))} €.\n'
-             f'**Budget supplémentaire nécessaire : {_n9_v2_fmt(missing)} €.**')
+             f'Somme nécessaire (achats supplémentaires, souvenirs et réserve) : {_n9_v2_fmt((posts*envp+pocket)*newteams)} + {_n9_v2_fmt(chosen)} + {_n9_v2_fmt(reserve)} = {_n9_v2_fmt(besoin_defi)} €.\n'
+             f'Argent disponible : {_n9_v2_fmt(v(3))} € (réponse 3).\n'
+             +(f'{_n9_v2_fmt(besoin_defi)} − {_n9_v2_fmt(v(3))} = {_n9_v2_fmt(missing)} €.\n' if missing>0
+               else f'{_n9_v2_fmt(v(3))} € suffisent : aucun budget supplémentaire.\n')
+             +f'**Budget supplémentaire nécessaire : {_n9_v2_fmt(missing)} €.**')
     elif mid=='P8-M06':
         title='Le jeu de piste — kits de matériel'
     elif mid=='P9-M02':
@@ -12043,9 +12075,21 @@ def _n9_v2_reviser(ex):
         variation=int(v(3));ans[3]=abs(variation);labels[3]='Nombre de mangas gagnés ou perdus'
         qs[3]=('De combien de mangas le stock sur les étagères a-t-il augmenté pendant la semaine ?' if variation>=0
                else 'De combien de mangas le stock sur les étagères a-t-il diminué pendant la semaine ?')
+        # Lot 4 (2/12/2026) : rédaction sans nombre négatif. On compare les
+        # entrées et les sorties, puis on soustrait la plus petite somme de la
+        # plus grande. Réponses attendues inchangées.
+        dons=int(find(r'puis \*\*(\d+) mangas\*\* offerts')[1])
+        entrees=v(1)+dons;sorties=damaged+returned
+        assert entrees-sorties==variation, mid+' : variation incohérente'
         b[3]=(f'Mangas reçus : {v(1)} (réponse 1). Prêts : {returned} (réponse 2).\n'
-              f'{v(1)} + '+str(int(find(r'puis \*\*(\d+) mangas\*\* offerts')[1]))+' − '+str(damaged)+f' − {returned} = {variation}.\n'
-              +('**Augmentation de '+str(abs(variation))+' mangas.**' if variation>=0 else '**Diminution de '+str(abs(variation))+' mangas.**'))
+              f'Entrées : {v(1)} + {dons} = {entrees} mangas. Sorties : {damaged} + {returned} = {sorties} mangas.\n'
+              +(f'{entrees} − {sorties} = {variation}.\n**Augmentation de {variation} mangas.**' if variation>=0
+                else f'{sorties} − {entrees} = {-variation}.\n**Diminution de {-variation} mangas.**'))
+        b[4]=((f'Le stock a augmenté de {variation} mangas (réponse 3) : il y en avait {variation} de moins au départ.\n'
+               f'Stock initial : {final} − {variation} = **{final-variation} mangas**.') if variation>=0 else
+              (f'Le stock a diminué de {-variation} mangas (réponse 3) : il y en avait {-variation} de plus au départ.\n'
+               f'Stock initial : {final} + {-variation} = **{final-variation} mangas**.'))
+        assert final-variation==v(4), mid+' : stock initial incohérent'
         # Générer une cible de manque variable afin de ne pas favoriser systématiquement les mélanges.
         category=rng.choice(('A','B','MIX'));res=None
         for _ in range(1500):
@@ -12076,7 +12120,8 @@ def _n9_v2_reviser(ex):
         b[5]=(f'Gain net par billet : {price} − {prog} = {net} €.\n'
              f'Billets nécessaires : {target} ÷ {net} → {n}.\n'
              f'Places disponibles : {oldcap} − {reserve} − {v(1)} = {places}.\n'
-             f'{places} − {n} = {balance}. '+(f'**Il reste {balance} places.**' if balance>=0 else f'**Il manque {-balance} places.**'))
+             +(f'{places} − {n} = {balance}. **Il reste {balance} places.**' if balance>=0
+               else f'{n} − {places} = {-balance}. **Il manque {-balance} places.**'))
     elif mid=='P9-M07':
         # Conserver les paramètres physiques de Q1–Q4, mais non leurs indices de méthode.
         mass=int(round(v(2)*1000));capA=int(float(find(r'\*\*Offre A\*\*.*?maximum (\d+[,.]\d+) kg')[1].replace(',','.'))*1000)
@@ -12135,7 +12180,8 @@ def _n9_v2_reviser(ex):
         goal=int(find(r'\*\*Nouveau défi :\*\*.*?construire (\d+) drones')[1]);gift=int(find(r'Un partenaire offre gratuitement (\d+) châssis')[1])
         r5=oldb[5]
         b[5]=(f'Pour {goal} drones : {goal} châssis, {4*goal} hélices et {2*goal} batteries nécessaires.\n'
-              f'Châssis disponibles : {starting} + {gift} = {starting+gift}, manque {max(0,goal-starting-gift)}.\n'
+              +(f'Châssis disponibles : {starting} + {gift} = {starting+gift}, manque {max(0,goal-starting-gift)}.\n' if gift else
+                f'Châssis disponibles : {starting}, manque {max(0,goal-starting)}.\n')+
               f'Hélices disponibles : {helices} (réponse 1), manque {max(0,4*goal-helices)}.\n'
               f'Batteries disponibles : {batteries} (réponse 2), manque {max(0,2*goal-batteries)}.\n'+r5)
     elif mid=='P9-M10':
@@ -12324,7 +12370,20 @@ def _n9_v2_reviser(ex):
               f'\n**Coût minimal : {best[0]} €, avec {best[3]} rouleaux A et {best[2]} rouleaux B.**')
     else:
         raise ValueError(f'{mid}: modèle N9 inconnu')
-    return _n9_v2_update(ex,qs,b,ans,labels,title=title)
+    sortie=_n9_v2_update(ex,qs,b,ans,labels,title=title)
+    if mid=='P8-M05':
+        # Lot 4 (2/12/2026) : tous les nombres décimaux de ce modèle sont des
+        # montants en euros ; affichage harmonisé à deux décimales (12,90 €).
+        deux=lambda t:re.sub(r'(?<![\d,])(\d+),(\d)(?!\d)',r'\1,\g<2>0',t)
+        sortie['enonce']=deux(sortie['enonce']);sortie['correction']=deux(sortie['correction'])
+    if mid=='P9-M09' and gift==0:
+        # Lot 4 (2/12/2026) : ne jamais annoncer « 0 châssis » offert.
+        # Rédaction seule : paramètres, réponse attendue et calculs inchangés.
+        sortie['enonce']=(sortie['enonce']
+            .replace('Un partenaire offre gratuitement 0 châssis. ','',1)
+            .replace("D'autres châssis peuvent être achetés","Des châssis supplémentaires peuvent être achetés",1)
+            .replace('des pièces déjà disponibles et offertes ?','des pièces déjà disponibles ?',1))
+    return sortie
 
 # Le banc de sélection existant appelle directement les fonctions globales.
 # On enveloppe uniquement les 26 fonctions N9 réellement actives.

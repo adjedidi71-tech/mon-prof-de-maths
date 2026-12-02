@@ -14,7 +14,9 @@ Parcours actuellement développé : 5e, chapitre 1 « Opérations », clôturé 
 - `app.py` : interface, génération des séries, sauvegarde et reprise
 - `banque_priorites.py` : banque des exercices du chapitre Opérations
   (référence validée : blob Git `af69779534c74baf2b7a314fc3b178dbd0754a2a`)
-- `mathicap_*.py` et `auth_persistante.py` : composants métier et authentification
+- `mathicap_*.py` et `auth_persistante.py` : composants métier et authentification ;
+  `mathicap_saisie.py` est la seule règle de lecture des réponses numériques
+  (exercices principaux, exercices similaires, diagnostic)
 - `docs/production/audits/` : rapports d'audit et de tests archivés par lot
 - `requirements.txt` : dépendances de déploiement
 
@@ -36,6 +38,10 @@ Commande : `python -m unittest discover -p "test_*.py" -v`
 - `test_lot_pedagogique_20261201.py` : P8-M24 Q5 (minutes restantes ou
   manquantes, recalcul indépendant), P7-M09 Q4, absence de « signé » dans
   les questions et contrôle correspondant du kit V2.
+- `test_lot4_saisie_20261202.py` : lecture des nombres (« 1 000 », « 12,90 € »,
+  négatifs, saisies illisibles), réaction identique de l'exercice principal,
+  des exercices similaires et du diagnostic sur les 76 modèles, relecture des
+  bilans historiques, corrections rédactionnelles du lot 4.
 
 Le workflow GitHub `.github/workflows/test-banque.yml` exécute un contrôle de
 syntaxe puis cette suite à chaque push et pull request.
