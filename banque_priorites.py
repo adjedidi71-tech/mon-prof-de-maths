@@ -16,6 +16,8 @@ import math
 
 from mathicap_format import nombre_fr as _mc_nombre_fr
 from mathicap_format import montant_fr as _mc_deux_decimales
+# Lot C (2/12/2026) : familles de raisonnement, au plus 2 par série.
+from mathicap_familles import choisir_varie as _mc_choisir_varie
 
 
 BANQUE_PRIORITES = {
@@ -8026,13 +8028,13 @@ def _mc_v32_finaliser(exercice, champs, regles, blocs, contexte, calcul):
         if not base+(nb-1)*gain < cible <= base+nb*gain:
             raise ValueError('P8-M07: objectif hors des limites')
         contexte=(f"\n\n**Nouveau défi :** le collège veut désormais économiser au moins "
-                  f"{cible:.1f} L **au total, en comptant les {n0} robinets déjà équipés**. "
+                  f"{_mc_nombre_fr(cible)} L **au total, en comptant les {n0} robinets déjà équipés**. "
                   "Il peut équiper des robinets supplémentaires identiques, utilisés pendant la "
                   "même durée et avec les mêmes débits.\n\n")
         regles=[*regles[:-1],('mc_v3_q5',
                "Quel est le nombre minimal de robinets SUPPLÉMENTAIRES à équiper pour atteindre l'objectif total ?")]
         calcul=(f"Économie initiale {base:g} L ; économie par robinet ajouté {gain:g} L. "
-                f"Objectif {cible:.1f} L ; il manque {cible-base:.1f} L. "
+                f"Objectif {_mc_nombre_fr(cible)} L ; il manque {_mc_nombre_fr(round(cible-base,1))} L. "
                 f"Division et arrondi supérieur : **{nb} robinets supplémentaires**.")
 
     elif identifiant == 'P8-M08':
@@ -11121,9 +11123,15 @@ def generer_exercices_priorites(difficulte, nombre=1, historique_modeles=None):
             ),
             reverse=True,
         )
-        exercices = banque[:nombre]
+        # Lot C : modèles vus dans les trois dernières séries (même taille) ;
+        # l'historique prime sur le plafond de deux exercices par famille.
+        recents = {m for m, position in derniere_apparition.items()
+                   if position < 3 * nombre}
+        exercices = _mc_choisir_varie(banque, nombre, recents=recents)
     else:
-        exercices = random.sample(banque, k=nombre)
+        # Lot C (2/12/2026) : ordre aléatoire complet, puis au plus deux
+        # exercices par famille de raisonnement (mathicap_familles).
+        exercices = _mc_choisir_varie(random.sample(banque, k=len(banque)), nombre)
     for exercice in exercices:
         if "champs_reponse" not in exercice:
             exercice["champs_reponse"] = deepcopy(

@@ -54,17 +54,18 @@ def montant_fr(valeur):
     return nombre_fr(valeur, decimales=2)
 
 
-_ZEROS_INUTILES = re.compile(r"(?<![\d,.])(\d{1,3}(?: \d{3})*|\d+),00(?![\d,])")
+_ZEROS_INUTILES = re.compile(r"(?<![\d,.])(\d{1,3}(?: \d{3})*|\d+),0+(?![\d,])")
 
 
 def sans_zeros_inutiles(texte):
-    """« 15,00 € » → « 15 € » ; « 12,90 € » et « 0,60 € » restent inchangés.
+    """« 15,00 € » → « 15 € », « 2,0 km » → « 2 km » ; « 12,90 € », « 0,60 € »
+    et « 2,05 km » restent inchangés.
 
     Décision du 2/12/2026 : une valeur entière s'écrit sans décimales, même
     dans un calcul où apparaît un prix avec centimes. Passe d'affichage finale,
     appliquée après les relectures internes de la banque qui lisent encore
     « 3,00 kg » dans les énoncés ; les valeurs internes ne changent pas.
     """
-    if not isinstance(texte, str) or ",00" not in texte:
+    if not isinstance(texte, str) or ",0" not in texte:
         return texte
     return _ZEROS_INUTILES.sub(r"\1", texte)
