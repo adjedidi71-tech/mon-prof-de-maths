@@ -8028,13 +8028,13 @@ def _mc_v32_finaliser(exercice, champs, regles, blocs, contexte, calcul):
         if not base+(nb-1)*gain < cible <= base+nb*gain:
             raise ValueError('P8-M07: objectif hors des limites')
         contexte=(f"\n\n**Nouveau défi :** le collège veut désormais économiser au moins "
-                  f"{cible:.1f} L **au total, en comptant les {n0} robinets déjà équipés**. "
+                  f"{_mc_nombre_fr(cible)} L **au total, en comptant les {n0} robinets déjà équipés**. "
                   "Il peut équiper des robinets supplémentaires identiques, utilisés pendant la "
                   "même durée et avec les mêmes débits.\n\n")
         regles=[*regles[:-1],('mc_v3_q5',
                "Quel est le nombre minimal de robinets SUPPLÉMENTAIRES à équiper pour atteindre l'objectif total ?")]
         calcul=(f"Économie initiale {base:g} L ; économie par robinet ajouté {gain:g} L. "
-                f"Objectif {cible:.1f} L ; il manque {cible-base:.1f} L. "
+                f"Objectif {_mc_nombre_fr(cible)} L ; il manque {_mc_nombre_fr(round(cible-base,1))} L. "
                 f"Division et arrondi supérieur : **{nb} robinets supplémentaires**.")
 
     elif identifiant == 'P8-M08':

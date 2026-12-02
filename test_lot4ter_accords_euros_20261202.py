@@ -38,13 +38,16 @@ class TestEurosEntiers(unittest.TestCase):
     def test_fonction(self):
         cas = [("16 × 1,00 = 16,00 €", "16 × 1 = 16 €"), ("0,60 €", "0,60 €"),
                ("12,90 €", "12,90 €"), ("1 200,00 €", "1 200 €"),
-               ("3,005 kg", "3,005 kg"), ("10,000", "10,000"), ("0,00 €", "0 €")]
+               ("3,005 kg", "3,005 kg"), ("0,00 €", "0 €"), ("2,0 km", "2 km"),
+               ("16,0 km", "16 km"), ("208,0 L", "208 L"), ("2,05 km", "2,05 km"),
+               ("0,5 km", "0,5 km")]
         for avant, apres in cas:
             with self.subTest(avant=avant):
                 self.assertEqual(sans_zeros_inutiles(avant), apres)
 
     def test_aucune_valeur_entiere_en_00(self):
-        motif = re.compile(r"\d,00(?![\d])")
+        """Ni « 15,00 € » ni « 2,0 km » (complété le 2/12/2026, séries N8)."""
+        motif = re.compile(r"(?<![\d,])\d+,0+(?![\d])")
         for graine in range(40):
             for ex in tous_les_modeles(31000 + graine):
                 for partie, texte in textes(ex):

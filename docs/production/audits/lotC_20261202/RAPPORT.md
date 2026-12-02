@@ -61,3 +61,9 @@ les modèles non récents ne permettent pas de respecter le plafond, on préfèr
 ## Limites
 
 Le comportement dans Streamlit (série générée avec l'historique réel d'un élève) n'a pas été exécuté par Claude : à vérifier lors du test de l'utilisateur.
+
+## Test Streamlit de l'utilisateur (2/12/2026)
+
+- N9 : 5 séries, règle respectée (3 à 4 familles, 2 exercices au plus par famille), 25 modèles différents.
+- N8 : 5 séries, règle respectée (3 à 4 familles), 24 modèles couverts ; seul P8-M07 revient, en séries 1 et 5 (25 exercices pour 24 modèles, écart de 4 séries).
+- Défaut relevé en N8 et corrigé : valeurs entières écrites « 208,0 L » (P8-M07, objectif du défi) et « 2,0 km », « 16,0 km » (P8-M08, P7-M05). La passe `sans_zeros_inutiles` retire désormais aussi « ,0 » ; l'objectif de P8-M07 passe par `nombre_fr`. Comparaison à graine égale (4 560 exercices) : champs et réponses identiques, seuls ces trois modèles changent de texte. Tests 67/67 ; audit renforcé du kit V2 22 800/22 800.
