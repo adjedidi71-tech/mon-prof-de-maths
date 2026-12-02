@@ -409,3 +409,27 @@ Règle de rattachement : une démarche « arrondir au lot supérieur, puis compa
 - Prévoir au moins 5 familles par niveau et aucune famille au-delà d'environ 40 % des modèles du niveau.
 - Simuler des séries avec historique avant livraison : plafond, nombre de familles, absence de répétition sur trois séries, fréquence par modèle.
 
+
+## 13. Référentiel N1 à N9 (validé par Amor le 2 décembre 2026)
+
+Document de référence : « Référentiel N1 à N9 — Chapitre 1 Opérations » (Claude Docs du projet). Il s'applique au chapitre 1, puis sert de modèle aux chapitres suivants.
+
+### 13.1 Rôle des niveaux et nombre de questions
+| Niveaux | Rôle | Questions par exercice |
+| --- | --- | --- |
+| N1 à N3 (« Mes automatismes ») | Calcul pur, sans énoncé rédigé | 4 |
+| N4 et N5 (« Je m'entraîne ») | Calculs composés | 4 |
+| N6 (« Je m'entraîne ») | Problèmes simples : chaque question dit quoi calculer, toutes les données sont écrites, ni choix de méthode ni comparaison d'offres | 4 |
+| N7 | Problèmes à raisonnement (banque) | 4 |
+| N8 et N9 | Problèmes à raisonnement (banque) | 5 |
+
+### 13.2 Règles de N1 à N6
+- Une question = une case, sans sous-question. Exception : en division euclidienne, deux cases jumelles côte à côte (quotient, reste) forment une seule question, juste seulement si les deux sont justes ; une case vide la rend non réussie ; une saisie illisible bloque la vérification ; le diagnostic porte sur la division entière.
+- Les 4 questions portent sur la même partie ; la difficulté monte d'un niveau à l'autre et de la question 1 à la question 4.
+- Au moins 3 gabarits par case (partie × niveau), chacun avec un identifiant (`N4-PRI-G2`, `N6-PRI-P1`…).
+- Réponses numériques uniquement, saisies par `mathicap_saisie.py` ; conventions du § 11.
+- Code : `banque_n1_n6.py`. Une partie migrée y est déclarée dans `GENERATEURS_PAR_PARTIE` ; `generer_exercice()` d'app.py l'appelle d'abord. Les exercices de calcul ont des champs `calcul_1` à `calcul_4` : l'appli affiche chaque calcul à côté de sa case.
+
+### 13.3 Avancement
+- Lot 1 (2/12/2026) : partie Priorités opératoires, N1 à N6 (18 gabarits). Audit : `docs/production/audits/lot1_n1n6_20261202/`.
+- À venir : Décimaux et Division par un décimal ; Division euclidienne et Distributivité (vérifier d'abord le programme de 5e) ; N6 des cinq parties ; audit complet.

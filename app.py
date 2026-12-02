@@ -15,6 +15,7 @@ from mathicap_saisie import (MESSAGE_FORMAT, INVALIDE, bilan_champs, lire_nombre
                              message_saisie_invalide, saisies_invalides,
                              statuts_champs)
 import banque_priorites as _mc_banque_priorites
+import banque_n1_n6 as _mc_banque_n1_n6
 from copy import deepcopy
 from supabase import create_client
 from mathicap_accueil import afficher_interface_mathicap, _styles as styles_mathicap_communs
@@ -4761,7 +4762,7 @@ if page_mathicap == "Exercices":
 
         descriptions = {
             "Mes automatismes": "Bases et réflexes — niveaux 1 à 3",
-            "Je m'entraîne": "Calculs élaborés — niveaux 4 à 6",
+            "Je m'entraîne": "Calculs composés et problèmes simples — niveaux 4 à 6",
             "Je résous des problèmes": "Raisonnement — niveaux 7 à 9"
         }
 
@@ -6429,16 +6430,31 @@ def _mc_sim_confirmation_supprimer(numero, identifiant):
                 st.error("Suppression non enregistrée. Rien n'a été retiré.")
 
 
+def _mc_calculs_en_ligne(exercice):
+    """Exercice de calculs en ligne (distributivité, banque N1-N6) : chaque
+    calcul s'affiche à côté de sa case. Renvoie (consigne, lignes) ou None.
+
+    Reconnu à sa forme : champs `calcul_1`…`calcul_n` et énoncé fait d'une
+    consigne suivie d'exactement un calcul par champ (séparés par une ligne vide).
+    """
+    champs = exercice.get("champs_reponse") if isinstance(exercice, dict) else None
+    if not champs or not all(
+        isinstance(c, dict) and str(c.get("id", "")).startswith("calcul_") for c in champs
+    ):
+        return None
+    morceaux = str(exercice.get("enonce", "")).split("\n\n")
+    if len(morceaux) != len(champs) + 1:
+        return None
+    return morceaux[0], morceaux[1:]
+
+
 def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=False):
     identifiant = variante["identifiant"]
     exercice = variante["exercice"]
     reponse = variante.get("reponse") if isinstance(variante.get("reponse"), dict) else {}
     with st.container(border=False, key=f"mathicap_similaire_carte_{numero}_{identifiant}"):
-        est_distributivite = (
-            exercice.get("enonce", "").startswith("Utilise la distributivité pour calculer :")
-            and bool(exercice.get("champs_reponse"))
-            and all(c.get("id", "").startswith("calcul_") for c in exercice["champs_reponse"])
-        )
+        calculs_en_ligne = _mc_calculs_en_ligne(exercice)
+        est_distributivite = calculs_en_ligne is not None
         # Titre et consigne forment une unité visuelle à espacement maîtrisé.
         # Les champs et actions restent en dehors : aucune clé Streamlit modifiée.
         with st.container(border=False, key=f"mc_sim_entete_{identifiant}"):
@@ -6471,8 +6487,8 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                         unsafe_allow_html=True,
                     )
             if est_distributivite:
-                lignes_calcul = exercice["enonce"].split("\n\n")[1:]
-                st.write("Utilise la distributivité pour calculer :")
+                consigne_calculs, lignes_calcul = calculs_en_ligne
+                st.write(consigne_calculs)
             else:
                 st.write(_mc_typographie(exercice.get("enonce", "")))
         if exercice.get("reponse_attendue") is not None:
@@ -7170,6 +7186,15 @@ def generer_exercice(chapitre, partie, difficulte, type_exercice):
     reponse_attendue = None
     champs_reponse = []    
 
+    # Référentiel N1-N9 (lot 1, 2/12/2026) : parties déjà migrées vers
+    # banque_n1_n6 (4 questions, conventions du guide § 11). Les autres
+    # parties gardent provisoirement les générateurs ci-dessous.
+    if chapitre == "1. Opérations" and type_exercice in ("Mes automatismes", "Je m'entraîne"):
+        niveau_referentiel = difficulte + (3 if type_exercice == "Je m'entraîne" else 0)
+        exercice_referentiel = _mc_banque_n1_n6.generer(partie, niveau_referentiel)
+        if exercice_referentiel is not None:
+            return exercice_referentiel
+
     a = random.randint(2, 5 + difficulte * 5)
     b = random.randint(2, 5 + difficulte * 5)
 
@@ -7730,178 +7755,6 @@ def generer_exercice(chapitre, partie, difficulte, type_exercice):
                     )
 
                     reponse_attendue = resultat
-        elif partie == "Priorités opératoires":
-            multiplicateur = random.randint(2, 9)
-
-            if type_exercice == "Mes automatismes":
-                if difficulte == 1:
-                    x = random.randint(2, 15)
-                    y = random.randint(2, 9)
-                    z = random.randint(2, 5)
-                    enonce = f"Calcule : {x} + {y} × {z}"
-                    reponse_attendue = x + y * z
-                    correction = (
-                        f"On commence par la multiplication : "
-                        f"{y} × {z} = {y * z}. "
-                        f"Puis {x} + {y * z} = {reponse_attendue}."
-                    )
-    
-                elif difficulte == 2:
-                    x = random.randint(5, 20)
-                    y = random.randint(2, 10)
-                    z = random.randint(2, 5)
-                    enonce = f"Calcule : ({x} + {y}) × {z}"
-                    reponse_attendue = (x + y) * z
-                    correction = (
-                        f"On calcule d'abord la parenthèse : "
-                        f"{x} + {y} = {x + y}. "
-                        f"Puis {x + y} × {z} = {reponse_attendue}."
-                    )
-
-                else:
-                    x = random.randint(20, 50)
-                    y = random.randint(2, 6)
-                    z = random.randint(3, 9)
-                    enonce = f"Calcule : {x} - {y} × ({z} + 2)"
-                    reponse_attendue = x - y * (z + 2)
-                    correction = (
-                        f"On calcule la parenthèse : {z} + 2 = {z + 2}. "
-                        f"Puis la multiplication : {y} × {z + 2} = {y * (z + 2)}. "
-                        f"Enfin {x} - {y * (z + 2)} = {reponse_attendue}."
-                    )            
-            elif type_exercice == "Je m'entraîne":
-    
-                if difficulte == 1:
-                    a = random.randint(80, 120)
-                    b = random.randint(2, 8)
-                    c = random.randint(3, 9)
-                    d = random.randint(2, 6)
-    
-                    enonce = f"Calcule : {a} - {b} × ({c} + {d}) + {c} × {d}"
-    
-                    reponse_attendue = a - b * (c + d) + c * d
-    
-                    correction = (
-                        f"On commence par la parenthèse : "
-                        f"{c} + {d} = {c + d}. "
-                        f"Puis les multiplications : "
-                        f"{b} × {c + d} = {b * (c + d)} et "
-                        f"{c} × {d} = {c * d}. "
-                        f"Enfin : {a} - {b * (c + d)} + {c * d} "
-                        f"= {reponse_attendue}."
-                    )    
-                elif difficulte == 2:
-                    a = random.randint(3, 8)
-                    b = random.randint(2, 7)
-                    c = random.randint(2, 5)
-                    d = random.randint(b + 1, b + 5)
-                    e = random.randint(2, 6)
-    
-                    dividende = (a + b) * c
-    
-                    enonce = (
-                        f"Calcule : {dividende} ÷ ({a} + {b}) "
-                        f"+ {d} × ({c} + {e}) - {b} × {e}"
-                    )
-    
-                    reponse_attendue = c + d * (c + e) - b * e
-    
-                    correction = (
-                        f"Parenthèses : {a} + {b} = {a + b} "
-                        f"et {c} + {e} = {c + e}. "
-                        f"Division : {dividende} ÷ {a + b} = {c}. "
-                        f"Multiplications : {d} × {c + e} = {d * (c + e)} "
-                        f"et {b} × {e} = {b * e}. "
-                        f"Enfin : {c} + {d * (c + e)} - {b * e} "
-                        f"= {reponse_attendue}."
-                    )                
-                else:
-                    a = random.randint(3, 8)
-                    b = random.randint(2, 7)
-                    c = random.randint(2, 6)
-                    d = random.randint(2, 5)
-                    e = random.randint(2, 6)
-                    f = random.randint(2, 5)
-                    g = random.randint(2, 6)
-    
-                    produit1 = a * (b + c)
-                    produit2 = d * e
-                    dividende = f * g
-    
-                    depart = produit1 + produit2 + random.randint(20, 50)
-    
-                    enonce = (
-                        f"Calcule : {depart} - "
-                        f"[{a} × ({b} + {c}) - {dividende} ÷ {f}] "
-                        f"+ {d} × ({e} + {g})"
-                    )
-    
-                    reponse_attendue = (
-                        depart - (produit1 - g) + d * (e + g)
-                    )
-    
-                    correction = (
-                        f"Parenthèses : {b} + {c} = {b + c} "
-                        f"et {e} + {g} = {e + g}. "
-                        f"Multiplications : {a} × {b + c} = {produit1} "
-                        f"et {d} × {e + g} = {d * (e + g)}. "
-                        f"Division : {dividende} ÷ {f} = {g}. "
-                        f"Crochets : {produit1} - {g} = {produit1 - g}. "
-                        f"Enfin : {depart} - ({produit1 - g}) "
-                        f"+ {d * (e + g)} = {reponse_attendue}."
-                    )
-            else:
-                if difficulte == 1:
-                    prix = random.randint(4, 12)
-                    quantite = random.randint(5, 20)
-                    transport = random.randint(10, 30)
-                
-                    enonce = (
-                        f"Une classe achète {quantite} billets "
-                        f"à {prix} € chacun. "
-                        f"Le transport coûte {transport} €.\n\n"
-                        f"1. Calcule le prix des billets.\n"
-                        f"2. Calcule le coût total de la sortie.\n"
-                        f"3. Écris une expression avec des "
-                        f"parenthèses pour calculer ce coût."
-                    )
-                
-                    reponse_attendue = None
-                
-                    correction = (
-                        f"Prix des billets : {quantite} × {prix} "
-                        f"= {quantite * prix} €.\n"
-                        f"Coût total : {quantite * prix} + {transport} "
-                        f"= {quantite * prix + transport} €.\n"
-                        f"Expression : ({quantite} × {prix}) + {transport}."
-                    )
-                elif difficulte == 2:
-                    prix = random.randint(5, 15)
-                    quantite = random.randint(8, 25)
-                    transport = random.randint(20, 60)
-                    budget = quantite * prix + transport + random.randint(30, 100)
-
-                    enonce = (
-                        f"Une classe dispose de {budget} € pour une sortie.\n\n"
-                        f"Elle achète {quantite} billets à {prix} € chacun.\n"
-                        f"Le transport coûte {transport} €.\n\n"
-                        f"1. Calcule le prix total des billets.\n"
-                        f"2. Calcule la dépense totale.\n"
-                        f"3. Calcule l'argent restant.\n"
-                        f"4. Écris une expression avec des parenthèses pour calculer cet argent."
-                    )
-
-                    depense = quantite * prix + transport
-                    reste = budget - depense
-
-                    reponse_attendue = None
-
-                    correction = (
-                        f"1. Billets : {quantite} × {prix} = {quantite * prix} €.\n\n"
-                        f"2. Dépense totale : {quantite * prix} + {transport} = {depense} €.\n\n"
-                        f"3. Argent restant : {budget} - {depense} = {reste} €.\n\n"
-                        f"4. Expression : {budget} - ({quantite} × {prix} + {transport}) = {reste} €."
-                    ) 
     if partie == "Distributivité simple":
         if type_exercice == "Mes automatismes":
 
@@ -8686,20 +8539,12 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
             for numero, exercice in enumerate(st.session_state.exercices_actuels, start=1):
                 with st.container(border=True, key=f"mc_exercice_famille_{numero}"):
                     st.subheader(f"Exercice {numero}")           
-                    est_distributivite = (
-                        exercice["enonce"].startswith(
-                            "Utilise la distributivité pour calculer :"
-                        )
-                        and bool(exercice.get("champs_reponse"))
-                        and all(
-                            c["id"].startswith("calcul_")
-                            for c in exercice["champs_reponse"]
-                        )
-                    )
+                    calculs_en_ligne = _mc_calculs_en_ligne(exercice)
+                    est_distributivite = calculs_en_ligne is not None
 
                     if est_distributivite:
-                        lignes_calcul = exercice["enonce"].split("\n\n")[1:]
-                        st.write("Utilise la distributivité pour calculer :")
+                        consigne_calculs, lignes_calcul = calculs_en_ligne
+                        st.write(consigne_calculs)
                     else:
                         with st.container(key=f"mathicap_enonce_{numero}"):
                             st.write(_mc_typographie(exercice["enonce"]))
