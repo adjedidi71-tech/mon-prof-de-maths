@@ -32,7 +32,7 @@ _ENTREES = (
     ("m²", "m²", "m2", "mètre carré", "mètres carrés"),
     # Objets et personnes comptés (singulier, pluriel).
     ("adversaire", "adversaires"), ("badge", "badges"), ("batterie", "batteries"),
-    ("BD", "BD"), ("bidon", "bidons"), ("bille", "billes"), ("billet", "billets"), ("biscuit", "biscuits"),
+    ("ballon", "ballons"), ("BD", "BD"), ("bidon", "bidons"), ("bille", "billes"), ("billet", "billets"), ("biscuit", "biscuits"),
     ("bouteille", "bouteilles"), ("boîte", "boîtes"), ("bracelet", "bracelets"), ("cadre", "cadres"),
     ("car", "cars"), ("caisse", "caisses"), ("carreau", "carreaux"), ("carte", "cartes"), ("carton", "cartons"),
     ("casier", "casiers"), ("coffre", "coffres"), ("cristal", "cristaux"),

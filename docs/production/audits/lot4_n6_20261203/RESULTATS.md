@@ -23,10 +23,10 @@
 | N5-EUC-G2 | 167 | 960 | 4998 | 0 | 0 |
 | N5-EUC-G3 | 999 | 25 | 159 | 0 | 0 |
 | N5-EUC-G4 | 32 | 18 | 180 | 0 | 0 |
-| N6-EUC-P1 | 611 | — | — | 0 | 0 |
-| N6-EUC-P2 | 378 | — | — | 0 | 0 |
-| N6-EUC-P3 | 792 | — | — | 0 | 0 |
-| N6-EUC-P4 | 701 | — | — | 0 | 0 |
+| N6-EUC-P1 | 970 | — | — | 0 | 0 |
+| N6-EUC-P2 | 733 | — | — | 0 | 0 |
+| N6-EUC-P3 | 748 | — | — | 0 | 0 |
+| N6-EUC-P4 | 925 | — | — | 0 | 0 |
 | N6-EUC-P5 | 723 | — | — | 0 | 0 |
 
 | Niveau | Exercices tirés | Questions par exercice | Exercices avec une division à cases jumelles |
@@ -36,7 +36,7 @@
 | N3 | 1000 | 4 | 1000 |
 | N4 | 1000 | 4 | 1000 |
 | N5 | 1000 | 4 | 1000 |
-| N6 | 1000 | 4 | 0 |
+| N6 | 1000 | 4 | 796 |
 
 ## Distributivité simple
 

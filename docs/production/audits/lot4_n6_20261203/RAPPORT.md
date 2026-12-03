@@ -23,3 +23,13 @@ Aucun changement de N7-N9, de l'historique, de la banque QCM ni du diagnostic.
 
 ## Points d'attention
 - N6-EUC-P5 compte les départs après le départ commun de l'heure donnée, jusqu'à la fin incluse (60 minutes ÷ 12 = 5 départs). La correction l'écrit ainsi.
+
+## Correctifs après le test d'Amor (3 décembre 2026)
+- Message sous un exercice : la mention « Les réponses rédigées ne sont pas obligatoires » n'apparaît que si l'exercice a une case de texte libre.
+- Problèmes N6 de division (melons, équipes, billes, cars) : le quotient et le reste étaient deux questions. Ils forment maintenant UNE question en cases jumelles, juste seulement si les deux cases sont justes. Une question simple est ajoutée pour garder 4 questions (validé par Amor) :
+  - melons : prix de vente des caisses complètes ;
+  - équipes : ballons pour les équipes complètes ;
+  - billes : billes nécessaires en tout pour avoir une bille de plus par lot ;
+  - cars : prix des cars réservés.
+- Accord au singulier (« 1 melon ») appliqué aux problèmes N6 ; reste au moins égal à 2 quand un verbe suit (« 3 élèves restent »).
+- Tests : 120 tests réussis. Audit relancé : 0 anomalie.
