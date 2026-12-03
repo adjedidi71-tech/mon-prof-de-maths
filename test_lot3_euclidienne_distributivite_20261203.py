@@ -105,7 +105,8 @@ class TestGabaritsEuclidienne(unittest.TestCase):
                             q, r = valeur
                             self.assertGreaterEqual(q, 0)
                             self.assertGreaterEqual(r, 0)
-                            self.assertIn(f"Quotient : {nombre_fr(q)} ; reste : {nombre_fr(r)}.",
+                            self.assertGreater(r, 0, expr)  # reste jamais nul (Amor, 3/12)
+                            self.assertIn(f"quotient {nombre_fr(q)}, reste {nombre_fr(r)}. Vérification : ",
                                           correction)
                         else:
                             self.assertGreater(valeur, 0)
@@ -209,17 +210,20 @@ def oracle_probleme(ident, enonce):
         n, k = int(lire(re.search(rf"récolté ({NOMBRE}) melons", enonce)[1])), \
             int(re.search(r"caisses de (\d+) melons", enonce)[1])
         q, r = divmod(n, k)
-        return [q, r, k - r, q + 1]
+        prix = int(re.search(r"caisse complète (\d+) €", enonce)[1])
+        unite = int(re.search(r"melons restants (\d+) € l'un", enonce)[1])
+        return [q, r, q * prix, q * k, q * prix + r * unite]
     if ident == "N6-EUC-P2":
         n = int(lire(re.match(rf"({NOMBRE}) élèves", enonce)[1]))
         t = int(re.search(r"compte (\d+) joueurs", enonce)[1])
         q, r = divmod(n, t)
-        return [q, r, t - r, q * t]
+        ballons = int(re.search(r"reçoit (\d+) ballons", enonce)[1])
+        return [q, r, q * t, q * ballons, t - r]
     if ident == "N6-EUC-P3":
         billes = int(lire(re.search(rf"a ({NOMBRE}) billes", enonce)[1]))
         cartes = int(lire(re.search(rf"et ({NOMBRE}) cartes", enonce)[1]))
         a = int(re.search(r"invite (\d+) copains", enonce)[1])
-        return [billes // a, billes % a, cartes / a, a - billes % a]
+        return [billes // a, billes % a, cartes / a, a - billes % a, a * (billes // a + 1)]
     if ident == "N6-DIS-P1":
         n = int(re.search(r"achète (\d+) tasses", enonce)[1])
         a = euros(rf"tasses à ({NOMBRE}) €")
@@ -236,6 +240,29 @@ def oracle_probleme(ident, enonce):
         a = euros(rf"billet à ({NOMBRE}) €")
         c = euros(rf"boisson à ({NOMBRE}) €")
         return [n * a, n * c, n * (a + c), a + c]
+    if ident == "N6-EUC-P4":
+        n = int(lire(re.search(rf"({NOMBRE}) élèves prennent", enonce)[1]))
+        c = int(re.search(r"Chaque car a (\d+) places", enonce)[1])
+        q, r = divmod(n, c)
+        prix = int(lire(re.search(rf"coûte ({NOMBRE}) €", enonce)[1]))
+        return [q, r, q + 1, c - r, (q + 1) * prix]
+    if ident == "N6-EUC-P5":
+        a, c = map(int, re.search(r"toutes les (\d+) minutes, \w+ \w+ toutes les (\d+) minutes",
+                                  enonce).groups())
+        minutes = int(re.search(r"pendant \d h \((\d+) minutes\)", enonce)[1])
+        m = next(k for k in range(1, a * c + 1) if k % a == 0 and k % c == 0)
+        return [minutes // a, minutes // c, m, minutes // m]
+    if ident == "N6-DIS-P4":
+        n = int(re.search(r"Lila achète (\d+) paquets", enonce)[1])
+        a = euros(rf"cahier à ({NOMBRE}) €")
+        b = euros(rf"stylo à ({NOMBRE}) €")
+        return [n * a + b, n * (a + b), n * (a + b) - (n * a + b), n * b]
+    if ident == "N6-DIS-P5":
+        n = int(re.search(r"achète (\d+) ballons", enonce)[1])
+        p_ = euros(rf"ballons à ({NOMBRE}) €")
+        r = euros(rf"remise de ({NOMBRE}) €")
+        budget = euros(rf"dispose de ({NOMBRE}) €")
+        return [p_ - r, n * (p_ - r), n * r, budget - n * (p_ - r)]
     raise AssertionError(ident)
 
 
@@ -256,7 +283,8 @@ class TestExercices(unittest.TestCase):
                         if c["unite"]:
                             self.assertTrue(mu.unite_connue(c["unite"]), c["unite"])
                         if c.get("jumelle"):
-                            self.assertEqual(c["jumelle"], f"calcul_{c['question']}")
+                            self.assertIn(c["jumelle"], (f"calcul_{c['question']}",
+                                                         f"question_{c['question']}"))
                     texte = ex["enonce"] + "\n" + ex["correction"]
                     verifier_texte(self, texte)
                     verifier_montants(self, texte)
@@ -276,6 +304,7 @@ class TestExercices(unittest.TestCase):
                 vus.add(ex["id"])
                 attendus = oracle_probleme(ex["id"], ex["enonce"])
                 self.assertEqual(len(ex["correction"].split("\n\n")), 4)
+                self.assertEqual(len(ex["champs_reponse"]), len(attendus), ex["id"])
                 for champ, attendu in zip(ex["champs_reponse"], attendus):
                     self.assertAlmostEqual(champ["attendu"], attendu, delta=1e-6, msg=ex["enonce"])
                     self.assertGreater(champ["attendu"], 0)

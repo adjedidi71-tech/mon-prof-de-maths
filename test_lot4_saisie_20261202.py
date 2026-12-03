@@ -30,11 +30,13 @@ def fonctions_app(*noms):
             if isinstance(n, ast.FunctionDef) and n.name in noms]
     assert len(code) == len(noms)
     espace = {name: getattr(ms, name) for name in dir(ms) if not name.startswith("__")}
+    espace["_mc_groupes_questions"] = ms.groupes_questions
     exec("\n\n".join(code), espace)
     return [espace[n] for n in noms]
 
 
-SIM_EVALUER, SIM_STATUTS = fonctions_app("_mc_sim_evaluer", "_mc_sim_statuts_par_question")
+SIM_EVALUER, SIM_STATUTS, _RETOURS = fonctions_app(
+    "_mc_sim_evaluer", "_mc_sim_statuts_par_question", "_mc_retours_par_question")
 
 
 def tous_les_modeles(graine):
@@ -116,7 +118,7 @@ class TestMemeReactionPrincipalSimilaireDiagnostic(unittest.TestCase):
                         self.assertEqual(sim is None, bloque)
                         self.assertEqual(
                             SIM_STATUTS(ex, {"champs": saisies}),
-                            [(c.get("libelle", "Question"), s) for c, s in statuts])
+                            [(c.get("libelle", "Question"), s, "") for c, s in statuts])
                         if not bloque:
                             self.assertEqual(sim, {"bonnes": bonnes_principal, "total": len(statuts)})
                         self.assertEqual(diag["bonnes"], bonnes_principal)
@@ -131,7 +133,11 @@ class TestMemeReactionPrincipalSimilaireDiagnostic(unittest.TestCase):
                         bloc.index("sauvegarder_reponse("))
         self.assertLess(bloc.index("_mc_afficher_saisies_invalides(invalides)"),
                         bloc.index("_mc_diag_enregistrer("))
-        self.assertIn("statuts_champs(", bloc)
+        # Statuts par la règle commune : bilan_champs et _mc_retours_par_question
+        # (qui appelle statuts_champs) ; une ligne par question depuis le 3/12.
+        self.assertIn("bilan_champs(", bloc)
+        self.assertIn("_mc_retours_par_question(", bloc)
+        self.assertIn("statuts_champs(", APP[APP.index("def _mc_retours_par_question"):][:1500])
         variante = APP[APP.index("donnees = _mc_sim_saisies(identifiant, exercice)"):]
         variante = variante[:variante.index("_mc_sim_evaluer(exercice, donnees)")]
         self.assertIn("saisies_invalides(", variante)
