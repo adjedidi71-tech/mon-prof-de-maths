@@ -1394,64 +1394,53 @@ def euc_n4_g3(rang):
     return expr, resultat, correction
 
 
-# D. N5 : diviseurs communs et multiples communs (petits nombres, sans les
-# mots PGCD ni PPCM), comme les exercices du manuel en « Je m'entraîne ».
-
-def _diviseurs(n):
-    return [k for k in range(1, n + 1) if n % k == 0]
-
-
-def _pgcd(a, b):
-    while b:
-        a, b = b, a % b
-    return a
-
+# D. N5 : les mêmes notions avec de plus grands nombres (décision d'Amor du
+# 3/12/2026 : pas de diviseur commun ni de multiple commun, absents du
+# manuel et du cours).
 
 def euc_n5_g1(rang):
-    """plus grand diviseur commun à deux nombres"""
+    """plus petit chiffre manquant pour être divisible par 3"""
     while True:
-        g = random.randint(2, 6 + 2 * rang)
-        m1, m2 = random.sample(range(2, 10), 2)
-        if _pgcd(m1, m2) == 1 and g * max(m1, m2) <= 90:
+        # 4 chiffres : l'écriture avec ■ reste lisible sans espace des milliers.
+        chiffres = [random.randint(1, 9)] + [random.randint(0, 9) for _ in range(3)]
+        place = random.randint(1, len(chiffres) - 1)
+        connus = sum(c for i, c in enumerate(chiffres) if i != place)
+        x = (3 - connus % 3) % 3
+        if x:
             break
-    a, b = sorted((g * m1, g * m2))
-    expr = f"Le plus grand diviseur commun à {a} et {b}"
-    da = ", ".join(str(k) for k in _diviseurs(a))
-    db = ", ".join(str(k) for k in _diviseurs(b))
-    correction = (f"Diviseurs de {a} : {da}. Diviseurs de {b} : {db}. "
-                  f"Le plus grand diviseur commun est {g}.")
-    return expr, g, correction
+    affiche = "".join("■" if i == place else str(c) for i, c in enumerate(chiffres))
+    complet = "".join(str(x) if i == place else str(c) for i, c in enumerate(chiffres))
+    somme = " + ".join(str(x) if i == place else str(c) for i, c in enumerate(chiffres))
+    expr = (f"Le plus petit chiffre à écrire à la place de ■ pour que {affiche} "
+            f"soit divisible par 3")
+    plus_petits = "0" if x == 1 else "0 ou 1"
+    correction = (f"Avec {plus_petits}, la somme des chiffres n'est pas un multiple "
+                  f"de 3. Avec {x} : {somme} = {connus + x}, un "
+                  f"multiple de 3, donc {_fr(int(complet))} est divisible par 3. "
+                  f"Réponse : {x}.")
+    return expr, x, correction
 
 
 def euc_n5_g2(rang):
-    """plus petit multiple commun non nul à deux nombres"""
+    """plus grand multiple d'un nombre à deux chiffres plus petit qu'un nombre à 4 chiffres"""
     while True:
-        a, b = sorted(random.sample(range(4, 16 + 2 * rang), 2))
-        g = _pgcd(a, b)
-        if g > 1 and b % a:
+        k = random.randint(13, 49)
+        n = random.choice((1000, 2000, 2500, 3000, 5000))
+        if n % k:
             break
-    m = a * b // g
-    ma = ", ".join(str(a * k) for k in range(1, m // a + 1))
-    mb = ", ".join(str(b * k) for k in range(1, m // b + 1))
-    expr = f"Le plus petit multiple commun à {a} et {b}, autre que 0"
-    correction = (f"Multiples de {a} : {ma}. Multiples de {b} : {mb}. "
-                  f"Le premier multiple commun est {m}.")
+    m = (n // k) * k
+    expr = f"Le plus grand multiple de {k} plus petit que {_fr(n)}"
+    correction = (f"Division euclidienne : {_fr(n)} = {k} × {_fr(n // k)} + {_fr(n % k)}. "
+                  f"Donc {k} × {_fr(n // k)} = {_fr(m)}. Réponse : {_fr(m)}.")
     return expr, m, correction
 
 
 def euc_n5_g3(rang):
-    """le seul multiple commun à a et b dans un intervalle"""
-    a, b = random.choice(PAIRES_CRITERES[2:])
-    m = a * b
-    k = random.randint(3, 8 + 2 * rang)
-    cible = k * m
-    debut = cible - random.randint(1, m - 1)
-    fin = debut + m - 1
-    expr = (f"Le seul nombre compris entre {_fr(debut)} et {_fr(fin)} "
-            f"multiple à la fois de {a} et de {b}")
-    correction = (f"{_fr(cible)} = {a} × {_fr(cible // a)} et "
-                  f"{_fr(cible)} = {b} × {_fr(cible // b)}. Réponse : {_fr(cible)}.")
-    return expr, cible, correction
+    """division d'un nombre à 4 chiffres par un nombre à deux chiffres (46 à 99)"""
+    d = random.randint(46, 99)
+    q = random.randint(25, 99 + 20 * rang)
+    r = random.randint(1, d - 1)
+    return _division(d * q + r, d)
 
 
 GABARITS_CALCUL_EUCLIDIENNE = {

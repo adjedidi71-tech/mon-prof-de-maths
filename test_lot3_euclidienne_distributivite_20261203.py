@@ -54,6 +54,10 @@ def oracle_euclidienne(expr):
         possibles = [x for x in range(10) if int(m[1].replace("■", str(x))) % 9 == 0]
         assert len(possibles) == 1, (expr, possibles)
         return possibles[0]
+    m = re.fullmatch(r"Le plus petit chiffre à écrire à la place de ■ pour que (\d*■\d*) "
+                     r"soit divisible par 3", expr)
+    if m:
+        return min(x for x in range(10) if int(m[1].replace("■", str(x))) % 3 == 0)
     m = re.fullmatch(rf"Le dividende d'une division euclidienne de diviseur ({NOMBRE}), "
                      rf"de quotient ({NOMBRE}) et de reste ({NOMBRE})", expr)
     if m:
@@ -121,14 +125,22 @@ class TestGabaritsEuclidienne(unittest.TestCase):
                         self.assertEqual(lire(n), lire(d) * lire(q) + lire(r), correction)
 
     def test_divisions_variees_dans_l_exercice(self):
-        """Chaque niveau N1 à N4 propose au moins une division à cases jumelles."""
-        for niveau in (1, 2, 3, 4):
+        """Chaque niveau N1 à N5 propose au moins une division à cases jumelles."""
+        for niveau in (1, 2, 3, 4, 5):
             jumelles = 0
             for i in range(200):
                 random.seed(i)
                 ex = b.generer_division_euclidienne(niveau)
                 jumelles += any(c.get("jumelle") for c in ex["champs_reponse"])
             self.assertGreater(jumelles, 100, niveau)
+
+
+    def test_n5_sans_diviseur_ni_multiple_commun(self):
+        """Décision d'Amor (3/12) : absents du manuel, retirés de N5."""
+        for gabarit in b.GABARITS_CALCUL_EUCLIDIENNE[5].values():
+            for i in range(200):
+                random.seed(i)
+                self.assertNotIn("commun", gabarit(i % 4)[0])
 
 
 class TestGabaritsDistributivite(unittest.TestCase):
@@ -380,6 +392,18 @@ class TestQcmLot3(unittest.TestCase):
             encoding="utf-8")
         banque = ast.literal_eval(re.search(r"^QUESTION_BANK = (.*)$", source, re.M)[1])
         qp.enrichir_banque(banque)
+        vocabulaire = [q for q in banque["euclidienne"] if q["id"].startswith("plus_e_vocab_")]
+        self.assertEqual(len(vocabulaire), 12)
+        for q in vocabulaire:
+            n, x, y = map(int, re.match(r"On sait que (\d+) = (\d+) × (\d+)", q["question"]).groups())
+            self.assertEqual(n, x * y)
+            for indice, option in enumerate(q["options"]):
+                a_, rel, b_ = re.fullmatch(
+                    r"(\d+) est (un multiple de|un diviseur de|divisible par) (\d+)\.",
+                    option).groups()
+                a_, b_ = int(a_), int(b_)
+                vraie = (a_ % b_ == 0) if rel != "un diviseur de" else (b_ % a_ == 0)
+                self.assertEqual(vraie, indice == q["answer"], option)
         ajouts = [q for q in banque["euclidienne"]
                   if q["id"].startswith(("plus_e_nbdiv_", "plus_e_ouinon_"))]
         self.assertEqual(len(ajouts), 20)
