@@ -6883,11 +6883,18 @@ def _mc_sim_bloc(numero, exercice):
             if existantes else _mc_sim_original_termine(numero, exercice)
         )
         if not existantes and not dernier_termine:
-            st.caption(
+            # La mention des réponses rédigées n'apparaît que si l'exercice
+            # contient vraiment une case de texte libre.
+            message = (
                 "Renseigne toutes les réponses et vérifie cet exercice "
-                "avant de demander un exercice similaire. "
-                "Les réponses rédigées ne sont pas obligatoires pour le moment."
+                "avant de demander un exercice similaire."
             )
+            if any(
+                isinstance(c, dict) and c.get("type") == "texte_libre"
+                for c in ((exercice.get("champs_reponse") if isinstance(exercice, dict) else None) or [])
+            ):
+                message += " Les réponses rédigées ne sont pas obligatoires pour le moment."
+            st.caption(message)
             return
         if existantes and not dernier_termine:
             # Le texte libre reste facultatif ; la vérification de toutes les
