@@ -769,7 +769,7 @@ def dec_n6_p1():
         f"La livraison coûte {_eu(livraison)} €.\n\n"
         f"1. Quel est le prix d'un kit ?\n"
         f"2. Quel est le prix des {n} kits ?\n"
-        f"3. Quel est le prix après la réduction ?\n"
+        f"3. Quel est le prix de la commande après la réduction ?\n"
         f"4. Quel est le montant total à payer, livraison comprise ?"
     )
     correction = (
@@ -1506,21 +1506,22 @@ def euc_n6_p1():
         f"Il vend chaque caisse complète {prix} €.\n\n"
         f"1. Combien de caisses complètes Louis remplit-il, et combien de melons "
         f"reste-t-il ?\n"
-        f"2. Combien de melons manque-t-il pour compléter une caisse de plus ?\n"
-        f"3. Combien de caisses Louis utilise-t-il en tout ?\n"
-        f"4. Combien rapporte la vente des caisses complètes ?"
+        f"2. Combien rapporte la vente des caisses complètes ?\n"
+        f"3. Louis range les melons restants dans une dernière caisse. "
+        f"Combien de melons manque-t-il pour la remplir ?\n"
+        f"4. Combien de caisses Louis utilise-t-il en tout, avec cette dernière caisse ?"
     )
     correction = (
         f"1. {_correction_division(n, k)} Donc {q} caisses complètes, et il reste {r} melons.\n\n"
-        f"2. Melons manquants : {k} {MOINS} {r} = {k - r} melons.\n\n"
-        f"3. Caisses en tout : {q} + 1 = {q + 1} caisses.\n\n"
-        f"4. Vente : {q} × {prix} = {_fr(q * prix)} €."
+        f"2. Vente : {q} × {prix} = {_fr(q * prix)} €.\n\n"
+        f"3. Melons manquants : {k} {MOINS} {r} = {k - r} melons.\n\n"
+        f"4. Caisses en tout : {q} + 1 = {q + 1} caisses."
     )
     champs = _champs_jumeaux(1, "Caisses complètes", q, "caisses",
                              "Melons restants", r, "melons") + [
-        _champ(2, "Melons manquants", k - r, "melons"),
-        _champ(3, "Caisses utilisées en tout", q + 1, "caisses"),
-        _champ(4, "Vente des caisses complètes", q * prix, "€"),
+        _champ(2, "Vente des caisses complètes", q * prix, "€"),
+        _champ(3, "Melons manquants dans la dernière caisse", k - r, "melons"),
+        _champ(4, "Caisses utilisées en tout", q + 1, "caisses"),
     ]
     return enonce, correction, champs
 
@@ -1652,7 +1653,8 @@ def euc_n6_p5():
     enonce = (
         f"Deux {vehicule} partent ensemble de {lieu} à {heure} h. "
         f"{le1} repart toutes les {a} minutes, {le2} toutes les {c} minutes. "
-        f"On observe les départs pendant {duree} h ({minutes} minutes).\n\n"
+        f"On observe les départs pendant {duree} h ({minutes} minutes), "
+        f"sans compter le départ de {heure} h.\n\n"
         f"1. Combien de fois {p1} repart-{il} pendant ces {minutes} minutes ?\n"
         f"2. Combien de fois {p2} repart-{il} pendant ces {minutes} minutes ?\n"
         f"3. Au bout de combien de minutes repartent-{ils} ensemble pour la première fois ?\n"
@@ -1947,7 +1949,7 @@ def dis_n6_p2():
         f"Il calcule d'abord le prix de {10 * dizaines} stylos.\n\n"
         f"1. Combien coûtent {10 * dizaines} stylos ?\n"
         f"2. Combien coûtent les {n} stylos ?\n"
-        f"3. Nathan paie avec un billet de {billet} €. Combien lui rend-on ?\n"
+        f"3. Nathan paie ses {n} stylos avec un billet de {billet} €. Combien lui rend-on ?\n"
         f"4. Combien coûteraient {n + 2} stylos ?"
     )
     correction = (

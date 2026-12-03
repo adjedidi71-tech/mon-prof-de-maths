@@ -45,3 +45,11 @@ Aucun changement de N7-N9, de l'historique, de la banque QCM ni du diagnostic.
 ## Troisième retour d'Amor (3 décembre 2026)
 - Équipes : la question « élèves dans les équipes complètes » venait juste après « élèves manquants pour une équipe de plus », d'où une ambiguïté. Nouvel ordre : 1. équipes complètes et élèves sans équipe ; 2. élèves dans les équipes complètes ; 3. ballons pour les équipes complètes ; 4. élèves manquants pour une équipe de plus.
 - Melons, billes, cars vérifiés : chaque question après « une caisse / bille / car de plus » parle bien de cette situation (caisses en tout, billes en tout, prix des cars réservés). Pas de changement.
+
+## Relecture de tous les problèmes N6 (pièges d'enchaînement), 3 décembre 2026
+Les 18 problèmes N6 (5 parties) ont été relus. Corrigés :
+- N6-EUC-P1 (melons) : « compléter une caisse de plus » puis « caisses complètes » prêtait à confusion. Nouvel ordre : 1. caisses complètes et melons restants ; 2. vente des caisses complètes ; 3. melons manquants pour remplir la dernière caisse ; 4. caisses en tout, avec cette dernière caisse.
+- N6-EUC-P5 (départs) : l'énoncé précise « sans compter le départ de 7 h ».
+- N6-DEC-P1 (kits) : « le prix de la commande après la réduction ».
+- N6-DIS-P2 (stylos) : « Nathan paie ses 39 stylos avec un billet de … ».
+Sans ambiguïté, inchangés : PRI-P1 à P3, DEC-P2, DEC-P3, DIV-P1 à P3, DIS-P1, DIS-P3 à P5, EUC-P3, EUC-P4 (les questions qui suivent une hypothèse la nomment explicitement).

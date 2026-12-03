@@ -211,7 +211,7 @@ def oracle_probleme(ident, enonce):
             int(re.search(r"caisses de (\d+) melons", enonce)[1])
         q, r = divmod(n, k)
         prix = int(re.search(r"caisse complète (\d+) €", enonce)[1])
-        return [q, r, k - r, q + 1, q * prix]
+        return [q, r, q * prix, k - r, q + 1]
     if ident == "N6-EUC-P2":
         n = int(lire(re.match(rf"({NOMBRE}) élèves", enonce)[1]))
         t = int(re.search(r"compte (\d+) joueurs", enonce)[1])
