@@ -170,6 +170,29 @@ def enrichir_banque(bank):
             f'On sait que {n} = {x} × {y}. Quelle phrase est vraie ?',
             bonne, fausses, mot, 1))
 
+    # Diviseur commun et multiple commun, avec de petits nombres (décision
+    # d'Amor du 3/12/2026 ; nombres plus grands dans les exercices N5).
+    def _pgcd(x, y):
+        while y:
+            x, y = y, x % y
+        return x
+    for i, (x, y) in enumerate([(12, 18), (8, 12), (10, 15), (6, 9), (14, 21), (16, 24)], 1):
+        g = _pgcd(x, y)
+        communs = [k for k in range(1, x + 1) if x % k == 0 and y % k == 0]
+        a['euclidienne'].append(_num(f'plus_e_divcom_{i:02}',
+            f'Quel est le plus grand diviseur commun à {x} et {y} ?', g,
+            [communs[-2], x * y // g, y - x],
+            f'Les diviseurs communs à {x} et {y} sont {", ".join(map(str, communs))}. '
+            f'Le plus grand est {g}.', 2))
+    for i, (x, y) in enumerate([(4, 6), (6, 8), (3, 4), (4, 10), (6, 9), (6, 10)], 1):
+        m = x * y // _pgcd(x, y)
+        a['euclidienne'].append(_num(f'plus_e_multcom_{i:02}',
+            f'Quel est le plus petit multiple commun à {x} et {y}, autre que 0 ?', m,
+            [2 * m, x + y, _pgcd(x, y)],
+            f'Multiples de {x} : {", ".join(str(x * k) for k in range(1, m // x + 1))}. '
+            f'Multiples de {y} : {", ".join(str(y * k) for k in range(1, m // y + 1))}. '
+            f'Le premier commun est {m}.', 2))
+
     # Division décimale : le choix de la transformation et le quotient.
     cas_decimal = [('0,7',12),('0,3',14),('0,4',9),('0,6',8),('0,25',24),
                    ('0,5',18),('1,2',7),('0,8',15),('1,5',6),('2,5',8),

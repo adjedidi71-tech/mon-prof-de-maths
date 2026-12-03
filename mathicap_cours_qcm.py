@@ -319,6 +319,13 @@ def _explications_detaillees(notion):
           <tr><td><b>9</b></td><td>La somme des chiffres est divisible par 9.</td><td>234 : 2 + 3 + 4 = 9</td></tr>
           </tbody></table>""")
         st.markdown('**Multiple et diviseur :** comme 6 × 7 = 42, **42 est un multiple de 6** et **6 est un diviseur de 42**.')
+        st.markdown('#### 🤝 Court rappel : diviseurs communs et multiples communs')
+        st.markdown('**Diviseur commun.** Diviseurs de 30 : 1, 2, 3, 5, 6, 10, 15, 30. '
+                    'Diviseurs de 42 : 1, 2, 3, 6, 7, 14, 21, 42. '
+                    'Les diviseurs communs sont 1, 2, 3 et 6 : **le plus grand diviseur commun à 30 et 42 est 6**.')
+        st.markdown('**Multiple commun.** Multiples de 6 : 6, 12, 18, 24, 30, 36… '
+                    'Multiples de 9 : 9, 18, 27, 36… '
+                    '18 et 36 sont des multiples communs : **le plus petit multiple commun à 6 et 9, autre que 0, est 18**.')
     elif notion == 'division_decimale':
         st.markdown('**Exemple : 8,4 litres de jus à répartir dans des bouteilles de 0,7 litre.**')
         for n,txt in [('1', 'Je pars de 8,4 ÷ 0,7. Le dividende 8,4 ET le diviseur 0,7 ont une virgule. Je veux rendre le diviseur entier.'),

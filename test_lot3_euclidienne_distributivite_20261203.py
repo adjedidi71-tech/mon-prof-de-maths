@@ -135,12 +135,19 @@ class TestGabaritsEuclidienne(unittest.TestCase):
             self.assertGreater(jumelles, 100, niveau)
 
 
-    def test_n5_sans_diviseur_ni_multiple_commun(self):
-        """Décision d'Amor (3/12) : absents du manuel, retirés de N5."""
-        for gabarit in b.GABARITS_CALCUL_EUCLIDIENNE[5].values():
-            for i in range(200):
-                random.seed(i)
-                self.assertNotIn("commun", gabarit(i % 4)[0])
+    def test_n5_diviseur_et_multiple_communs(self):
+        """Décision d'Amor (3/12) : en N5, avec de plus grands nombres qu'au QCM."""
+        vus = {"diviseur": 0, "multiple": 0}
+        for i in range(300):
+            random.seed(i)
+            ex = b.generer_division_euclidienne(5)
+            for ligne in ex["enonce"].split("\n\n")[1:]:
+                if "diviseur commun" in ligne:
+                    vus["diviseur"] += 1
+                if "multiple commun" in ligne:
+                    vus["multiple"] += 1
+            self.assertNotIn("■", ex["enonce"])
+        self.assertTrue(all(v > 100 for v in vus.values()), vus)
 
 
 class TestGabaritsDistributivite(unittest.TestCase):
@@ -404,6 +411,16 @@ class TestQcmLot3(unittest.TestCase):
                 a_, b_ = int(a_), int(b_)
                 vraie = (a_ % b_ == 0) if rel != "un diviseur de" else (b_ % a_ == 0)
                 self.assertEqual(vraie, indice == q["answer"], option)
+        communs = [q for q in banque["euclidienne"]
+                   if q["id"].startswith(("plus_e_divcom_", "plus_e_multcom_"))]
+        self.assertEqual(len(communs), 12)
+        for q in communs:
+            x, y = map(int, re.search(r"à (\d+) et (\d+)", q["question"]).groups())
+            self.assertLessEqual(max(x, y), 24)  # petits nombres au QCM
+            self.assertEqual(len(set(q["options"])), 4)
+            self.assertEqual(int(q["options"][q["answer"]]),
+                             oracle_euclidienne(q["question"].replace("Quel est le", "Le")
+                                                .replace(" ?", "")))
         ajouts = [q for q in banque["euclidienne"]
                   if q["id"].startswith(("plus_e_nbdiv_", "plus_e_ouinon_"))]
         self.assertEqual(len(ajouts), 20)

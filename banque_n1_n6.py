@@ -1394,31 +1394,50 @@ def euc_n4_g3(rang):
     return expr, resultat, correction
 
 
-# D. N5 : les mêmes notions avec de plus grands nombres (décision d'Amor du
-# 3/12/2026 : pas de diviseur commun ni de multiple commun, absents du
-# manuel et du cours).
+# D. N5 : diviseur commun et multiple commun (exercices 72c et 73 du manuel ;
+# court rappel ajouté au cours), plus grand multiple, grande division.
+# Décision d'Amor du 3/12/2026 : nombres simples au QCM, plus grands ici.
+
+def _diviseurs(n):
+    return [k for k in range(1, n + 1) if n % k == 0]
+
+
+def _pgcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
 
 def euc_n5_g1(rang):
-    """plus petit chiffre manquant pour être divisible par 3"""
+    """plus grand diviseur commun à deux nombres (jusqu'à 150)"""
     while True:
-        # 4 chiffres : l'écriture avec ■ reste lisible sans espace des milliers.
-        chiffres = [random.randint(1, 9)] + [random.randint(0, 9) for _ in range(3)]
-        place = random.randint(1, len(chiffres) - 1)
-        connus = sum(c for i, c in enumerate(chiffres) if i != place)
-        x = (3 - connus % 3) % 3
-        if x:
+        g = random.randint(4, 12 + rang)
+        m1, m2 = random.sample(range(2, 12), 2)
+        if _pgcd(m1, m2) == 1 and g * max(m1, m2) <= 150:
             break
-    affiche = "".join("■" if i == place else str(c) for i, c in enumerate(chiffres))
-    complet = "".join(str(x) if i == place else str(c) for i, c in enumerate(chiffres))
-    somme = " + ".join(str(x) if i == place else str(c) for i, c in enumerate(chiffres))
-    expr = (f"Le plus petit chiffre à écrire à la place de ■ pour que {affiche} "
-            f"soit divisible par 3")
-    plus_petits = "0" if x == 1 else "0 ou 1"
-    correction = (f"Avec {plus_petits}, la somme des chiffres n'est pas un multiple "
-                  f"de 3. Avec {x} : {somme} = {connus + x}, un "
-                  f"multiple de 3, donc {_fr(int(complet))} est divisible par 3. "
-                  f"Réponse : {x}.")
-    return expr, x, correction
+    a, b = sorted((g * m1, g * m2))
+    da = ", ".join(_fr(k) for k in _diviseurs(a))
+    db = ", ".join(_fr(k) for k in _diviseurs(b))
+    expr = f"Le plus grand diviseur commun à {_fr(a)} et {_fr(b)}"
+    correction = (f"Diviseurs de {_fr(a)} : {da}. Diviseurs de {_fr(b)} : {db}. "
+                  f"Le plus grand diviseur commun est {_fr(g)}.")
+    return expr, g, correction
+
+
+def euc_n5_g4(rang):
+    """plus petit multiple commun, autre que 0, à deux nombres (jusqu'à 20)"""
+    while True:
+        a, b = sorted(random.sample(range(6, 21), 2))
+        g = _pgcd(a, b)
+        if g > 1 and b % a:
+            break
+    m = a * b // g
+    ma = ", ".join(_fr(a * k) for k in range(1, m // a + 1))
+    mb = ", ".join(_fr(b * k) for k in range(1, m // b + 1))
+    expr = f"Le plus petit multiple commun à {a} et {b}, autre que 0"
+    correction = (f"Multiples de {a} : {ma}. Multiples de {b} : {mb}. "
+                  f"Le plus petit multiple commun est {_fr(m)}.")
+    return expr, m, correction
 
 
 def euc_n5_g2(rang):
@@ -1449,7 +1468,8 @@ GABARITS_CALCUL_EUCLIDIENNE = {
         "N2-EUC-G4": euc_n2_g4},
     3: {"N3-EUC-G1": euc_n3_g1, "N3-EUC-G2": euc_n3_g2, "N3-EUC-G3": euc_n3_g3},
     4: {"N4-EUC-G1": euc_n4_g1, "N4-EUC-G2": euc_n4_g2, "N4-EUC-G3": euc_n4_g3},
-    5: {"N5-EUC-G1": euc_n5_g1, "N5-EUC-G2": euc_n5_g2, "N5-EUC-G3": euc_n5_g3},
+    5: {"N5-EUC-G1": euc_n5_g1, "N5-EUC-G2": euc_n5_g2, "N5-EUC-G3": euc_n5_g3,
+        "N5-EUC-G4": euc_n5_g4},
 }
 
 
