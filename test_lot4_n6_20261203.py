@@ -40,6 +40,26 @@ class TestProblemesJumeaux(unittest.TestCase):
 
 
 
+class TestDecimalesN6(unittest.TestCase):
+    """Amor (3/12) : toute réponse N6 non entière a au plus 2 décimales,
+    et aucun nombre écrit n'en a plus de 2, dans tous les tirages."""
+
+    def test_au_plus_deux_decimales(self):
+        import re
+        for nom in dir(b):
+            if not nom.startswith("GABARITS_PROBLEMES"):
+                continue
+            for ident, gabarit in getattr(b, nom).items():
+                for graine in range(3000):
+                    random.seed(graine)
+                    enonce, correction, champs = gabarit()
+                    for c in champs:
+                        centiemes = c["attendu"] * 100
+                        self.assertAlmostEqual(centiemes, round(centiemes), delta=1e-6,
+                                               msg=(ident, graine, c["attendu"]))
+                    self.assertIsNone(re.search(r",\d{3,}", enonce + correction), (ident, graine))
+
+
 def _fonction_app(nom):
     import ast
     arbre = ast.parse(SOURCE)

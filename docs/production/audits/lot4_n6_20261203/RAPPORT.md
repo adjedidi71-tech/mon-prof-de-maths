@@ -53,3 +53,7 @@ Les 18 problèmes N6 (5 parties) ont été relus. Corrigés :
 - N6-DEC-P1 (kits) : « le prix de la commande après la réduction ».
 - N6-DIS-P2 (stylos) : « Nathan paie ses 39 stylos avec un billet de … ».
 Sans ambiguïté, inchangés : PRI-P1 à P3, DEC-P2, DEC-P3, DIV-P1 à P3, DIS-P1, DIS-P3 à P5, EUC-P3, EUC-P4 (les questions qui suivent une hypothèse la nomment explicitement).
+
+## Quatrième retour d'Amor (3 décembre 2026)
+- Décimales : toutes les divisions de N6 ont été vérifiées (part de chaque élève, bracelets, bouteilles, prix au kilogramme, cartes par lot, départs). Sur 20 000 tirages par problème, aucune réponse n'a plus de 2 décimales. Un test permanent le vérifie désormais pour tous les problèmes N6 (3 000 tirages chacun).
+- Melons : la question « caisses en tout » (toujours quotient + 1) est remplacée. Nouvel ordre : 1. caisses complètes et melons restants ; 2. vente des caisses complètes ; 3. melons dans les caisses complètes ; 4. gain total (caisses complètes + melons restants vendus à l'unité).

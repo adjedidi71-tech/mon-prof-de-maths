@@ -1500,28 +1500,31 @@ def euc_n6_p1():
     r = random.randint(1, k - 1)
     n = k * q + r
     prix = random.randint(12, 30)
+    unite = random.randint(2, 4)
     enonce = (
         f"Louis est maraîcher. Il a récolté {_fr(n)} melons. "
         f"Il les range dans des caisses de {k} melons. "
-        f"Il vend chaque caisse complète {prix} €.\n\n"
+        f"Il vend chaque caisse complète {prix} €, et les melons restants "
+        f"{unite} € l'un.\n\n"
         f"1. Combien de caisses complètes Louis remplit-il, et combien de melons "
         f"reste-t-il ?\n"
         f"2. Combien rapporte la vente des caisses complètes ?\n"
-        f"3. Louis range les melons restants dans une dernière caisse. "
-        f"Combien de melons manque-t-il pour la remplir ?\n"
-        f"4. Combien de caisses Louis utilise-t-il en tout, avec cette dernière caisse ?"
+        f"3. Combien de melons y a-t-il dans les caisses complètes ?\n"
+        f"4. Combien Louis gagne-t-il en tout, en vendant les caisses complètes "
+        f"et les melons restants ?"
     )
     correction = (
         f"1. {_correction_division(n, k)} Donc {q} caisses complètes, et il reste {r} melons.\n\n"
         f"2. Vente : {q} × {prix} = {_fr(q * prix)} €.\n\n"
-        f"3. Melons manquants : {k} {MOINS} {r} = {k - r} melons.\n\n"
-        f"4. Caisses en tout : {q} + 1 = {q + 1} caisses."
+        f"3. Melons dans les caisses complètes : {q} × {k} = {_fr(q * k)} melons.\n\n"
+        f"4. Gain total : {_fr(q * prix)} + {r} × {unite} = {_fr(q * prix)} + {r * unite} "
+        f"= {_fr(q * prix + r * unite)} €."
     )
     champs = _champs_jumeaux(1, "Caisses complètes", q, "caisses",
                              "Melons restants", r, "melons") + [
         _champ(2, "Vente des caisses complètes", q * prix, "€"),
-        _champ(3, "Melons manquants dans la dernière caisse", k - r, "melons"),
-        _champ(4, "Caisses utilisées en tout", q + 1, "caisses"),
+        _champ(3, "Melons dans les caisses complètes", q * k, "melons"),
+        _champ(4, "Gain total", q * prix + r * unite, "€"),
     ]
     return enonce, correction, champs
 
