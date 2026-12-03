@@ -18,13 +18,14 @@
   - Score de l'exercice principal calculé par question.
 - `mathicap_unites.py` : unités caisse, melon, bille.
 - `mathicap_cours_qcm.py` : court rappel « diviseurs communs et multiples communs » dans le cours (30 et 42 ; 6 et 9).
+- `mathicap_cours_qcm.py`, « À toi de jouer » (demande d'Amor du 3/12) : la case suit la règle commune de saisie (« z » → « Écris seulement un nombre, ou laisse la case vide. », sans vérification) ; une réponse fausse affiche un indice qui guide sans donner le résultat ; l'explication complète n'apparaît qu'après une bonne réponse.
 - `mathicap_qcm_banque_plus.py` : 44 questions ajoutées au QCM « Division euclidienne » : 10 « Combien de diviseurs a… ? », 10 « … est-il divisible par … ? » (écartées des exercices à réponse numérique), 12 questions de vocabulaire du manuel (« On sait que 36 = 4 × 9. Quelle phrase est vraie ? ») et 12 questions de diviseur commun et de multiple commun avec de petits nombres.
 
 ## Ce qui ne change pas
 - N7 à N9, les séries enregistrées (une ancienne division quotient/reste garde son ancien comptage : 2 cases = 2 points), la pondération du diagnostic.
 
 ## Vérifications
-- `test_lot3_euclidienne_distributivite_20261203.py` : 24 tests (oracle indépendant pour chaque gabarit, 1 000 tirages ; égalités de correction ; nombres seulement en distributivité ; problèmes N6 recalculés depuis l'énoncé ; cases jumelles : score, case vide, saisie illisible, diagnostic, tableau ; QCM ; raccordement).
+- `test_lot3_euclidienne_distributivite_20261203.py` : 26 tests (oracle indépendant pour chaque gabarit, 1 000 tirages ; égalités de correction ; nombres seulement en distributivité ; problèmes N6 recalculés depuis l'énoncé ; cases jumelles : score, case vide, saisie illisible, diagnostic, tableau ; QCM ; raccordement).
 - Tests des lots 1 et 2 adaptés : ils vérifiaient que la Division euclidienne et la Distributivité restaient à l'ancien format.
 - `audit_lot3.py` : 38 gabarits, 1 000 tirages chacun, 0 anomalie (voir `RESULTATS.md`).
 

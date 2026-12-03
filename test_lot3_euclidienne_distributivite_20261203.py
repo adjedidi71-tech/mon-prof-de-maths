@@ -439,6 +439,40 @@ class TestQcmLot3(unittest.TestCase):
             self.assertEqual(bonne.startswith("Oui"), n % d == 0, q["question"])
 
 
+class TestAToiDeJouer(unittest.TestCase):
+    """Cours, « À toi de jouer » (demande d'Amor du 3/12) : l'indice guide sans
+    donner le résultat ; la saisie suit la règle commune (mathicap_saisie)."""
+
+    def setUp(self):
+        import ast
+        import pathlib
+        self.source = (pathlib.Path(__file__).resolve().parent / "mathicap_cours_qcm.py"
+                       ).read_text(encoding="utf-8")
+        valeurs = {}
+        for noeud in ast.parse(self.source).body:
+            if isinstance(noeud, ast.Assign) and isinstance(noeud.targets[0], ast.Name):
+                if noeud.targets[0].id in ("LESSONS", "INDICES_MICRO"):
+                    valeurs[noeud.targets[0].id] = ast.literal_eval(noeud.value)
+        self.lecons, self.indices = valeurs["LESSONS"], valeurs["INDICES_MICRO"]
+
+    def test_indice_sans_la_reponse(self):
+        self.assertEqual(set(self.indices), {l["id"] for l in self.lecons})
+        for lecon in self.lecons:
+            _, reponse, explication = lecon["micro"]
+            indice = self.indices[lecon["id"]]
+            self.assertNotEqual(indice, explication)
+            self.assertNotRegex(indice, rf"(?<![\d,]){re.escape(reponse)}(?![\d,])", lecon["id"])
+            self.assertEqual(ms.lire_nombre(reponse)[0], "valide")
+
+    def test_saisie_commune(self):
+        self.assertIn("lire_nombre(entree)", self.source)
+        self.assertIn("MESSAGE_FORMAT", self.source)
+        self.assertIn("INDICES_MICRO[notion]", self.source)
+        self.assertNotIn("'Essaie encore. Indice : '+explication", self.source)
+        self.assertEqual(ms.lire_nombre("z")[0], "invalide")
+        self.assertEqual(ms.lire_nombre("8.35"), ("valide", 8.35))
+
+
 class TestRaccordementApp(unittest.TestCase):
     def setUp(self):
         self.espace = fonctions_app("generer_exercice", "_mc_calculs_en_ligne",
