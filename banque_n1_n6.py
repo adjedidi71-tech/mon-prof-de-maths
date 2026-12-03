@@ -12,8 +12,11 @@ Référentiel N1-N9 validé par Amor le 2 décembre 2026 :
 
 Lot 1 : partie pilote « Priorités opératoires ».
 Lot 2 : « Addition, soustraction et multiplication de nombres décimaux » et
-« Division par un nombre décimal ». Les autres parties restent dans
-`generer_exercice()` d'app.py jusqu'à leur lot.
+« Division par un nombre décimal ».
+Lot 3 : « Division euclidienne, multiples et diviseurs » (cases jumelles
+quotient + reste) et « Distributivité simple » (avec des nombres seulement,
+comme le chapitre 1 du manuel de référence). Le chapitre 1 n'a plus de
+partie N1-N6 dans `generer_exercice()` d'app.py.
 
 Format rendu : le même dictionnaire que les autres générateurs
 (`enonce`, `correction`, `reponse_attendue`, `champs_reponse`). Les
@@ -315,6 +318,23 @@ def _exercice_calcul(niveau, gabarits, consigne, identifiant):
         numero = rang + 1
         questions.append(f"{numero}. {expr}")
         corrections.append(f"{numero}. {correction}")
+        if isinstance(valeur, tuple):
+            # Division euclidienne : deux cases jumelles (quotient, reste) pour
+            # UNE question, juste seulement si les deux sont justes
+            # (décision d'Amor du 2/12/2026, voir mathicap_saisie).
+            for suffixe, nom, attendu in zip(("quotient", "reste"),
+                                             ("Quotient", "Reste"), valeur):
+                champs.append({
+                    "id": f"calcul_{numero}_{suffixe}",
+                    "question": numero,
+                    "libelle": f"{nom} du calcul {numero}",
+                    "type": "nombre",
+                    "attendu": attendu,
+                    "unite": "",
+                    "gabarit": ident,
+                    "jumelle": f"calcul_{numero}",
+                })
+            continue
         champs.append({
             "id": f"calcul_{numero}",
             "question": numero,
@@ -1185,11 +1205,712 @@ def generer_division_decimal(niveau):
     raise ValueError(f"Niveau hors N1-N6 : {niveau}")
 
 
+# ---------------------------------------------------------------------------
+# D. Division euclidienne, multiples et diviseurs (lot 3).
+# Une question « Division euclidienne de n par d » a deux cases jumelles :
+# le gabarit renvoie alors la valeur (quotient, reste).
+# ---------------------------------------------------------------------------
+
+PARTIE_DIVISION_EUCLIDIENNE = "Division euclidienne, multiples et diviseurs"
+CONSIGNE_EUCLIDIENNE = "Donne le quotient et le reste, ou le nombre demandé :"
+
+
+def _division(n, d):
+    """Texte, valeur (quotient, reste) et correction d'une division euclidienne."""
+    q, r = divmod(n, d)
+    expr = f"Division euclidienne de {_fr(n)} par {_fr(d)}"
+    correction = (f"{_fr(n)} = {_fr(d)} × {_fr(q)} + {_fr(r)}, et {_fr(r)} < {_fr(d)}. "
+                  f"Quotient : {_fr(q)} ; reste : {_fr(r)}.")
+    return expr, (q, r), correction
+
+
+def _non_multiple(minimum, maximum, k):
+    while True:
+        n = random.randint(minimum, maximum)
+        if n % k:
+            return n
+
+
+# D. N1 : petites divisions, multiples des tables.
+
+def euc_n1_g1(rang):
+    """division euclidienne, diviseur à un chiffre, dividende < 100"""
+    d = random.randint(2, 5 + rang)
+    q = random.randint(3, 6 + rang)
+    r = random.randint(1, d - 1)
+    return _division(d * q + r, d)
+
+
+def euc_n1_g2(rang):
+    """plus petit multiple de 2, 5 ou 10 plus grand qu'un nombre"""
+    k = random.choice((2, 5, 10))
+    n = _non_multiple(11, 60 + 20 * rang, k)
+    m = (n // k + 1) * k
+    expr = f"Le plus petit multiple de {k} plus grand que {_fr(n)}"
+    correction = (f"{_fr(m)} = {k} × {_fr(m // k)} : c'est un multiple de {k}, "
+                  f"et c'est le premier après {_fr(n)}. Réponse : {_fr(m)}.")
+    return expr, m, correction
+
+
+def euc_n1_g3(rang):
+    """plus grand multiple d'un nombre de 3 à 9 plus petit qu'un nombre"""
+    k = random.randint(3, 9)
+    n = _non_multiple(20, 70 + 10 * rang, k)
+    m = (n // k) * k
+    expr = f"Le plus grand multiple de {k} plus petit que {_fr(n)}"
+    correction = (f"{k} × {_fr(m // k)} = {_fr(m)} et {k} × {_fr(m // k + 1)} = "
+                  f"{_fr(m + k)}, trop grand. Réponse : {_fr(m)}.")
+    return expr, m, correction
+
+
+# D. N2 : les pièges.
+
+def euc_n2_g1(rang):
+    """dividende plus petit que le diviseur : quotient 0"""
+    d = random.randint(6, 12 + 2 * rang)
+    n = random.randint(1, d - 1)
+    expr = f"Division euclidienne de {_fr(n)} par {_fr(d)}"
+    correction = (f"{_fr(n)} est plus petit que {_fr(d)} : on ne peut faire aucun groupe "
+                  f"complet. {_fr(n)} = {_fr(d)} × 0 + {_fr(n)}. "
+                  f"Quotient : 0 ; reste : {_fr(n)}.")
+    return expr, (0, n), correction
+
+
+def euc_n2_g2(rang):
+    """égalité donnée : le nombre ajouté est-il bien le reste ?"""
+    a = random.randint(4, 9)
+    b = random.randint(12, 20 + 5 * rang)
+    c = random.randint(a, min(2 * a - 1, b - 1))
+    n = a * b + c
+    donnee = f"On donne {_fr(n)} = {a} × {_fr(b)} + {c}. "
+    if random.random() < 0.5:
+        expr, valeur, correction = _division(n, a)
+        correction = (f"{c} n'est pas le reste de la division par {a}, car {c} ≥ {a}. "
+                      + correction)
+    else:
+        expr, valeur, correction = _division(n, b)
+        correction = f"{c} < {_fr(b)}, donc l'égalité donne directement : " + correction
+    return donnee + expr, valeur, correction
+
+
+def euc_n2_g3(rang):
+    """un zéro dans le quotient"""
+    d = random.randint(3, 9)
+    q = random.randint(1, 9) * 100 + random.randint(1, 9)
+    r = random.randint(0, d - 1)
+    return _division(d * q + r, d)
+
+
+def euc_n2_g4(rang):
+    """plus grand reste possible"""
+    d = random.randint(5, 15 + 5 * rang)
+    expr = f"Le plus grand reste possible dans une division euclidienne par {_fr(d)}"
+    correction = (f"Le reste est toujours plus petit que le diviseur {_fr(d)}. "
+                  f"Réponse : {_fr(d - 1)}.")
+    return expr, d - 1, correction
+
+
+# D. N3 : grandes divisions, critère de divisibilité par 9.
+
+def euc_n3_g1(rang):
+    """division par un nombre à deux chiffres"""
+    d = random.randint(11, 25 + 5 * rang)
+    q = random.randint(12, 40 + 20 * rang)
+    r = random.randint(1, d - 1)
+    return _division(d * q + r, d)
+
+
+def euc_n3_g2(rang):
+    """chiffre manquant pour être divisible par 9 (une seule réponse)"""
+    while True:
+        chiffres = [random.randint(1, 9)] + [random.randint(0, 9) for _ in range(2 + rang // 2)]
+        place = random.randint(1, len(chiffres) - 1)
+        connus = sum(c for i, c in enumerate(chiffres) if i != place)
+        if connus % 9:
+            break
+    x = 9 - connus % 9
+    affiche = "".join("■" if i == place else str(c) for i, c in enumerate(chiffres))
+    complet = "".join(str(x) if i == place else str(c) for i, c in enumerate(chiffres))
+    somme = " + ".join(str(x) if i == place else str(c) for i, c in enumerate(chiffres))
+    expr = f"Le chiffre à écrire à la place de ■ pour que {affiche} soit divisible par 9"
+    correction = (f"Avec {x} : {somme} = {connus + x}, un multiple de 9, donc "
+                  f"{_fr(int(complet))} est divisible par 9. C'est le seul chiffre "
+                  f"possible. Réponse : {x}.")
+    return expr, x, correction
+
+
+def euc_n3_g3(rang):
+    """plus grand multiple d'un nombre à deux chiffres plus petit qu'un nombre rond"""
+    while True:
+        k = random.randint(12, 30)
+        n = random.choice((100, 200, 300, 500, 1000))
+        if n % k:
+            break
+    m = (n // k) * k
+    expr = f"Le plus grand multiple de {k} plus petit que {_fr(n)}"
+    correction = (f"Division euclidienne : {_fr(n)} = {k} × {_fr(n // k)} + {_fr(n % k)}. "
+                  f"Donc {k} × {_fr(n // k)} = {_fr(m)}. Réponse : {_fr(m)}.")
+    return expr, m, correction
+
+
+# D. N4 : retrouver le dividende ; plusieurs critères à la fois.
+
+def euc_n4_g1(rang):
+    """retrouver le dividende"""
+    d = random.randint(8, 15 + 5 * rang)
+    q = random.randint(12, 30 + 10 * rang)
+    r = random.randint(1, d - 1)
+    n = d * q + r
+    expr = (f"Le dividende d'une division euclidienne de diviseur {_fr(d)}, "
+            f"de quotient {_fr(q)} et de reste {_fr(r)}")
+    correction = (f"Dividende = diviseur × quotient + reste = {_fr(d)} × {_fr(q)} + {_fr(r)} "
+                  f"= {_fr(d * q)} + {_fr(r)} = {_fr(n)}.")
+    return expr, n, correction
+
+
+def euc_n4_g2(rang):
+    """grande division : dividende à 4 chiffres"""
+    d = random.randint(21, 45)
+    q = random.randint(30, 99 + 50 * rang)
+    r = random.randint(1, d - 1)
+    return _division(d * q + r, d)
+
+
+PAIRES_CRITERES = ((2, 3), (2, 5), (2, 9), (3, 5), (3, 10), (5, 9), (9, 10))
+
+
+def euc_n4_g3(rang):
+    """plus petit nombre plus grand qu'un nombre, divisible par a et par b"""
+    a, b = random.choice(PAIRES_CRITERES)
+    m = a * b
+    n = _non_multiple(100, 400 + 100 * rang, m)
+    resultat = (n // m + 1) * m
+    expr = (f"Le plus petit nombre plus grand que {_fr(n)} "
+            f"divisible à la fois par {a} et par {b}")
+    correction = (f"{_fr(resultat)} = {a} × {_fr(resultat // a)} et "
+                  f"{_fr(resultat)} = {b} × {_fr(resultat // b)}. Aucun nombre entre "
+                  f"{_fr(n)} et {_fr(resultat)} n'est divisible par {a} et par {b}. "
+                  f"Réponse : {_fr(resultat)}.")
+    return expr, resultat, correction
+
+
+# D. N5 : diviseur commun et multiple commun (exercices 72c et 73 du manuel ;
+# court rappel ajouté au cours), plus grand multiple, grande division.
+# Décision d'Amor du 3/12/2026 : nombres simples au QCM, plus grands ici.
+
+def _diviseurs(n):
+    return [k for k in range(1, n + 1) if n % k == 0]
+
+
+def _pgcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+
+def euc_n5_g1(rang):
+    """plus grand diviseur commun à deux nombres (jusqu'à 150)"""
+    while True:
+        g = random.randint(4, 12 + rang)
+        m1, m2 = random.sample(range(2, 12), 2)
+        if _pgcd(m1, m2) == 1 and g * max(m1, m2) <= 150:
+            break
+    a, b = sorted((g * m1, g * m2))
+    da = ", ".join(_fr(k) for k in _diviseurs(a))
+    db = ", ".join(_fr(k) for k in _diviseurs(b))
+    expr = f"Le plus grand diviseur commun à {_fr(a)} et {_fr(b)}"
+    correction = (f"Diviseurs de {_fr(a)} : {da}. Diviseurs de {_fr(b)} : {db}. "
+                  f"Le plus grand diviseur commun est {_fr(g)}.")
+    return expr, g, correction
+
+
+def euc_n5_g4(rang):
+    """plus petit multiple commun, autre que 0, à deux nombres (jusqu'à 20)"""
+    while True:
+        a, b = sorted(random.sample(range(6, 21), 2))
+        g = _pgcd(a, b)
+        if g > 1 and b % a:
+            break
+    m = a * b // g
+    ma = ", ".join(_fr(a * k) for k in range(1, m // a + 1))
+    mb = ", ".join(_fr(b * k) for k in range(1, m // b + 1))
+    expr = f"Le plus petit multiple commun à {a} et {b}, autre que 0"
+    correction = (f"Multiples de {a} : {ma}. Multiples de {b} : {mb}. "
+                  f"Le plus petit multiple commun est {_fr(m)}.")
+    return expr, m, correction
+
+
+def euc_n5_g2(rang):
+    """plus grand multiple d'un nombre à deux chiffres plus petit qu'un nombre à 4 chiffres"""
+    while True:
+        k = random.randint(13, 49)
+        n = random.choice((1000, 2000, 2500, 3000, 5000))
+        if n % k:
+            break
+    m = (n // k) * k
+    expr = f"Le plus grand multiple de {k} plus petit que {_fr(n)}"
+    correction = (f"Division euclidienne : {_fr(n)} = {k} × {_fr(n // k)} + {_fr(n % k)}. "
+                  f"Donc {k} × {_fr(n // k)} = {_fr(m)}. Réponse : {_fr(m)}.")
+    return expr, m, correction
+
+
+def euc_n5_g3(rang):
+    """division d'un nombre à 4 chiffres par un nombre à deux chiffres (46 à 99)"""
+    d = random.randint(46, 99)
+    q = random.randint(25, 99 + 20 * rang)
+    r = random.randint(1, d - 1)
+    return _division(d * q + r, d)
+
+
+GABARITS_CALCUL_EUCLIDIENNE = {
+    1: {"N1-EUC-G1": euc_n1_g1, "N1-EUC-G2": euc_n1_g2, "N1-EUC-G3": euc_n1_g3},
+    2: {"N2-EUC-G1": euc_n2_g1, "N2-EUC-G2": euc_n2_g2, "N2-EUC-G3": euc_n2_g3,
+        "N2-EUC-G4": euc_n2_g4},
+    3: {"N3-EUC-G1": euc_n3_g1, "N3-EUC-G2": euc_n3_g2, "N3-EUC-G3": euc_n3_g3},
+    4: {"N4-EUC-G1": euc_n4_g1, "N4-EUC-G2": euc_n4_g2, "N4-EUC-G3": euc_n4_g3},
+    5: {"N5-EUC-G1": euc_n5_g1, "N5-EUC-G2": euc_n5_g2, "N5-EUC-G3": euc_n5_g3,
+        "N5-EUC-G4": euc_n5_g4},
+}
+
+
+# D. N6 : problèmes simples (une division euclidienne, puis 1 opération).
+
+def euc_n6_p1():
+    """Melons rangés en caisses (manuel, exercice résolu 4)."""
+    k = random.randint(8, 15)
+    q = random.randint(10, 20)
+    r = random.randint(1, k - 1)
+    n = k * q + r
+    enonce = (
+        f"Louis est maraîcher. Il a récolté {_fr(n)} melons. "
+        f"Il les range dans des caisses de {k} melons.\n\n"
+        f"1. Combien de caisses complètes Louis remplit-il ?\n"
+        f"2. Combien de melons y a-t-il dans la caisse incomplète ?\n"
+        f"3. Combien de melons manque-t-il pour compléter cette caisse ?\n"
+        f"4. Combien de caisses Louis utilise-t-il en tout ?"
+    )
+    correction = (
+        f"1. Caisses complètes : {_fr(n)} = {k} × {q} + {r}, donc {q} caisses.\n\n"
+        f"2. Caisse incomplète : c'est le reste, {r} melons.\n\n"
+        f"3. Melons manquants : {k} {MOINS} {r} = {k - r} melons.\n\n"
+        f"4. Caisses en tout : {q} + 1 = {q + 1} caisses."
+    )
+    champs = [
+        _champ(1, "Caisses complètes", q, "caisses"),
+        _champ(2, "Melons dans la caisse incomplète", r, "melons"),
+        _champ(3, "Melons manquants", k - r, "melons"),
+        _champ(4, "Caisses utilisées en tout", q + 1, "caisses"),
+    ]
+    return enonce, correction, champs
+
+
+def euc_n6_p2():
+    """Tournoi : équipes complètes."""
+    t = random.randint(11, 15)
+    q = random.randint(8, 14)
+    r = random.randint(1, t - 1)
+    n = t * q + r
+    enonce = (
+        f"{_fr(n)} élèves du collège sont inscrits à un tournoi. "
+        f"Chaque équipe compte {t} joueurs.\n\n"
+        f"1. Combien d'équipes complètes peut-on former ?\n"
+        f"2. Combien d'élèves restent sans équipe ?\n"
+        f"3. Combien d'élèves manque-t-il pour former une équipe de plus ?\n"
+        f"4. Combien d'élèves jouent dans les équipes complètes ?"
+    )
+    correction = (
+        f"1. Équipes complètes : {_fr(n)} = {t} × {q} + {r}, donc {q} équipes.\n\n"
+        f"2. Élèves sans équipe : c'est le reste, {r} élèves.\n\n"
+        f"3. Élèves manquants : {t} {MOINS} {r} = {t - r} élèves.\n\n"
+        f"4. Élèves dans les équipes complètes : {q} × {t} = {_fr(q * t)} élèves."
+    )
+    champs = [
+        _champ(1, "Équipes complètes", q, "équipes"),
+        _champ(2, "Élèves sans équipe", r, "élèves"),
+        _champ(3, "Élèves manquants", t - r, "élèves"),
+        _champ(4, "Élèves dans les équipes complètes", q * t, "élèves"),
+    ]
+    return enonce, correction, champs
+
+
+def euc_n6_p3():
+    """Lots identiques de billes et de cartes (manuel, exercice 117)."""
+    a = random.randint(6, 9)
+    qb = random.randint(12, 18)
+    r = random.randint(1, a - 1)
+    billes = a * qb + r
+    qc = random.randint(10, 20)
+    cartes = a * qc
+    enonce = (
+        f"Mahé a {_fr(billes)} billes et {_fr(cartes)} cartes. "
+        f"Il invite {a} copains et prépare {a} lots identiques : "
+        f"le même nombre de billes et de cartes dans chaque lot.\n\n"
+        f"1. Combien de billes met-il dans chaque lot ?\n"
+        f"2. Combien de billes ne sont pas utilisées ?\n"
+        f"3. Combien de cartes met-il dans chaque lot ?\n"
+        f"4. Combien de billes lui manque-t-il pour mettre une bille de plus "
+        f"dans chaque lot ?"
+    )
+    correction = (
+        f"1. Billes par lot : {_fr(billes)} = {a} × {qb} + {r}, donc {qb} billes.\n\n"
+        f"2. Billes non utilisées : c'est le reste, {r} billes.\n\n"
+        f"3. Cartes par lot : {_fr(cartes)} ÷ {a} = {qc} cartes.\n\n"
+        f"4. Billes manquantes : {a} {MOINS} {r} = {a - r} billes."
+    )
+    champs = [
+        _champ(1, "Billes par lot", qb, "billes"),
+        _champ(2, "Billes non utilisées", r, "billes"),
+        _champ(3, "Cartes par lot", qc, "cartes"),
+        _champ(4, "Billes manquantes", a - r, "billes"),
+    ]
+    return enonce, correction, champs
+
+
+GABARITS_PROBLEMES_EUCLIDIENNE = {
+    "N6-EUC-P1": euc_n6_p1,
+    "N6-EUC-P2": euc_n6_p2,
+    "N6-EUC-P3": euc_n6_p3,
+}
+
+
+def generer_division_euclidienne(niveau):
+    """Un exercice de 4 questions : division euclidienne, multiples et diviseurs."""
+    if niveau in GABARITS_CALCUL_EUCLIDIENNE:
+        return _exercice_calcul(niveau, GABARITS_CALCUL_EUCLIDIENNE[niveau],
+                                CONSIGNE_EUCLIDIENNE, f"N{niveau}-EUC")
+    if niveau == 6:
+        return _exercice_probleme(GABARITS_PROBLEMES_EUCLIDIENNE)
+    raise ValueError(f"Niveau hors N1-N6 : {niveau}")
+
+
+# ---------------------------------------------------------------------------
+# E. Distributivité simple (lot 3), avec des nombres seulement :
+# k × (a + b) = k × a + k × b et k × (a − b) = k × a − k × b.
+# ---------------------------------------------------------------------------
+
+PARTIE_DISTRIBUTIVITE = "Distributivité simple"
+CONSIGNE_DISTRIBUTIVITE = "Calcule astucieusement, en utilisant la distributivité :"
+CONSIGNE_DISTRIBUTIVITE_N4 = "Calcule à l'aide du résultat donné :"
+CONSIGNE_DISTRIBUTIVITE_N5 = "Complète l'égalité :"
+
+
+# E. N1 : multiplier par 101, 99, 19 ou 21.
+
+def dis_n1_g1(rang):
+    """k × 101"""
+    k = random.randint(12, 40 + 20 * rang)
+    expr = f"{k} × 101"
+    return expr, k * 101, _chaine(expr, f"{k} × 100 + {k} × 1",
+                                  f"{_fr(k * 100)} + {k}", _fr(k * 101))
+
+
+def dis_n1_g2(rang):
+    """k × 99"""
+    k = random.randint(2, 25 + 5 * rang)
+    expr = f"{k} × 99"
+    return expr, k * 99, _chaine(expr, f"{k} × 100 {MOINS} {k} × 1",
+                                 f"{_fr(k * 100)} {MOINS} {k}", _fr(k * 99))
+
+
+def dis_n1_g3(rang):
+    """k × 19, k × 21… : une dizaine plus ou moins 1"""
+    k = random.randint(3, 9)
+    dizaine = 10 * random.randint(2, 5 + rang)
+    if random.random() < 0.5:
+        m, etape, valeur = dizaine + 1, f"{k} × {dizaine} + {k} × 1", k * (dizaine + 1)
+        calcul = f"{_fr(k * dizaine)} + {k}"
+    else:
+        m, etape, valeur = dizaine - 1, f"{k} × {dizaine} {MOINS} {k} × 1", k * (dizaine - 1)
+        calcul = f"{_fr(k * dizaine)} {MOINS} {k}"
+    expr = f"{k} × {m}"
+    return expr, valeur, _chaine(expr, etape, calcul, _fr(valeur))
+
+
+# E. N2 : mettre le facteur commun en évidence (factoriser).
+
+def dis_n2_g1(rang):
+    """a × k + b × k avec a + b = 100"""
+    k = random.randint(11, 60 + 20 * rang)
+    a = random.randint(81, 99)
+    b = 100 - a
+    expr = f"{a} × {k} + {b} × {k}"
+    return expr, 100 * k, _chaine(expr, f"({a} + {b}) × {k}", f"100 × {k}", _fr(100 * k))
+
+
+def dis_n2_g2(rang):
+    """k × a − k × b avec a − b = 10 ou 100"""
+    k = random.randint(11, 60 + 20 * rang)
+    ecart = random.choice((10, 100))
+    b = random.randint(2, 40)
+    a = b + ecart
+    expr = f"{k} × {a} {MOINS} {k} × {b}"
+    return expr, k * ecart, _chaine(expr, f"{k} × ({a} {MOINS} {b})", f"{k} × {ecart}",
+                                    _fr(k * ecart))
+
+
+def dis_n2_g3(rang):
+    """k × a + k × b avec a + b = 10 ou 20"""
+    k = random.randint(11, 40 + 10 * rang)
+    total = random.choice((10, 20))
+    a = random.randint(2, total - 2)
+    b = total - a
+    expr = f"{k} × {a} + {k} × {b}"
+    return expr, k * total, _chaine(expr, f"{k} × ({a} + {b})", f"{k} × {total}",
+                                    _fr(k * total))
+
+
+# E. N3 : les mêmes méthodes avec des nombres décimaux.
+
+def dis_n3_g1(rang):
+    """d × a + d × b, a + b = 10, a et b décimaux"""
+    d = _dixiemes(11, 199 + 100 * rang)
+    a = _dixiemes(11, 89)
+    b = 1000 - a
+    expr = f"{_t(d)} × {_t(a)} + {_t(d)} × {_t(b)}"
+    return expr, _c(d * 10), _chaine(expr, f"{_t(d)} × ({_t(a)} + {_t(b)})",
+                                     f"{_t(d)} × 10", _t(d * 10))
+
+
+def dis_n3_g2(rang):
+    """d × 99 ou d × 101, d décimal"""
+    d = _dixiemes(11, 99 + 50 * rang)
+    if random.random() < 0.5:
+        expr = f"{_t(d)} × 99"
+        return expr, _c(d * 99), _chaine(expr, f"{_t(d)} × 100 {MOINS} {_t(d)} × 1",
+                                         f"{_t(d * 100)} {MOINS} {_t(d)}", _t(d * 99))
+    expr = f"{_t(d)} × 101"
+    return expr, _c(d * 101), _chaine(expr, f"{_t(d)} × 100 + {_t(d)} × 1",
+                                      f"{_t(d * 100)} + {_t(d)}", _t(d * 101))
+
+
+def dis_n3_g3(rang):
+    """d × a + b × d, a + b = 1 (a et b décimaux)"""
+    d = _dixiemes(11, 99 + 50 * rang)
+    a = random.randint(1, 9) * 10
+    b = 100 - a
+    expr = f"{_t(d)} × {_t(a)} + {_t(b)} × {_t(d)}"
+    return expr, _c(d), _chaine(expr, f"{_t(d)} × ({_t(a)} + {_t(b)})",
+                                f"{_t(d)} × 1", _t(d))
+
+
+# E. N4 : utiliser un résultat donné.
+
+def dis_n4_g1(rang):
+    """a × (b ± 1) ou a × (b + 10), sachant a × b"""
+    a = random.randint(12, 40 + 10 * rang)
+    b = random.randint(11, 30)
+    p = a * b
+    ajout = random.choice((1, -1, 10))
+    if ajout > 0:
+        expr = f"{a} × {b + ajout}"
+        etapes = (f"{a} × ({b} + {ajout})", f"{a} × {b} + {a} × {ajout}",
+                  f"{_fr(p)} + {_fr(a * ajout)}")
+    else:
+        expr = f"{a} × {b - 1}"
+        etapes = (f"{a} × ({b} {MOINS} 1)", f"{a} × {b} {MOINS} {a} × 1",
+                  f"{_fr(p)} {MOINS} {a}")
+    valeur = a * (b + ajout)
+    affiche = f"{expr}, sachant que {a} × {b} = {_fr(p)}"
+    return affiche, valeur, _chaine(expr, *etapes, _fr(valeur))
+
+
+def dis_n4_g2(rang):
+    """a × (100m + n), sachant a × m et a × n"""
+    a = random.randint(12, 49)
+    m, n = random.sample(range(2, 10), 2)
+    nombre = 100 * m + n
+    valeur = a * nombre
+    affiche = (f"{a} × {nombre}, sachant que {a} × {m} = {a * m} "
+               f"et {a} × {n} = {a * n}")
+    expr = f"{a} × {nombre}"
+    return affiche, valeur, _chaine(expr, f"{a} × ({100 * m} + {n})",
+                                    f"{a} × {100 * m} + {a} × {n}",
+                                    f"{_fr(a * 100 * m)} + {a * n}", _fr(valeur))
+
+
+def dis_n4_g3(rang):
+    """(a ± 1) × b, sachant a × b (décimaux)"""
+    a = _dixiemes(21, 99)
+    b = _dixiemes(11, 99)
+    p = a * b // 100
+    if random.random() < 0.5:
+        expr = f"{_t(a + 100)} × {_t(b)}"
+        etapes = (f"({_t(a)} + 1) × {_t(b)}", f"{_t(a)} × {_t(b)} + 1 × {_t(b)}",
+                  f"{_t(p)} + {_t(b)}")
+        valeur = p + b
+    else:
+        expr = f"{_t(a - 100)} × {_t(b)}"
+        etapes = (f"({_t(a)} {MOINS} 1) × {_t(b)}", f"{_t(a)} × {_t(b)} {MOINS} 1 × {_t(b)}",
+                  f"{_t(p)} {MOINS} {_t(b)}")
+        valeur = p - b
+    affiche = f"{expr}, sachant que {_t(a)} × {_t(b)} = {_t(p)}"
+    return affiche, _c(valeur), _chaine(expr, *etapes, _t(valeur))
+
+
+# E. N5 : compléter une égalité (le nombre manquant est noté « … »).
+
+def dis_n5_g1(rang):
+    """développer une somme : k × (a + b) = k × … + k × b"""
+    k, a, b = _dixiemes(11, 99), _dixiemes(11, 99), _dixiemes(11, 99)
+    expr = f"{_t(k)} × ({_t(a)} + {_t(b)}) = {_t(k)} × … + {_t(k)} × {_t(b)}"
+    correction = (f"{_t(k)} × ({_t(a)} + {_t(b)}) = {_t(k)} × {_t(a)} + {_t(k)} × {_t(b)}. "
+                  f"Le nombre manquant est {_t(a)}.")
+    return expr, _c(a), correction
+
+
+def dis_n5_g2(rang):
+    """factoriser une somme : k × a + k × b = … × (a + b)"""
+    k, a, b = _dixiemes(11, 199), _dixiemes(11, 99), _dixiemes(11, 99)
+    expr = f"{_t(k)} × {_t(a)} + {_t(k)} × {_t(b)} = … × ({_t(a)} + {_t(b)})"
+    correction = (f"{_t(k)} est le facteur commun : {_t(k)} × {_t(a)} + {_t(k)} × {_t(b)} "
+                  f"= {_t(k)} × ({_t(a)} + {_t(b)}). Le nombre manquant est {_t(k)}.")
+    return expr, _c(k), correction
+
+
+def dis_n5_g3(rang):
+    """une différence : k × (a − b) = k × … − k × b"""
+    k = _dixiemes(11, 99)
+    while True:
+        a, b = _centiemes(101, 999), _centiemes(101, 999)
+        if a > b:
+            break
+    expr = f"{_t(k)} × ({_t(a)} {MOINS} {_t(b)}) = {_t(k)} × … {MOINS} {_t(k)} × {_t(b)}"
+    correction = (f"{_t(k)} × ({_t(a)} {MOINS} {_t(b)}) = {_t(k)} × {_t(a)} {MOINS} "
+                  f"{_t(k)} × {_t(b)}. Le nombre manquant est {_t(a)}.")
+    return expr, _c(a), correction
+
+
+GABARITS_CALCUL_DISTRIBUTIVITE = {
+    1: {"N1-DIS-G1": dis_n1_g1, "N1-DIS-G2": dis_n1_g2, "N1-DIS-G3": dis_n1_g3},
+    2: {"N2-DIS-G1": dis_n2_g1, "N2-DIS-G2": dis_n2_g2, "N2-DIS-G3": dis_n2_g3},
+    3: {"N3-DIS-G1": dis_n3_g1, "N3-DIS-G2": dis_n3_g2, "N3-DIS-G3": dis_n3_g3},
+    4: {"N4-DIS-G1": dis_n4_g1, "N4-DIS-G2": dis_n4_g2, "N4-DIS-G3": dis_n4_g3},
+    5: {"N5-DIS-G1": dis_n5_g1, "N5-DIS-G2": dis_n5_g2, "N5-DIS-G3": dis_n5_g3},
+}
+
+
+# E. N6 : problèmes simples où la distributivité évite un calcul.
+
+def dis_n6_p1():
+    """Tasses et soucoupes (manuel, exercice 57)."""
+    n = random.randint(4, 12)
+    total = random.choice((300, 400, 500, 600))
+    a = random.randint(11, total // 10 - 11) * 10 + 5
+    b = total - a
+    enonce = (
+        f"Nina achète {n} tasses à {_eu(a)} € l'une et {n} soucoupes "
+        f"à {_eu(b)} € l'une.\n\n"
+        f"1. Combien coûtent une tasse et une soucoupe ensemble ?\n"
+        f"2. Combien Nina paie-t-elle en tout ?\n"
+        f"3. Combien coûtent les {n} tasses ?\n"
+        f"4. Combien coûtent les {n} soucoupes ?"
+    )
+    correction = (
+        f"1. Une tasse et une soucoupe : {_eu(a)} + {_eu(b)} = {_eu(total)} €.\n\n"
+        f"2. Total : {n} × ({_eu(a)} + {_eu(b)}) = {n} × {_eu(total)} = {_eu(n * total)} €.\n"
+        f"C'est la distributivité : {n} × {_eu(a)} + {n} × {_eu(b)} = "
+        f"{n} × ({_eu(a)} + {_eu(b)}).\n\n"
+        f"3. Tasses : {n} × {_eu(a)} = {_eu(n * a)} €.\n\n"
+        f"4. Soucoupes : {n} × {_eu(b)} = {_eu(n * b)} €."
+    )
+    champs = [
+        _champ(1, "Prix d'une tasse et d'une soucoupe", _c(total)),
+        _champ(2, "Somme payée en tout", _c(n * total)),
+        _champ(3, "Prix des tasses", _c(n * a)),
+        _champ(4, "Prix des soucoupes", _c(n * b)),
+    ]
+    return enonce, correction, champs
+
+
+def dis_n6_p2():
+    """Acheter 19 stylos : 20 stylos moins 1 (manuel, exercice 62)."""
+    dizaines = random.randint(2, 5)
+    n = 10 * dizaines - 1
+    p = random.randint(24, 79) * 5
+    rond = 10 * dizaines * p
+    prix = n * p
+    billet = random.choice([b for b in (50, 100, 200) if b * 100 > prix])
+    enonce = (
+        f"Nathan veut acheter {n} stylos à {_eu(p)} € l'un. "
+        f"Il calcule d'abord le prix de {10 * dizaines} stylos.\n\n"
+        f"1. Combien coûtent {10 * dizaines} stylos ?\n"
+        f"2. Combien coûtent les {n} stylos ?\n"
+        f"3. Nathan paie avec un billet de {billet} €. Combien lui rend-on ?\n"
+        f"4. Combien coûteraient {n + 2} stylos ?"
+    )
+    correction = (
+        f"1. {10 * dizaines} stylos : {10 * dizaines} × {_eu(p)} = {_eu(rond)} €.\n\n"
+        f"2. {n} stylos : {_eu(rond)} {MOINS} {_eu(p)} = {_eu(prix)} €.\n"
+        f"C'est la distributivité : {n} × {_eu(p)} = ({10 * dizaines} {MOINS} 1) × {_eu(p)}.\n\n"
+        f"3. Monnaie rendue : {billet} {MOINS} {_eu(prix)} = {_eu(billet * 100 - prix)} €.\n\n"
+        f"4. {n + 2} stylos : {_eu(rond)} + {_eu(p)} = {_eu(rond + p)} €."
+    )
+    champs = [
+        _champ(1, f"Prix de {10 * dizaines} stylos", _c(rond)),
+        _champ(2, f"Prix de {n} stylos", _c(prix)),
+        _champ(3, "Monnaie rendue", _c(billet * 100 - prix)),
+        _champ(4, f"Prix de {n + 2} stylos", _c(rond + p)),
+    ]
+    return enonce, correction, champs
+
+
+def dis_n6_p3():
+    """Sortie au cinéma : billet et boisson pour chaque ami."""
+    n = random.randint(3, 10)
+    a = random.randint(12, 20) * 50
+    b = random.randint(3, 10) * 50
+    enonce = (
+        f"{n} amis vont au cinéma. Chacun achète un billet à {_eu(a)} € "
+        f"et une boisson à {_eu(b)} €.\n\n"
+        f"1. Combien coûtent tous les billets ?\n"
+        f"2. Combien coûtent toutes les boissons ?\n"
+        f"3. Combien le groupe dépense-t-il en tout ?\n"
+        f"4. Combien chaque ami dépense-t-il ?"
+    )
+    correction = (
+        f"1. Billets : {n} × {_eu(a)} = {_eu(n * a)} €.\n\n"
+        f"2. Boissons : {n} × {_eu(b)} = {_eu(n * b)} €.\n\n"
+        f"3. Total : {_eu(n * a)} + {_eu(n * b)} = {_eu(n * (a + b))} €.\n"
+        f"Avec la distributivité : {n} × ({_eu(a)} + {_eu(b)}) = "
+        f"{n} × {_eu(a + b)} = {_eu(n * (a + b))} €.\n\n"
+        f"4. Par ami : {_eu(a)} + {_eu(b)} = {_eu(a + b)} €."
+    )
+    champs = [
+        _champ(1, "Prix des billets", _c(n * a)),
+        _champ(2, "Prix des boissons", _c(n * b)),
+        _champ(3, "Dépense totale", _c(n * (a + b))),
+        _champ(4, "Dépense de chaque ami", _c(a + b)),
+    ]
+    return enonce, correction, champs
+
+
+GABARITS_PROBLEMES_DISTRIBUTIVITE = {
+    "N6-DIS-P1": dis_n6_p1,
+    "N6-DIS-P2": dis_n6_p2,
+    "N6-DIS-P3": dis_n6_p3,
+}
+
+CONSIGNES_DISTRIBUTIVITE = {4: CONSIGNE_DISTRIBUTIVITE_N4, 5: CONSIGNE_DISTRIBUTIVITE_N5}
+
+
+def generer_distributivite(niveau):
+    """Un exercice de 4 questions de la partie Distributivité simple."""
+    if niveau in GABARITS_CALCUL_DISTRIBUTIVITE:
+        consigne = CONSIGNES_DISTRIBUTIVITE.get(niveau, CONSIGNE_DISTRIBUTIVITE)
+        return _exercice_calcul(niveau, GABARITS_CALCUL_DISTRIBUTIVITE[niveau],
+                                consigne, f"N{niveau}-DIS")
+    if niveau == 6:
+        return _exercice_probleme(GABARITS_PROBLEMES_DISTRIBUTIVITE)
+    raise ValueError(f"Niveau hors N1-N6 : {niveau}")
+
+
 # Parties déjà passées au nouveau format (les autres viendront lot par lot).
 GENERATEURS_PAR_PARTIE = {
     PARTIE_PRIORITES: generer_priorites,
     PARTIE_DECIMAUX: generer_decimaux,
     PARTIE_DIVISION_DECIMAL: generer_division_decimal,
+    PARTIE_DIVISION_EUCLIDIENNE: generer_division_euclidienne,
+    PARTIE_DISTRIBUTIVITE: generer_distributivite,
 }
 
 

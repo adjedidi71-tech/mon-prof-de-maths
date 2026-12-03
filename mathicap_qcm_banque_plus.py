@@ -107,11 +107,91 @@ def enrichir_banque(bank):
         a['euclidienne'].append(_texte(f'plus_e_neuf_{i:02}',
             f'Quel critère permet de montrer que {n} est divisible par 9 ?',
             f'La somme des chiffres est {somme}, un multiple de 9.',
-            [f'{n} est un nombre {'pair' if n%2==0 else 'impair'}.',
+            [f'{n} est un nombre {"pair" if n%2==0 else "impair"}.',
              'Son chiffre des unités est plus petit que 9.',
              'Tous les nombres à trois chiffres sont divisibles par 9.'],
             f'On additionne les chiffres : {" + ".join(str(c) for c in str(n))} = {somme}. '
             f'Comme {somme} est un multiple de 9, {n} est divisible par 9.',3))
+
+    # Lot 3 (3/12/2026) : questions écartées des exercices à réponse numérique
+    # (décision d'Amor : « combien de diviseurs » et « oui/non » vont au QCM).
+    for i, n in enumerate((12, 18, 20, 24, 28, 30, 36, 40, 45, 16), 1):
+        diviseurs = [k for k in range(1, n + 1) if n % k == 0]
+        c = len(diviseurs)
+        a['euclidienne'].append(_num(f'plus_e_nbdiv_{i:02}',
+            f'Combien de diviseurs le nombre {n} a-t-il ?', c, [c - 1, c + 1, c - 2],
+            f'Diviseurs de {n} : {", ".join(map(str, diviseurs))}. Il y en a {c}.', 2))
+    cas_oui_non = [(147, 9), (147, 3), (234, 9), (235, 5), (372, 3), (312, 2),
+                   (405, 10), (585, 9), (225, 3), (452, 9)]
+    for i, (n, d) in enumerate(cas_oui_non, 1):
+        oui = n % d == 0
+        if d in (3, 9):
+            chiffres = [int(x) for x in str(n)]
+            somme = sum(chiffres)
+            raison = (f'la somme de ses chiffres, {" + ".join(map(str, chiffres))} = {somme}, '
+                      f'{"est" if somme % d == 0 else "n’est pas"} un multiple de {d}')
+        else:
+            raison = f'son chiffre des unités est {n % 10}'
+        bonne, contraire = ('Oui', 'Non') if oui else ('Non', 'Oui')
+        a['euclidienne'].append(_texte(f'plus_e_ouinon_{i:02}',
+            f'{n} est-il divisible par {d} ?',
+            f'{bonne}, car {raison}.',
+            [f'{contraire}, car {raison}.',
+             f'{contraire}, car {n} est un nombre {"pair" if n % 2 == 0 else "impair"}.',
+             'On ne peut pas le savoir sans poser la division.'],
+            f'Critère de divisibilité par {d} : {raison}. Donc {n} '
+            f'{"est" if oui else "n’est pas"} divisible par {d}.', 2))
+
+    # Vocabulaire du manuel (demande d'Amor du 3/12/2026) : « 36 est un
+    # multiple de 6 », « 36 est divisible par 9 », « 9 est un diviseur de 36 ».
+    produits = [(36, 4, 9), (42, 6, 7), (45, 5, 9), (56, 7, 8), (48, 6, 8),
+                (63, 7, 9), (54, 6, 9), (72, 8, 9), (35, 5, 7), (40, 5, 8),
+                (24, 3, 8), (30, 5, 6)]
+    for i, (n, x, y) in enumerate(produits, 1):
+        assert n == x * y
+        autre = next(c for c in range(2, 10) if n % c and c not in (x, y))
+        modele = i % 3
+        if modele == 0:
+            bonne = f'{n} est un multiple de {x}.'
+            fausses = [f'{x} est un multiple de {n}.', f'{n} est un diviseur de {x}.',
+                       f'{n} est un multiple de {autre}.']
+            mot = f'{n} est un multiple de {x}, car {n} = {x} × {y}.'
+        elif modele == 1:
+            bonne = f'{y} est un diviseur de {n}.'
+            fausses = [f'{n} est un diviseur de {y}.', f'{y} est un multiple de {n}.',
+                       f'{autre} est un diviseur de {n}.']
+            mot = f'{y} est un diviseur de {n}, car {n} = {x} × {y} : la division de {n} par {y} tombe juste.'
+        else:
+            bonne = f'{n} est divisible par {y}.'
+            fausses = [f'{y} est divisible par {n}.', f'{n} est un diviseur de {y}.',
+                       f'{n} est divisible par {autre}.']
+            mot = f'{n} ÷ {y} = {x}, sans reste : {n} est divisible par {y}.'
+        a['euclidienne'].append(_texte(f'plus_e_vocab_{i:02}',
+            f'On sait que {n} = {x} × {y}. Quelle phrase est vraie ?',
+            bonne, fausses, mot, 1))
+
+    # Diviseur commun et multiple commun, avec de petits nombres (décision
+    # d'Amor du 3/12/2026 ; nombres plus grands dans les exercices N5).
+    def _pgcd(x, y):
+        while y:
+            x, y = y, x % y
+        return x
+    for i, (x, y) in enumerate([(12, 18), (8, 12), (10, 15), (6, 9), (14, 21), (16, 24)], 1):
+        g = _pgcd(x, y)
+        communs = [k for k in range(1, x + 1) if x % k == 0 and y % k == 0]
+        a['euclidienne'].append(_num(f'plus_e_divcom_{i:02}',
+            f'Quel est le plus grand diviseur commun à {x} et {y} ?', g,
+            [communs[-2], x * y // g, y - x],
+            f'Les diviseurs communs à {x} et {y} sont {", ".join(map(str, communs))}. '
+            f'Le plus grand est {g}.', 2))
+    for i, (x, y) in enumerate([(4, 6), (6, 8), (3, 4), (4, 10), (6, 9), (6, 10)], 1):
+        m = x * y // _pgcd(x, y)
+        a['euclidienne'].append(_num(f'plus_e_multcom_{i:02}',
+            f'Quel est le plus petit multiple commun à {x} et {y}, autre que 0 ?', m,
+            [2 * m, x + y, _pgcd(x, y)],
+            f'Multiples de {x} : {", ".join(str(x * k) for k in range(1, m // x + 1))}. '
+            f'Multiples de {y} : {", ".join(str(y * k) for k in range(1, m // y + 1))}. '
+            f'Le premier commun est {m}.', 2))
 
     # Division décimale : le choix de la transformation et le quotient.
     cas_decimal = [('0,7',12),('0,3',14),('0,4',9),('0,6',8),('0,25',24),

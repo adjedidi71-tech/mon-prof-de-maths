@@ -8,6 +8,7 @@ jamais notés automatiquement et bloquent toute conclusion de maîtrise complèt
 
 from collections import defaultdict
 from mathicap_competences import competences_par_question
+from mathicap_saisie import groupes_questions
 
 
 def questions_pedagogiques(exercice, resultats_champs):
@@ -28,7 +29,12 @@ def questions_pedagogiques(exercice, resultats_champs):
     champs = [c for c in exercice.get("champs_reponse", []) if isinstance(c, dict)]
     evaluables = [c for c in champs if c.get("type") != "texte_libre"]
     if len(evaluables) != len(resultats_champs):
-        return [], False, False
+        # Résultats donnés par question (cases jumelles de la division
+        # euclidienne) : chaque case reçoit le résultat de sa question.
+        groupes = groupes_questions(evaluables)
+        if len(groupes) != len(resultats_champs):
+            return [], False, False
+        resultats_champs = [r for g, r in zip(groupes, resultats_champs) for _ in g]
     numero_fiable = bool(evaluables) and all(
         type(c.get("question")) is int and 1 <= c["question"] <= 50
         for c in evaluables
