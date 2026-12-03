@@ -1499,7 +1499,9 @@ def euc_n6_p1():
     q = random.randint(10, 20)
     r = random.randint(1, k - 1)
     n = k * q + r
-    prix = random.randint(12, 30)
+    # Prix d'une caisse différent du nombre de melons par caisse : sinon les
+    # questions 2 et 3 ont la même réponse (demande du 3/12/2026).
+    prix = random.choice([p for p in range(12, 31) if p != k])
     unite = random.randint(2, 4)
     enonce = (
         f"Louis est maraîcher. Il a récolté {_fr(n)} melons. "

@@ -40,6 +40,15 @@ class TestProblemesJumeaux(unittest.TestCase):
 
 
 
+class TestMelons(unittest.TestCase):
+    def test_vente_et_melons_differents(self):
+        for graine in range(3000):
+            random.seed(graine)
+            _, _, champs = b.euc_n6_p1()
+            par_id = {c["id"]: c["attendu"] for c in champs}
+            self.assertNotEqual(par_id["question_2"], par_id["question_3"], graine)
+
+
 class TestDecimalesN6(unittest.TestCase):
     """Amor (3/12) : toute réponse N6 non entière a au plus 2 décimales,
     et aucun nombre écrit n'en a plus de 2, dans tous les tirages."""
