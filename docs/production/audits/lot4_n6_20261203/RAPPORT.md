@@ -33,3 +33,11 @@ Aucun changement de N7-N9, de l'historique, de la banque QCM ni du diagnostic.
   - cars : prix des cars réservés.
 - Accord au singulier (« 1 melon ») appliqué aux problèmes N6 ; reste au moins égal à 2 quand un verbe suit (« 3 élèves restent »).
 - Tests : 120 tests réussis. Audit relancé : 0 anomalie.
+
+## Deuxième retour d'Amor (3 décembre 2026, cases jumelles de N1 à N6)
+- Correction d'une division euclidienne : « 141 ÷ 8 : quotient 17, reste 5. Vérification : 141 = 8 × 17 + 5, et 5 < 8. »
+- Problèmes : les 2 cases jumelles sur une même ligne, libellé au-dessus de chaque case, sous « Question 1 » (aperçu téléphone : `apercu_telephone_melons.png`).
+- Courte note sous le premier couple de cases : « Ces 2 cases comptent pour une seule réponse : la question est juste si les deux sont justes. »
+- « Vérifier mes réponses » : une ligne par question. Exemple : « ✗ Question 1 (caisses complètes et melons restants) : Essaie encore. La case « Melons restants » est fausse. » En calcul : « Calcul 2 (quotient et reste) ».
+- Reste jamais nul dans aucun tirage de N1 à N6 (N2 : égalité donnée et zéro dans le quotient corrigés).
+- Tests : 122 réussis. Audit : 0 anomalie.

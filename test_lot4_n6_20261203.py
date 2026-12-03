@@ -39,5 +39,52 @@ class TestProblemesJumeaux(unittest.TestCase):
                 self.assertEqual((bilan["bonnes"], bilan["total"]), (3, 4))
 
 
+
+def _fonction_app(nom):
+    import ast
+    arbre = ast.parse(SOURCE)
+    code = next(ast.get_source_segment(SOURCE, n) for n in arbre.body
+                if isinstance(n, ast.FunctionDef) and n.name == nom)
+    espace = {n: getattr(ms, n) for n in dir(ms) if not n.startswith("__")}
+    espace["_mc_groupes_questions"] = ms.groupes_questions
+    exec(code, espace)
+    return espace[nom]
+
+
+class TestRetourParQuestion(unittest.TestCase):
+    """« Vérifier mes réponses » : une ligne par question, la case fausse nommée."""
+
+    def test_une_ligne_pour_les_cases_jumelles(self):
+        retours = _fonction_app("_mc_retours_par_question")
+        random.seed(3)
+        _, _, champs = b.euc_n6_p1()
+        justes = {c["id"]: str(c["attendu"]) for c in champs}
+        lignes = retours(champs, dict(justes, question_1_reste="999"))
+        self.assertEqual(len(lignes), 4)
+        self.assertEqual(lignes[0], ("Question 1 (caisses complètes et melons restants)", False,
+                                     "La case « Melons restants » est fausse."))
+        self.assertTrue(all(s is True for _, s, _ in lignes[1:]))
+        self.assertEqual(retours(champs, justes)[0][1:], (True, ""))
+        # Calcul N1-N5 : « Calcul n (quotient et reste) ».
+        random.seed(1)
+        ex = b.generer_division_euclidienne(1)
+        jumeaux = [c for c in ex["champs_reponse"] if c.get("jumelle")]
+        n = jumeaux[0]["question"]
+        saisies = {c["id"]: str(c["attendu"]) for c in ex["champs_reponse"]}
+        saisies[jumeaux[0]["id"]] = "999"
+        ligne = [l for l in retours(ex["champs_reponse"], saisies) if l[0].startswith("Calcul")][0]
+        self.assertEqual(ligne, (f"Calcul {n} (quotient et reste)", False,
+                                 "La case « Quotient » est fausse."))
+
+    def test_reste_jamais_nul(self):
+        for niveau in range(1, 7):
+            for graine in range(2000):
+                random.seed(graine)
+                ex = b.generer_division_euclidienne(niveau)
+                for c in ex["champs_reponse"]:
+                    if c.get("jumelle") and c["id"].endswith("_reste"):
+                        self.assertGreater(c["attendu"], 0, (niveau, graine))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -12,6 +12,7 @@ from groq import Groq
 from banque_priorites import generer_exercices_priorites
 from mathicap_historique import id_modele_pour_niveau
 from mathicap_saisie import groupes_questions as _mc_groupes_questions
+from mathicap_saisie import statut_groupe
 from mathicap_saisie import (MESSAGE_FORMAT, INVALIDE, bilan_champs, lire_nombre,
                              message_saisie_invalide, saisies_invalides,
                              statuts_champs)
@@ -6250,8 +6251,40 @@ def _mc_sim_statuts_par_question(exercice, reponse):
     saisies = reponse.get("champs") if isinstance(reponse, dict) else None
     if not isinstance(saisies, dict):
         return []
-    return [(champ.get("libelle", "Question"), statut)
-            for champ, statut in statuts_champs(champs, saisies)]
+    return _mc_retours_par_question(champs, saisies)
+
+
+def _mc_retours_par_question(champs, saisies):
+    """[(libellé, statut, précision)] : UNE ligne par question.
+
+    Deux cases jumelles (quotient, reste) donnent une seule ligne, juste
+    seulement si les deux cases sont justes ; si une seule est fausse, la
+    précision la nomme (demande d'Amor du 3/12/2026).
+    """
+    par_id = {id(c): s for c, s in statuts_champs(champs, saisies)}
+    retours = []
+    for groupe in _mc_groupes_questions(champs):
+        if not all(id(c) in par_id for c in groupe):
+            continue
+        statuts = [par_id[id(c)] for c in groupe]
+        if len(groupe) == 1:
+            retours.append((groupe[0].get("libelle", "Question"), statuts[0], ""))
+            continue
+        numero = groupe[0].get("question", "")
+        libelles = [str(c.get("libelle", "")) for c in groupe]
+        if all(l.endswith(f"du calcul {numero}") for l in libelles):
+            libelle = f"Calcul {numero} (quotient et reste)"
+        else:
+            suite = " et ".join(l[:1].lower() + l[1:] for l in libelles[1:])
+            libelle = f"Question {numero} ({libelles[0][:1].lower() + libelles[0][1:]} et {suite})"
+        statut = statut_groupe(statuts)
+        precision = ""
+        faux = [l for l, s in zip(libelles, statuts) if s is False]
+        if statut is False and len(faux) < len(groupe):
+            nom = faux[0].split(" du calcul")[0]
+            precision = f"La case « {nom} » est fausse."
+        retours.append((libelle, statut, precision))
+    return retours
 
 
 def _mc_typographie(texte):
@@ -6272,7 +6305,7 @@ def _mc_afficher_saisies_invalides(champs_invalides):
     st.warning("Rien n'a été compté :\n\n" + lignes)
 
 
-def _mc_afficher_retour_question(libelle, statut):
+def _mc_afficher_retour_question(libelle, statut, precision=""):
     """Une ligne aérée, cohérente pour l'exercice initial et ses variantes.
 
     Le retour orange conserve la règle de correction existante : bon choix
@@ -6294,7 +6327,8 @@ def _mc_afficher_retour_question(libelle, statut):
         f'<span class="mc-retour-symbole">{symbole}</span> '
         f'{escape(str(libelle))} : '
         f'<span class="mc-retour-{css}">{escape(message)}</span>'
-        '</div>',
+        + (f' {escape(precision)}' if precision else '')
+        + '</div>',
         unsafe_allow_html=True,
     )
 
@@ -6361,6 +6395,36 @@ def _mc_correction_deployable(identifiant):
         args=(cle, identifiant),
     )
     return visible
+
+
+MESSAGE_CASES_JUMELLES = (
+    "Ces 2 cases comptent pour une seule réponse : "
+    "la question est juste si les deux sont justes."
+)
+
+
+def _mc_note_jumelles(champs, champ, colonnes_jumelles):
+    """Courte note sous le PREMIER couple de cases jumelles de l'exercice
+    (une seule fois), quand ses deux cases sont affichées."""
+    premiere = next((c.get("jumelle") for c in champs
+                     if isinstance(c, dict) and c.get("jumelle")), None)
+    if champ.get("jumelle") == premiere and not colonnes_jumelles.get(premiere):
+        st.caption(MESSAGE_CASES_JUMELLES)
+
+
+def _mc_case_jumelle_probleme(champs, champ, cle, colonnes_jumelles, on_change, args):
+    """Problème : quotient et reste sur une même ligne, libellé au-dessus de
+    chaque case (lisible sur petit écran), sous le titre « Question n »."""
+    if champ["jumelle"] not in colonnes_jumelles:
+        colonnes_jumelles[champ["jumelle"]] = list(
+            st.columns(2, gap="small", vertical_alignment="bottom", wrap=False)
+        )
+    with colonnes_jumelles[champ["jumelle"]].pop(0):
+        st.text_input(
+            str(champ.get("libelle", "Réponse")), placeholder="Réponse",
+            key=cle, on_change=on_change, args=args,
+        )
+    _mc_note_jumelles(champs, champ, colonnes_jumelles)
 
 
 def _mc_reponse_courte_sur_ligne(etiquette, cle, rappel, on_change, args,
@@ -6580,6 +6644,10 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                                 placeholder=str(champ.get("libelle", "Réponse")).split(" ")[0],
                                 key=cle, on_change=callback, args=arguments,
                             )
+                        _mc_note_jumelles(champs, champ, colonnes_jumelles)
+                    elif champ.get("jumelle"):
+                        _mc_case_jumelle_probleme(champs, champ, cle, colonnes_jumelles,
+                                                  callback, arguments)
                     elif est_distributivite and index < len(champs):
                         col_calcul, col_reponse = st.columns(
                             [1.4, 1], gap="small", vertical_alignment="top", wrap=False
@@ -6692,8 +6760,8 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                 bonnes = bilan.get("bonnes", 0)
                 if total > 1:
                     with st.container(key=f"mc_sim_details_{identifiant}"):
-                        for libelle, correcte in _mc_sim_statuts_par_question(exercice, reponse):
-                            _mc_afficher_retour_question(libelle, correcte)
+                        for libelle, correcte, precision in _mc_sim_statuts_par_question(exercice, reponse):
+                            _mc_afficher_retour_question(libelle, correcte, precision)
                 _mc_afficher_bilan_uniforme(
                     bilan,
                     reponse_redigee=any(
@@ -7799,6 +7867,12 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                             on_change=enregistrer_reponses_banque_auto,
                                             args=(numero, champ["id"])
                                         )
+                                    _mc_note_jumelles(champs, champ, colonnes_jumelles)
+                                elif champ.get("jumelle"):
+                                    _mc_case_jumelle_probleme(
+                                        champs, champ, cle, colonnes_jumelles,
+                                        enregistrer_reponses_banque_auto, (numero, champ["id"]),
+                                    )
                                 elif est_distributivite:
                                     col_calcul, col_reponse = st.columns(
                                         [1.4, 1],
@@ -7929,9 +8003,6 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                 st.session_state[cle_visible] = True
                                 # Règle commune (mathicap_saisie) : identique aux
                                 # exercices similaires et au diagnostic.
-                                statuts_verification = statuts_champs(
-                                    exercice["champs_reponse"], saisies_premier_clic
-                                )
                                 # Score par question : deux cases jumelles
                                 # (quotient, reste) comptent pour une seule.
                                 bilan_questions = bilan_champs(
@@ -7939,8 +8010,11 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                 ) or {"bonnes": 0, "total": 0}
                                 bonnes_reponses = bilan_questions["bonnes"]
                                 total_reponses = bilan_questions["total"]
-                                for champ, statut in statuts_verification:
-                                    _mc_afficher_retour_question(champ['libelle'], statut)
+                                # Une ligne par question (cases jumelles regroupées).
+                                for libelle, statut, precision in _mc_retours_par_question(
+                                    exercice["champs_reponse"], saisies_premier_clic
+                                ):
+                                    _mc_afficher_retour_question(libelle, statut, precision)
                                 code = st.session_state.get("code_actuel")
     
                                 if code and st.session_state.get("eleve_id"):
@@ -8008,10 +8082,10 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                             if isinstance(champ, dict) and champ.get("id")
                                         },
                                     }
-                                    for libelle, statut in _mc_sim_statuts_par_question(
+                                    for libelle, statut, precision in _mc_sim_statuts_par_question(
                                         exercice, reponses_visibles
                                     ):
-                                        _mc_afficher_retour_question(libelle, statut)
+                                        _mc_afficher_retour_question(libelle, statut, precision)
                                 _mc_afficher_bilan_uniforme(
                                     bilan,
                                     reponse_redigee=any(

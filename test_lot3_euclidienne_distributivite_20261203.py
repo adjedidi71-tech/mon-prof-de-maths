@@ -105,7 +105,8 @@ class TestGabaritsEuclidienne(unittest.TestCase):
                             q, r = valeur
                             self.assertGreaterEqual(q, 0)
                             self.assertGreaterEqual(r, 0)
-                            self.assertIn(f"Quotient : {nombre_fr(q)} ; reste : {nombre_fr(r)}.",
+                            self.assertGreater(r, 0, expr)  # reste jamais nul (Amor, 3/12)
+                            self.assertIn(f"quotient {nombre_fr(q)}, reste {nombre_fr(r)}. Vérification : ",
                                           correction)
                         else:
                             self.assertGreater(valeur, 0)

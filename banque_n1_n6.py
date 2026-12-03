@@ -1221,9 +1221,15 @@ def _division(n, d):
     """Texte, valeur (quotient, reste) et correction d'une division euclidienne."""
     q, r = divmod(n, d)
     expr = f"Division euclidienne de {_fr(n)} par {_fr(d)}"
-    correction = (f"{_fr(n)} = {_fr(d)} × {_fr(q)} + {_fr(r)}, et {_fr(r)} < {_fr(d)}. "
-                  f"Quotient : {_fr(q)} ; reste : {_fr(r)}.")
-    return expr, (q, r), correction
+    return expr, (q, r), _correction_division(n, d)
+
+
+def _correction_division(n, d):
+    """Correction d'une division euclidienne (forme validée par Amor le 3/12) :
+    « 141 ÷ 8 : quotient 17, reste 5. Vérification : 141 = 8 × 17 + 5, et 5 < 8. »"""
+    q, r = divmod(n, d)
+    return (f"{_fr(n)} ÷ {_fr(d)} : quotient {_fr(q)}, reste {_fr(r)}. "
+            f"Vérification : {_fr(n)} = {_fr(d)} × {_fr(q)} + {_fr(r)}, et {_fr(r)} < {_fr(d)}.")
 
 
 def _non_multiple(minimum, maximum, k):
@@ -1273,8 +1279,7 @@ def euc_n2_g1(rang):
     n = random.randint(1, d - 1)
     expr = f"Division euclidienne de {_fr(n)} par {_fr(d)}"
     correction = (f"{_fr(n)} est plus petit que {_fr(d)} : on ne peut faire aucun groupe "
-                  f"complet. {_fr(n)} = {_fr(d)} × 0 + {_fr(n)}. "
-                  f"Quotient : 0 ; reste : {_fr(n)}.")
+                  f"complet. " + _correction_division(n, d))
     return expr, (0, n), correction
 
 
@@ -1282,7 +1287,7 @@ def euc_n2_g2(rang):
     """égalité donnée : le nombre ajouté est-il bien le reste ?"""
     a = random.randint(4, 9)
     b = random.randint(12, 20 + 5 * rang)
-    c = random.randint(a, min(2 * a - 1, b - 1))
+    c = random.randint(a + 1, min(2 * a - 1, b - 1))  # reste jamais nul
     n = a * b + c
     donnee = f"On donne {_fr(n)} = {a} × {_fr(b)} + {c}. "
     if random.random() < 0.5:
@@ -1299,7 +1304,7 @@ def euc_n2_g3(rang):
     """un zéro dans le quotient"""
     d = random.randint(3, 9)
     q = random.randint(1, 9) * 100 + random.randint(1, 9)
-    r = random.randint(0, d - 1)
+    r = random.randint(1, d - 1)  # reste jamais nul (Amor, 3/12)
     return _division(d * q + r, d)
 
 
@@ -1506,7 +1511,7 @@ def euc_n6_p1():
         f"4. Combien rapporte la vente des caisses complètes ?"
     )
     correction = (
-        f"1. {_fr(n)} = {k} × {q} + {r} : {q} caisses complètes, et il reste {r} melons.\n\n"
+        f"1. {_correction_division(n, k)} Donc {q} caisses complètes, et il reste {r} melons.\n\n"
         f"2. Melons manquants : {k} {MOINS} {r} = {k - r} melons.\n\n"
         f"3. Caisses en tout : {q} + 1 = {q + 1} caisses.\n\n"
         f"4. Vente : {q} × {prix} = {_fr(q * prix)} €."
@@ -1538,7 +1543,7 @@ def euc_n6_p2():
         f"4. Combien de ballons faut-il pour les équipes complètes ?"
     )
     correction = (
-        f"1. {_fr(n)} = {t} × {q} + {r} : {q} équipes complètes, et {r} élèves "
+        f"1. {_correction_division(n, t)} Donc {q} équipes complètes, et {r} élèves "
         f"restent sans équipe.\n\n"
         f"2. Élèves manquants : {t} {MOINS} {r} = {t - r} élèves.\n\n"
         f"3. Élèves dans les équipes complètes : {q} × {t} = {_fr(q * t)} élèves.\n\n"
@@ -1574,7 +1579,7 @@ def euc_n6_p3():
         f"dans chaque lot ?"
     )
     correction = (
-        f"1. {_fr(billes)} = {a} × {qb} + {r} : {qb} billes par lot, et {r} billes "
+        f"1. {_correction_division(billes, a)} Donc {qb} billes par lot, et {r} billes "
         f"ne sont pas utilisées.\n\n"
         f"2. Cartes par lot : {_fr(cartes)} ÷ {a} = {qc} cartes.\n\n"
         f"3. Billes manquantes : {a} {MOINS} {r} = {a - r} billes.\n\n"
@@ -1606,7 +1611,7 @@ def euc_n6_p4():
         f"4. Combien coûtent les cars réservés ?"
     )
     correction = (
-        f"1. {_fr(n)} = {c} × {q} + {r} : {q} cars remplis, et {r} élèves "
+        f"1. {_correction_division(n, c)} Donc {q} cars remplis, et {r} élèves "
         f"restent sans place.\n\n"
         f"2. Cars à réserver : il faut un car de plus pour ces {r} élèves, "
         f"{q} + 1 = {q + 1} cars.\n\n"
