@@ -13,7 +13,7 @@
 
 1. **La structure pédagogique est le point de départ.** Les 5 modules restent dans l'ordre Cours, QCM, Exercices, Fiche de révision, Évaluation chronométrée, avec une navigation libre. Aucun module n'est fusionné, simplifié ou supprimé.
 2. **Ordre du parcours élève ≠ ordre de développement.** L'élève voit toujours les 5 modules dans l'ordre de la référence. L'ordre des travaux ci-dessous dit seulement ce qu'on construit d'abord. Exemple : on termine les exercices du chapitre 1 (déjà en cours) avant d'écrire sa fiche de révision, mais la fiche apparaîtra bien après les exercices dans le menu.
-3. **Chapitre 1 complet d'abord.** Le chapitre 1 sert de modèle : ses 5 modules sont terminés et validés avant de lancer le chapitre 2. *(Proposition, à valider : voir [POINTS_OUVERTS.md](POINTS_OUVERTS.md), D1.)*
+3. **Chapitre 1 complet d'abord.** Le chapitre 1 sert de modèle : ses 5 modules sont terminés et validés avant de lancer le chapitre 2. *(Validé par Amor le 3/12/2026.)*
 4. **Rien de ce qui est validé n'est refait** sans raison démontrée : banque N7–N9, lots 1 et 2 de N1–N6, saisie, familles, conventions d'écriture.
 5. **Chaque étape suit les [règles de travail](continuite/REGLES_DE_TRAVAIL.md)** : décision d'Amor, code, tests, audit, test Streamlit, accord, fusion. Puis mise à jour du référentiel et du [CHANGELOG](CHANGELOG.md).
 
@@ -40,7 +40,7 @@ Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** d
 | Étape | Objectif | Dépend de | Décisions d'Amor avant de coder | Statut |
 |---|---|---|---|---|
 | 0 | Référentiel documentaire central | — | Validation de ce dossier | En cours |
-| 1 | Terminer les exercices du chapitre 1 (lots 3, 4, 5, rééquilibrage N9) | 0 | Programme de 5e (lot 3) ; rééquilibrage N9 | Lots 1–2 faits |
+| 1 | Terminer les exercices du chapitre 1 (lots 3, 4, 5, rééquilibrage N9) | 0 | Programme de 5e (lot 3) ; rééquilibrage N9 | **Priorité actuelle** (3/12) · lots 1–2 faits |
 | 2 | Mettre « Ma progression » et le diagnostic en conformité | 0 ; idéalement 1 | 6 points à confirmer | À faire |
 | 3 | Mettre le Cours, le QCM et l'accueil du chapitre 1 en conformité | 0 | « À toi de jouer », formules, « Défis » | À faire |
 | 4 | Créer la fiche de révision du chapitre 1 | 3 | Format et impression | À faire |

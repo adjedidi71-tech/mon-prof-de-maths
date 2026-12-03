@@ -9,7 +9,7 @@
 | Rôle | Contenu cible des exercices N1 à N6 du chapitre 1, et rôle de chaque niveau N1 à N9 ; sert de modèle aux chapitres suivants |
 | Liens | [Structure pédagogique](STRUCTURE_PEDAGOGIQUE_REFERENCE.md) (module 3) · [Guide maître V2 § 13](../../production/MathiCap_Kit_V2/MATHICAP_GUIDE_MAITRE_CREATION_VALIDATION_CHAPITRES_V2.md) (résumé et avancement) · [Règles de progression](../progression/REGLES_PROGRESSION_DIAGNOSTIC.md) |
 
-> **Note de reprise (3/12/2026).** Le texte ci-dessous reprend le document validé. Les cases « Points à valider » de la section 5 sont restées non cochées dans le document d'origine, mais **les 5 points ont été validés par Amor le 2 décembre 2026** (voir le [CHANGELOG](../CHANGELOG.md)). Le choix de la version qui fait foi (ce fichier ou le document Claude Docs) est soumis à Amor dans [POINTS_OUVERTS.md](../POINTS_OUVERTS.md).
+> **Note de reprise (3/12/2026).** Le texte ci-dessous reprend le document validé. Les cases « Points à valider » de la section 5 sont restées non cochées dans le document d'origine, mais **les 5 points ont été validés par Amor le 2 décembre 2026** (voir le [CHANGELOG](../CHANGELOG.md)). **Ce fichier fait foi** (décision d'Amor du 3/12/2026) ; le document Claude Docs n'est plus qu'une archive de travail.
 
 ---
 

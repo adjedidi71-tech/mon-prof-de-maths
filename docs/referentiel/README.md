@@ -78,7 +78,7 @@ Statuts : **proposé** · **validé** · **en cours de mise en œuvre** · **obs
 
 Le guide maître V2, le kit et `HANDOFF.md` restent à leur place : le kit contient des commandes avec des chemins relatifs, et `README.md`, les rapports et le code y renvoient. Les déplacer casserait ces liens. Ce dossier pointe vers eux : **une seule version de chaque document**, jamais de copie.
 
-Exception : la structure pédagogique de référence, le référentiel N1–N9 et les règles de progression n'existaient pas dans le dépôt ; ils y sont maintenant, et c'est cette version qui sert de référence (pour le N1–N9, voir la décision D2).
+Exception : la structure pédagogique de référence, le référentiel N1–N9 et les règles de progression n'existaient pas dans le dépôt ; ils y sont maintenant, et c'est cette version qui sert de référence (pour le N1–N9, décision d'Amor du 3/12/2026).
 
 ## Règles de fonctionnement
 

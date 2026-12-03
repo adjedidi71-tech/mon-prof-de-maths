@@ -16,11 +16,11 @@ Ma recommandation est indiquée. Rien n'est appliqué avant la décision.
 
 | N° | Sujet | Recommandation | Bloque |
 |---|---|---|---|
-| D1 | Terminer les 5 modules du chapitre 1 avant le chapitre 2, dans l'ordre des étapes 1 à 6 de la feuille de route | Oui : le chapitre 1 devient le modèle complet | Feuille de route |
-| D2 | Version qui fait foi du référentiel N1–N9 : le fichier du dépôt ou le document Claude Docs | Le fichier du dépôt ; le document Claude Docs devient une archive de travail. Le guide V2 § 13 pointera vers le dépôt | Étape 0 |
+| ~~D1~~ | ~~Terminer les 5 modules du chapitre 1 avant le chapitre 2~~ | **Validé par Amor le 3/12/2026 : oui** (voir CHANGELOG) | — |
+| ~~D2~~ | ~~Version qui fait foi du référentiel N1–N9~~ | **Validé par Amor le 3/12/2026 : le fichier du dépôt** ; le document Claude Docs devient une archive de travail. Reste à faire : renvoi du guide V2 § 13 vers le dépôt (au lot 5) | — |
 | D3 | Description de la catégorie N4–N6 (voir contradiction C1) | Garder le titre validé « Je m'entraîne » et le texte validé « Calculs composés et problèmes simples — niveaux 4 à 6 » dans l'appli ; garder la phrase de la référence comme objectif pédagogique | Étape 3 |
 | D4 | Programme de 5e : multiples communs et plus grand diviseur commun (B, N5) | Vérifier sur le BO avant le lot 3, retirer ce qui n'y figure pas | Lot 3 |
-| D5 | Formule exacte de pondération (fenêtre de 80 questions) | Claude présente une formule et des exemples chiffrés ; Amor choisit | Étape 2 |
+| D5 | Formule exacte de pondération. **Principe validé** (20 premières questions ×1, coefficient croissant jusqu'à ×2 dans une fenêtre de 80 questions, fenêtre glissante au-delà, historique complet conservé, calcul par chapitre et par niveau). **Formule non validée.** Non appliquée dans le code : `mathicap_adaptatif.py` calcule un taux non pondéré, sans fenêtre (constat confirmé le 3/12/2026). La conservation de l'historique est à vérifier séparément | Claude présentera une formule avec des exemples chiffrés, **après la fin de N1–N6** (consigne d'Amor du 3/12) ; Amor valide ; puis ajout au document de progression et au CHANGELOG | Étape 2 |
 | D6 | Nombre minimal de problèmes complets en N7–N9 : 5 ou 6 (le code dit 6) | À présenter avec exemples | Étape 2 |
 | D7 | Première vérification incomplète, puis vérification complète : laquelle compte ? (le code garde la première) | À présenter avec exemples | Étape 2 |
 | D8 | Rôle des réponses rédigées (`texte_libre`) dans « problème complet » | À présenter | Étape 2 |

@@ -33,6 +33,26 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-03 — Pondération : principe confirmé, formule à proposer
+- Document : [règles de progression](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 5.4 ; [points ouverts](POINTS_OUVERTS.md) D5.
+- Règle ou décision : le principe (×1 sur les 20 premières questions, coefficient croissant jusqu'à ×2 dans une fenêtre de 80, fenêtre glissante, historique conservé) est confirmé ; la formule exacte n'est pas validée.
+- Ancienne formulation : —
+- Nouvelle formulation : inchangée ; constat ajouté : non appliquée dans le code (taux non pondéré dans `mathicap_adaptatif.py`).
+- Raison : rappel transmis par Amor (réponse de ChatGPT) le 3/12/2026.
+- Validation : principe validé ; **formule non validée**. Consigne d'Amor : développer et faire valider la formule plus tard, après la fin de N1–N6.
+- Conséquences code et tests : aucune pour l'instant.
+- Mise en œuvre : à faire (étape 2).
+
+### 2026-12-03 — Chapitre 1 complet d'abord ; le dépôt fait foi pour le N1–N9
+- Document : [feuille de route](FEUILLE_DE_ROUTE.md) § 1 ; [référentiel N1–N9](pedagogie/REFERENTIEL_N1_N9_CHAPITRE1.md).
+- Règle ou décision : (D1) les 5 modules du chapitre 1 sont terminés avant le chapitre 2 ; (D2) le fichier du dépôt fait foi pour le référentiel N1–N9, le document Claude Docs devient une archive.
+- Ancienne formulation : D1 et D2 « proposés ».
+- Nouvelle formulation : validés.
+- Raison : réponse d'Amor aux deux premières décisions.
+- Validation : Amor, 3/12/2026, en conversation (« oui »). Priorité fixée : terminer N1–N6 avant de reprendre les modules.
+- Conséquences code et tests : aucune. Renvoi du guide V2 § 13 vers le dépôt à faire au lot 5.
+- Mise en œuvre : sans objet.
+
 ### 2026-12-03 — Création du référentiel documentaire central
 - Document : `docs/referentiel/` (README, CHANGELOG, feuille de route, points ouverts, structure de référence, référentiel N1–N9, règles de progression, carte des modules, règles de travail).
 - Règle ou décision : un dossier unique fait autorité ; la règle validée guide le code.
