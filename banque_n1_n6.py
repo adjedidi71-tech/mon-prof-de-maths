@@ -1566,10 +1566,91 @@ def euc_n6_p3():
     return enonce, correction, champs
 
 
+def euc_n6_p4():
+    """Cars à réserver : arrondir au-dessus (référentiel, lot 4)."""
+    c = random.choice((40, 45, 48, 50, 52, 55, 60))
+    q = random.randint(3, 6)
+    r = random.randint(1, c - 1)
+    n = c * q + r
+    enonce = (
+        f"Pour une sortie, {_fr(n)} élèves prennent le car. "
+        f"Chaque car a {c} places.\n\n"
+        f"1. Combien de cars peut-on remplir complètement ?\n"
+        f"2. Combien d'élèves restent alors sans place ?\n"
+        f"3. Combien de cars faut-il réserver pour emmener tous les élèves ?\n"
+        f"4. Combien de places restent libres dans le dernier car ?"
+    )
+    correction = (
+        f"1. Cars remplis : {_fr(n)} = {c} × {q} + {r}, donc {q} cars.\n\n"
+        f"2. Élèves sans place : c'est le reste, {r} élèves.\n\n"
+        f"3. Cars à réserver : il faut un car de plus pour ces {r} élèves, "
+        f"{q} + 1 = {q + 1} cars.\n\n"
+        f"4. Places libres : {c} {MOINS} {r} = {c - r} places."
+    )
+    champs = [
+        _champ(1, "Cars remplis complètement", q, "cars"),
+        _champ(2, "Élèves sans place", r, "élèves"),
+        _champ(3, "Cars à réserver", q + 1, "cars"),
+        _champ(4, "Places libres dans le dernier car", c - r, "places"),
+    ]
+    return enonce, correction, champs
+
+
+def _de(groupe):
+    """« le premier » → « du premier » ; « la première » → « de la première »."""
+    return "du " + groupe[3:] if groupe.startswith("le ") else "de " + groupe
+
+
+PAIRES_DEPARTS = ((4, 6), (4, 10), (6, 10), (6, 15), (10, 15), (12, 15), (12, 20),
+                  (15, 20), (6, 20), (10, 12))
+
+
+def euc_n6_p5():
+    """Deux départs qui se répètent : multiple commun (référentiel, lot 4)."""
+    a, c = random.choice(PAIRES_DEPARTS)
+    m = a * c // _pgcd(a, c)
+    heure = random.randint(6, 11)
+    duree = random.choice((1, 2, 3))
+    lieu = random.choice(("la gare", "la mairie", "la piscine", "la place du marché"))
+    minutes = 60 * duree
+    vehicule, le1, le2, il, ils = random.choice((
+        ("bus", "Le premier", "le second", "il", "ils"),
+        ("navettes", "La première", "la seconde", "elle", "elles"),
+    ))
+    p1, p2 = le1.lower(), le2
+    enonce = (
+        f"Deux {vehicule} partent ensemble de {lieu} à {heure} h. "
+        f"{le1} repart toutes les {a} minutes, {le2} toutes les {c} minutes. "
+        f"On observe les départs pendant {duree} h ({minutes} minutes).\n\n"
+        f"1. Combien de fois {p1} repart-{il} pendant ces {minutes} minutes ?\n"
+        f"2. Combien de fois {p2} repart-{il} pendant ces {minutes} minutes ?\n"
+        f"3. Au bout de combien de minutes repartent-{ils} ensemble pour la première fois ?\n"
+        f"4. Combien de fois repartent-{ils} ensemble pendant ces {minutes} minutes ?"
+    )
+    ma = ", ".join(str(a * k) for k in range(1, m // a + 1))
+    mc = ", ".join(str(c * k) for k in range(1, m // c + 1))
+    correction = (
+        f"1. Départs {_de(p1)} : {minutes} ÷ {a} = {minutes // a} fois.\n\n"
+        f"2. Départs {_de(p2)} : {minutes} ÷ {c} = {minutes // c} fois.\n\n"
+        f"3. Premier départ commun : multiples de {a} : {ma} ; multiples de {c} : {mc}. "
+        f"Le plus petit multiple commun est {m}, donc au bout de {m} minutes.\n\n"
+        f"4. Départs communs : {minutes} ÷ {m} = {minutes // m} fois."
+    )
+    champs = [
+        _champ(1, f"Départs {_de(p1)}", minutes // a, ""),
+        _champ(2, f"Départs {_de(p2)}", minutes // c, ""),
+        _champ(3, "Premier départ commun", m, "min"),
+        _champ(4, "Départs communs", minutes // m, ""),
+    ]
+    return enonce, correction, champs
+
+
 GABARITS_PROBLEMES_EUCLIDIENNE = {
     "N6-EUC-P1": euc_n6_p1,
     "N6-EUC-P2": euc_n6_p2,
     "N6-EUC-P3": euc_n6_p3,
+    "N6-EUC-P4": euc_n6_p4,
+    "N6-EUC-P5": euc_n6_p5,
 }
 
 
@@ -1884,10 +1965,77 @@ def dis_n6_p3():
     return enonce, correction, champs
 
 
+def dis_n6_p4():
+    """L'erreur de Lila : oublier de multiplier le second terme (référentiel, lot 4)."""
+    n = random.randint(4, 12)
+    a = random.randint(4, 16) * 50
+    b = random.randint(2, 8) * 50
+    faux = n * a + b
+    juste = n * (a + b)
+    enonce = (
+        f"Un paquet contient un cahier à {_eu(a)} € et un stylo à {_eu(b)} €. "
+        f"Lila achète {n} paquets. Pour trouver le prix, elle écrit : "
+        f"{n} × {_eu(a)} + {_eu(b)}.\n\n"
+        f"1. Quel résultat Lila obtient-elle avec son calcul ?\n"
+        f"2. Quel est le prix correct des {n} paquets ?\n"
+        f"3. De combien Lila s'est-elle trompée ?\n"
+        f"4. Combien coûtent les {n} stylos ?"
+    )
+    correction = (
+        f"1. Calcul de Lila : {n} × {_eu(a)} + {_eu(b)} = {_eu(n * a)} + {_eu(b)} "
+        f"= {_eu(faux)} €.\n\n"
+        f"2. Prix correct : {n} × ({_eu(a)} + {_eu(b)}) = {n} × {_eu(a + b)} = {_eu(juste)} €.\n"
+        f"Il faut multiplier le prix du cahier ET celui du stylo par {n}.\n\n"
+        f"3. Erreur : {_eu(juste)} {MOINS} {_eu(faux)} = {_eu(juste - faux)} €.\n\n"
+        f"4. Stylos : {n} × {_eu(b)} = {_eu(n * b)} €."
+    )
+    champs = [
+        _champ(1, "Résultat de Lila", _c(faux)),
+        _champ(2, "Prix correct", _c(juste)),
+        _champ(3, "Écart", _c(juste - faux)),
+        _champ(4, "Prix des stylos", _c(n * b)),
+    ]
+    return enonce, correction, champs
+
+
+def dis_n6_p5():
+    """Remise sur chaque article et budget restant (référentiel, lot 4)."""
+    n = random.randint(5, 15)
+    p = random.randint(12, 40) * 50
+    r = random.randint(1, 4) * 50
+    prix = n * (p - r)
+    budget = (prix // 1000 + random.randint(1, 3)) * 1000
+    enonce = (
+        f"Un club achète {n} ballons à {_eu(p)} € l'un. Le magasin fait une remise "
+        f"de {_eu(r)} € sur chaque ballon. Le club dispose de {_eu(budget)} €.\n\n"
+        f"1. Quel est le prix d'un ballon après la remise ?\n"
+        f"2. Combien le club paie-t-il pour les {n} ballons ?\n"
+        f"3. Combien le club économise-t-il grâce à la remise ?\n"
+        f"4. Combien d'argent reste-t-il au club ?"
+    )
+    correction = (
+        f"1. Prix après remise : {_eu(p)} {MOINS} {_eu(r)} = {_eu(p - r)} €.\n\n"
+        f"2. Prix payé : {n} × {_eu(p - r)} = {_eu(prix)} €.\n"
+        f"Avec la distributivité : {n} × ({_eu(p)} {MOINS} {_eu(r)}) = "
+        f"{n} × {_eu(p)} {MOINS} {n} × {_eu(r)}.\n\n"
+        f"3. Économie : {n} × {_eu(r)} = {_eu(n * r)} €.\n\n"
+        f"4. Argent restant : {_eu(budget)} {MOINS} {_eu(prix)} = {_eu(budget - prix)} €."
+    )
+    champs = [
+        _champ(1, "Prix d'un ballon après remise", _c(p - r)),
+        _champ(2, "Prix payé", _c(prix)),
+        _champ(3, "Économie", _c(n * r)),
+        _champ(4, "Argent restant", _c(budget - prix)),
+    ]
+    return enonce, correction, champs
+
+
 GABARITS_PROBLEMES_DISTRIBUTIVITE = {
     "N6-DIS-P1": dis_n6_p1,
     "N6-DIS-P2": dis_n6_p2,
     "N6-DIS-P3": dis_n6_p3,
+    "N6-DIS-P4": dis_n6_p4,
+    "N6-DIS-P5": dis_n6_p5,
 }
 
 CONSIGNES_DISTRIBUTIVITE = {4: CONSIGNE_DISTRIBUTIVITE_N4, 5: CONSIGNE_DISTRIBUTIVITE_N5}

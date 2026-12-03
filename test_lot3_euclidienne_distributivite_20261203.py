@@ -236,6 +236,28 @@ def oracle_probleme(ident, enonce):
         a = euros(rf"billet à ({NOMBRE}) €")
         c = euros(rf"boisson à ({NOMBRE}) €")
         return [n * a, n * c, n * (a + c), a + c]
+    if ident == "N6-EUC-P4":
+        n = int(lire(re.search(rf"({NOMBRE}) élèves prennent", enonce)[1]))
+        c = int(re.search(r"Chaque car a (\d+) places", enonce)[1])
+        q, r = divmod(n, c)
+        return [q, r, q + 1, c - r]
+    if ident == "N6-EUC-P5":
+        a, c = map(int, re.search(r"toutes les (\d+) minutes, \w+ \w+ toutes les (\d+) minutes",
+                                  enonce).groups())
+        minutes = int(re.search(r"pendant \d h \((\d+) minutes\)", enonce)[1])
+        m = next(k for k in range(1, a * c + 1) if k % a == 0 and k % c == 0)
+        return [minutes // a, minutes // c, m, minutes // m]
+    if ident == "N6-DIS-P4":
+        n = int(re.search(r"Lila achète (\d+) paquets", enonce)[1])
+        a = euros(rf"cahier à ({NOMBRE}) €")
+        b = euros(rf"stylo à ({NOMBRE}) €")
+        return [n * a + b, n * (a + b), n * (a + b) - (n * a + b), n * b]
+    if ident == "N6-DIS-P5":
+        n = int(re.search(r"achète (\d+) ballons", enonce)[1])
+        p_ = euros(rf"ballons à ({NOMBRE}) €")
+        r = euros(rf"remise de ({NOMBRE}) €")
+        budget = euros(rf"dispose de ({NOMBRE}) €")
+        return [p_ - r, n * (p_ - r), n * r, budget - n * (p_ - r)]
     raise AssertionError(ident)
 
 
