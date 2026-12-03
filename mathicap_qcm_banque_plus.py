@@ -107,7 +107,7 @@ def enrichir_banque(bank):
         a['euclidienne'].append(_texte(f'plus_e_neuf_{i:02}',
             f'Quel critère permet de montrer que {n} est divisible par 9 ?',
             f'La somme des chiffres est {somme}, un multiple de 9.',
-            [f'{n} est un nombre {'pair' if n%2==0 else 'impair'}.',
+            [f'{n} est un nombre {"pair" if n%2==0 else "impair"}.',
              'Son chiffre des unités est plus petit que 9.',
              'Tous les nombres à trois chiffres sont divisibles par 9.'],
             f'On additionne les chiffres : {" + ".join(str(c) for c in str(n))} = {somme}. '
