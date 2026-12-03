@@ -41,3 +41,7 @@ Aucun changement de N7-N9, de l'historique, de la banque QCM ni du diagnostic.
 - « Vérifier mes réponses » : une ligne par question. Exemple : « ✗ Question 1 (caisses complètes et melons restants) : Essaie encore. La case « Melons restants » est fausse. » En calcul : « Calcul 2 (quotient et reste) ».
 - Reste jamais nul dans aucun tirage de N1 à N6 (N2 : égalité donnée et zéro dans le quotient corrigés).
 - Tests : 122 réussis. Audit : 0 anomalie.
+
+## Troisième retour d'Amor (3 décembre 2026)
+- Équipes : la question « élèves dans les équipes complètes » venait juste après « élèves manquants pour une équipe de plus », d'où une ambiguïté. Nouvel ordre : 1. équipes complètes et élèves sans équipe ; 2. élèves dans les équipes complètes ; 3. ballons pour les équipes complètes ; 4. élèves manquants pour une équipe de plus.
+- Melons, billes, cars vérifiés : chaque question après « une caisse / bille / car de plus » parle bien de cette situation (caisses en tout, billes en tout, prix des cars réservés). Pas de changement.

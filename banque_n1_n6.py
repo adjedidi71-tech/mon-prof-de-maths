@@ -1538,22 +1538,22 @@ def euc_n6_p2():
         f"Chaque équipe complète reçoit {ballons} ballons.\n\n"
         f"1. Combien d'équipes complètes peut-on former, et combien d'élèves "
         f"restent sans équipe ?\n"
-        f"2. Combien d'élèves manque-t-il pour former une équipe de plus ?\n"
-        f"3. Combien d'élèves jouent dans les équipes complètes ?\n"
-        f"4. Combien de ballons faut-il pour les équipes complètes ?"
+        f"2. Combien d'élèves jouent dans les équipes complètes ?\n"
+        f"3. Combien de ballons faut-il pour les équipes complètes ?\n"
+        f"4. Combien d'élèves manque-t-il pour former une équipe de plus ?"
     )
     correction = (
         f"1. {_correction_division(n, t)} Donc {q} équipes complètes, et {r} élèves "
         f"restent sans équipe.\n\n"
-        f"2. Élèves manquants : {t} {MOINS} {r} = {t - r} élèves.\n\n"
-        f"3. Élèves dans les équipes complètes : {q} × {t} = {_fr(q * t)} élèves.\n\n"
-        f"4. Ballons : {q} × {ballons} = {q * ballons} ballons."
+        f"2. Élèves dans les équipes complètes : {q} × {t} = {_fr(q * t)} élèves.\n\n"
+        f"3. Ballons : {q} × {ballons} = {q * ballons} ballons.\n\n"
+        f"4. Élèves manquants : {t} {MOINS} {r} = {t - r} élèves."
     )
     champs = _champs_jumeaux(1, "Équipes complètes", q, "équipes",
                              "Élèves sans équipe", r, "élèves") + [
-        _champ(2, "Élèves manquants", t - r, "élèves"),
-        _champ(3, "Élèves dans les équipes complètes", q * t, "élèves"),
-        _champ(4, "Ballons", q * ballons, "ballons"),
+        _champ(2, "Élèves dans les équipes complètes", q * t, "élèves"),
+        _champ(3, "Ballons pour les équipes complètes", q * ballons, "ballons"),
+        _champ(4, "Élèves manquants pour une équipe de plus", t - r, "élèves"),
     ]
     return enonce, correction, champs
 

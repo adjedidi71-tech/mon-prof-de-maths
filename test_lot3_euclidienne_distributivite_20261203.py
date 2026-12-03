@@ -217,7 +217,7 @@ def oracle_probleme(ident, enonce):
         t = int(re.search(r"compte (\d+) joueurs", enonce)[1])
         q, r = divmod(n, t)
         ballons = int(re.search(r"reçoit (\d+) ballons", enonce)[1])
-        return [q, r, t - r, q * t, q * ballons]
+        return [q, r, q * t, q * ballons, t - r]
     if ident == "N6-EUC-P3":
         billes = int(lire(re.search(rf"a ({NOMBRE}) billes", enonce)[1]))
         cartes = int(lire(re.search(rf"et ({NOMBRE}) cartes", enonce)[1]))
