@@ -35,7 +35,8 @@ def evaluer(expression):
 
 def fonctions_app(*noms):
     arbre = ast.parse(APP)
-    espace = {"_mc_banque_n1_n6": b, "random": random}
+    espace = {"_mc_banque_n1_n6": b, "random": random,
+              "_mc_groupes_questions": ms.groupes_questions}
     for noeud in arbre.body:
         if isinstance(noeud, ast.FunctionDef) and noeud.name in noms:
             exec(compile(ast.Module([noeud], []), "app.py", "exec"), espace)
@@ -182,15 +183,12 @@ class TestRaccordementApp(unittest.TestCase):
                 self.assertTrue(ex["id"].startswith(f"N{niveau}-PRI"), ex["id"])
 
     def test_autres_parties_inchangees(self):
+        """Lot 3 : les cinq parties du chapitre 1 sont migrées ; un autre
+        chapitre garde le message « à développer »."""
         gen = self.espace["generer_exercice"]
         random.seed(1)
-        # Lot 2 : les Décimaux sont migrés ; la division euclidienne reste
-        # sur l'ancien générateur (quotient et reste).
-        ex = gen("1. Opérations", "Division euclidienne, multiples et diviseurs",
-                 1, "Mes automatismes")
-        self.assertEqual([c["libelle"] for c in ex["champs_reponse"]], ["Quotient", "Reste"])
-        ex = gen("1. Opérations", "Distributivité simple", 1, "Mes automatismes")
-        self.assertTrue(ex["enonce"].startswith("Utilise la distributivité"))
+        ex = gen("2. Nombres relatifs", "Les nombres relatifs", 1, "Mes automatismes")
+        self.assertTrue(ex["enonce"].startswith("Exercices à développer"))
 
     def test_affichage_calculs_en_ligne(self):
         en_ligne = self.espace["_mc_calculs_en_ligne"]
@@ -202,11 +200,13 @@ class TestRaccordementApp(unittest.TestCase):
             self.assertEqual(consigne, b.CONSIGNE_PRIORITES)
             self.assertEqual(len(lignes), 4)
         self.assertIsNone(en_ligne(b.generer_priorites(6)))
-        random.seed(3)
-        ancienne = gen("1. Opérations", "Distributivité simple", 3, "Mes automatismes")
-        consigne, lignes = en_ligne(ancienne)
-        self.assertEqual(consigne, "Utilise la distributivité pour calculer :")
-        self.assertEqual(len(lignes), 4)
+        # Lot 3 : deux cases jumelles partagent une seule ligne de calcul.
+        for i in range(50):
+            random.seed(i)
+            ex = b.generer_division_euclidienne(2)
+            consigne, lignes = en_ligne(ex)
+            self.assertEqual(consigne, b.CONSIGNE_EUCLIDIENNE)
+            self.assertEqual(len(lignes), 4)
 
     def test_ancien_generateur_priorites_retire(self):
         self.assertNotIn('elif partie == "Priorités opératoires":', APP)

@@ -11,6 +11,7 @@ from google import genai
 from groq import Groq
 from banque_priorites import generer_exercices_priorites
 from mathicap_historique import id_modele_pour_niveau
+from mathicap_saisie import groupes_questions as _mc_groupes_questions
 from mathicap_saisie import (MESSAGE_FORMAT, INVALIDE, bilan_champs, lire_nombre,
                              message_saisie_invalide, saisies_invalides,
                              statuts_champs)
@@ -6443,9 +6444,18 @@ def _mc_calculs_en_ligne(exercice):
     ):
         return None
     morceaux = str(exercice.get("enonce", "")).split("\n\n")
-    if len(morceaux) != len(champs) + 1:
+    # Deux cases jumelles (quotient, reste) partagent la même ligne de calcul.
+    if len(morceaux) != len(_mc_groupes_questions(champs)) + 1:
         return None
     return morceaux[0], morceaux[1:]
+
+
+def _mc_ligne_calcul(lignes_calcul, champ, index):
+    """Ligne affichée à côté d'une case : celle de sa question."""
+    numero = champ.get("question")
+    if type(numero) is int and 1 <= numero <= len(lignes_calcul):
+        return lignes_calcul[numero - 1]
+    return lignes_calcul[index] if index < len(lignes_calcul) else ""
 
 
 def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=False):
@@ -6531,6 +6541,7 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
             questions_groupees = {
                 q for q, n in comptes_questions.items() if n > 1 and q
             }
+            colonnes_jumelles = {}
             for index, champ in enumerate(champs):
                 cle = _mc_sim_cle_widget(identifiant, champ["id"])
                 if cle not in st.session_state:
@@ -6553,12 +6564,28 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                 callback = _mc_sim_mettre_a_jour_reponse
                 arguments = (numero, identifiant)
                 if champ.get("type") == "nombre":
-                    if est_distributivite and index < len(lignes_calcul):
+                    if est_distributivite and champ.get("jumelle"):
+                        # Division euclidienne : quotient et reste côte à côte,
+                        # sur la ligne de leur calcul (une seule question).
+                        if champ["jumelle"] not in colonnes_jumelles:
+                            col_calcul, col_q, col_r = st.columns(
+                                [1.2, 0.6, 0.6], gap="small", vertical_alignment="top", wrap=False
+                            )
+                            with col_calcul:
+                                st.write(_mc_ligne_calcul(lignes_calcul, champ, index))
+                            colonnes_jumelles[champ["jumelle"]] = [col_q, col_r]
+                        with colonnes_jumelles[champ["jumelle"]].pop(0):
+                            st.text_input(
+                                etiquette, label_visibility="collapsed",
+                                placeholder=str(champ.get("libelle", "Réponse")).split(" ")[0],
+                                key=cle, on_change=callback, args=arguments,
+                            )
+                    elif est_distributivite and index < len(champs):
                         col_calcul, col_reponse = st.columns(
                             [1.4, 1], gap="small", vertical_alignment="top", wrap=False
                         )
                         with col_calcul:
-                            st.write(lignes_calcul[index])
+                            st.write(_mc_ligne_calcul(lignes_calcul, champ, index))
                         with col_reponse:
                             st.text_input(
                                 etiquette, label_visibility="collapsed", placeholder="Réponse",
@@ -7186,573 +7213,15 @@ def generer_exercice(chapitre, partie, difficulte, type_exercice):
     reponse_attendue = None
     champs_reponse = []    
 
-    # Référentiel N1-N9 (lots 1 et 2, 2/12/2026) : parties déjà migrées vers
-    # banque_n1_n6 (4 questions, conventions du guide § 11). Les autres
-    # parties gardent provisoirement les générateurs ci-dessous.
+    # Référentiel N1-N9 (lots 1 à 3, 2-3/12/2026) : les cinq parties du
+    # chapitre 1 passent par banque_n1_n6 (4 questions, conventions du guide
+    # § 11). Les anciens générateurs N1-N6 du chapitre 1 sont retirés.
     if chapitre == "1. Opérations" and type_exercice in ("Mes automatismes", "Je m'entraîne"):
         niveau_referentiel = difficulte + (3 if type_exercice == "Je m'entraîne" else 0)
         exercice_referentiel = _mc_banque_n1_n6.generer(partie, niveau_referentiel)
         if exercice_referentiel is not None:
             return exercice_referentiel
 
-    a = random.randint(2, 5 + difficulte * 5)
-    b = random.randint(2, 5 + difficulte * 5)
-
-    if chapitre == "1. Opérations":
-        if partie == "Division euclidienne, multiples et diviseurs":
-            diviseur = random.randint(2, 9)
-            quotient = random.randint(2, 5 + difficulte * 5)
-            reste = random.randint(0, diviseur - 1)
-            dividende = diviseur * quotient + reste
-
-            enonce = f"Effectue la division euclidienne de {dividende} par {diviseur}."
-            correction = _mathicap_correction_division_euclidienne(
-                dividende, diviseur, quotient, reste
-            )
-            champs_reponse = [
-                {
-                    "id": "quotient",
-                    "question": 1,
-                    "libelle": "Quotient",
-                    "type": "nombre",
-                    "attendu": quotient,
-                    "unite": ""
-                },
-                {
-                    "id": "reste",
-                    "question": 2,
-                    "libelle": "Reste",
-                    "type": "nombre",
-                    "attendu": reste,
-                    "unite": ""
-                }
-            ]
-            if type_exercice == "Je m'entraîne":
-    
-                if difficulte == 1:
-                    capacite = random.randint(6, 12)
-                    lots = random.randint(9, 17)
-                    restant = random.randint(1, capacite - 1)
-                    reserve = random.randint(10, 25)
-        
-                    disponible = capacite * lots + restant
-                    total = disponible + reserve
-        
-                    attendu1 = lots
-                    attendu2 = capacite - restant
-        
-                    enonce = (
-                        f"Une école possède {total} crayons.\n\n"
-                        f"Elle doit conserver {reserve} crayons "
-                        f"pour les activités en classe.\n"
-                        f"Avec les autres crayons, elle prépare "
-                        f"des trousses de {capacite} crayons.\n\n"
-                        f"1. Combien de trousses complètes "
-                        f"peut-elle préparer ?\n\n"
-                        f"2. Combien de crayons doit-elle acheter "
-                        f"pour remplir une trousse supplémentaire "
-                        f"sans utiliser sa réserve ?"
-                    )
-        
-                    
-                    correction = (
-                        f"1. Nombre de crayons disponibles :\n"
-                        f"{total} - {reserve} = {disponible} crayons.\n\n"
-    
-                        f"Division euclidienne :\n"
-                        f"{disponible} ÷ {capacite}\n"
-                        f"Quotient = {lots}, reste = {restant}.\n"
-                        f"Vérification : {disponible} = "
-                        f"{capacite} × {lots} + {restant}.\n"
-                        f"L'école peut préparer {attendu1} "
-                        f"trousses complètes.\n\n"
-    
-                        f"2. Crayons supplémentaires nécessaires :\n"
-                        f"Il reste {restant} crayons.\n"
-                        f"Il faut {capacite} crayons par trousse.\n"
-                        f"{capacite} - {restant} = {attendu2} crayons."
-                    )
-
-        
-                    libelle1 = "Nombre de trousses complètes"
-                    libelle2 = "Crayons à acheter"
-    
-                elif difficulte == 2:
-                    capacite = random.randint(8, 15)
-                    lots = random.randint(15, 25)
-                    restant = random.randint(1, capacite - 1)
-                    total = capacite * lots + restant
-                    livraison = random.randint(capacite, capacite * 2 + 3)
-    
-                    nouveau_total = total + livraison
-                    attendu1 = lots
-                    attendu2 = nouveau_total // capacite
-                    nouveau_reste = nouveau_total % capacite
-    
-                    enonce = (
-                        f"Un club possède {total} jetons. "
-                        f"Il prépare des lots de {capacite} jetons.\n\n"
-                        f"Le club reçoit ensuite {livraison} jetons supplémentaires.\n\n"
-                        f"1. Combien de lots complets peut-il préparer "
-                        f"avant la livraison ?\n\n"
-                        f"2. Combien de lots complets pourra-t-il préparer "
-                        f"après la livraison ?"
-                    )
-    
-                    
-                    correction = (
-                        f"1. Avant la livraison :\n"
-                        f"Division : {total} ÷ {capacite}\n"
-                        f"Quotient = {lots}, reste = {restant}.\n"
-                        f"Vérification : {total} = "
-                        f"{capacite} × {lots} + {restant}.\n"
-                        f"Le club peut préparer {attendu1} "
-                        f"lots complets.\n\n"
-    
-                        f"2. Après la livraison :\n"
-                        f"Nombre total de jetons :\n"
-                        f"{total} + {livraison} = {nouveau_total}.\n"
-                        f"Division : {nouveau_total} ÷ {capacite}\n"
-                        f"Quotient = {attendu2}, "
-                        f"reste = {nouveau_reste}.\n"
-                        f"Vérification : {nouveau_total} = "
-                        f"{capacite} × {attendu2} + {nouveau_reste}.\n"
-                        f"Le club peut préparer {attendu2} "
-                        f"lots complets."
-                    )
-
-    
-                    libelle1 = "Lots complets avant livraison"
-                    libelle2 = "Lots complets après livraison"
-           
-                else:
-                    petite = random.randint(8, 13)
-                    grande = petite + random.randint(4, 7)
-
-                    livres_initiaux = random.randint(70, 110)
-                    livres_recus = random.randint(15, 35)
-                    total = livres_initiaux + livres_recus
-
-                    q_p, r_p = divmod(total, petite)
-                    q_g, r_g = divmod(total, grande)
-
-                    attendu1 = q_p + (1 if r_p > 0 else 0)
-                    nombre_grandes = q_g + (1 if r_g > 0 else 0)
-                    attendu2 = attendu1 - nombre_grandes
-
-                    enonce = (
-                        f"Une bibliothèque possède {livres_initiaux} livres "
-                        f"et reçoit {livres_recus} nouveaux livres.\n\n"
-
-                        f"Elle doit transporter tous ses livres.\n\n"
-
-                        f"Elle peut utiliser :\n"
-                        f"- des petites caisses de {petite} livres maximum ;\n"
-                        f"- des grandes caisses de {grande} livres maximum.\n\n"
-
-                        f"La bibliothèque souhaite utiliser le moins "
-                        f"de caisses possible.\n\n"
-
-                        f"1. Combien de petites caisses faut-il "
-                        f"au minimum pour transporter tous les livres ?\n\n"
-
-                        f"2. Combien de caisses économise-t-elle "
-                        f"en utilisant uniquement les grandes caisses ?"
-                    )
-
-                    correction = (
-                        f"**1. Nombre de petites caisses**\n\n"
-
-                        f"Nombre total de livres :\n"
-                        f"{livres_initiaux} + {livres_recus} "
-                        f"= {total} livres.\n\n"
-
-                        f"Division : {total} ÷ {petite}\n"
-                        f"Quotient : {q_p}, reste : {r_p}.\n\n"
-
-                        f"Il faut donc {attendu1} petites caisses.\n\n"
-
-                        f"**2. Nombre de grandes caisses**\n\n"
-
-                        f"Division : {total} ÷ {grande}\n"
-                        f"Quotient : {q_g}, reste : {r_g}.\n\n"
-
-                        f"Il faut {nombre_grandes} grandes caisses.\n\n"
-
-                        f"**Comparaison**\n\n"
-
-                        f"{attendu1} − {nombre_grandes} "
-                        f"= {attendu2} caisses économisées.\n\n"
-
-                        f"Lorsqu'une division laisse un reste, "
-                        f"une caisse supplémentaire est nécessaire."
-                    )
-
-                    libelle1 = "Nombre de petites caisses"
-                    libelle2 = "Nombre de caisses économisées"
- 
-                    
-                champs_reponse = [
-                    {
-                        "id": "question_1",
-                        "question": 1,
-                        "libelle": libelle1,
-                        "type": "nombre",
-                        "attendu": attendu1,
-                        "unite": ""
-                    },
-                    {
-                        "id": "question_2",
-                        "question": 2,
-                        "libelle": libelle2,
-                        "type": "nombre",
-                        "attendu": attendu2,
-                        "unite": ""
-                    }
-                ]            
-
-    if partie == "Distributivité simple":
-        if type_exercice == "Mes automatismes":
-
-            def afficher_nombre(valeur):
-                return f"{valeur:g}".replace(".", ",")
-
-            questions = []
-            corrections = []
-
-            nombre_questions = difficulte + 1
-
-            for i in range(1, nombre_questions + 1):
-
-                if difficulte == 1:
-                    k = random.randint(2, 5)
-                    x = random.randint(2, 9)
-                    y = random.randint(2, 9)
-                    signe = "+"
-
-                elif difficulte == 2:
-                    k = random.randint(3, 8)
-                    x = random.randint(10, 25)
-                    y = random.randint(2, 9)
-                    signe = random.choice(["+", "-"])
-
-                else:
-                    k = random.randint(4, 9)
-                    x = random.randint(80, 350) / 10
-                    y = random.randint(10, 75) / 10
-                    signe = random.choice(["+", "-"])
-
-                premier = round(k * x, 2)
-                deuxieme = round(k * y, 2)
-
-                if signe == "+":
-                    resultat = round(premier + deuxieme, 2)
-                else:
-                    resultat = round(premier - deuxieme, 2)
-
-                expression = (
-                    f"{k} × ({afficher_nombre(x)} "
-                    f"{signe} {afficher_nombre(y)})"
-                )
-
-                questions.append(f"{i}. {expression}")
-
-                corrections.append(
-                    f"{i}. {expression} = "
-                    f"{k} × {afficher_nombre(x)} "
-                    f"{signe} {k} × {afficher_nombre(y)} "
-                    f"= {afficher_nombre(premier)} "
-                    f"{signe} {afficher_nombre(deuxieme)} "
-                    f"= {afficher_nombre(resultat)}"
-                )
-
-                champs_reponse.append({
-                    "id": f"calcul_{i}",
-                    "question": i,
-                    "libelle": f"Résultat du calcul {i}",
-                    "type": "nombre",
-                    "attendu": resultat,
-                    "unite": ""
-                })
-
-            enonce = (
-                "Utilise la distributivité pour calculer :\n\n"
-                + "\n\n".join(questions)
-            )
-
-            correction = "\n\n".join(corrections)
-        elif type_exercice == "Je m'entraîne":
-
-            if difficulte == 1:
-                n = random.randint(5, 12)
-                p1 = random.randint(3, 8)
-                p2 = random.randint(1, 5)
-
-                objet1, objet2 = random.choice([
-                    ("cahier", "stylo"),
-                    ("carnet", "crayon"),
-                    ("bloc-notes", "feutre")
-                ])
-                objet1_pluriel = {
-                    "cahier": "cahiers",
-                    "carnet": "carnets",
-                    "bloc-notes": "bloc-notes"
-                }[objet1]
-                
-
-                supplement = random.randint(2, 5)
-    
-                attendu1 = n * (p1 + p2)
-                attendu2 = attendu1 + supplement * p2
-    
-                enonce = (
-                    f"Un club achète {n} lots de matériel. "
-                    f"Chaque lot contient un {objet1} à {p1} € "
-                    f"et un {objet2} à {p2} €.\n\n"
-                    f"Le club achète également {supplement} "
-                    f"{objet2}s supplémentaires à {p2} € chacun.\n\n"
-                    f"1. Combien coûtent les {n} lots ?\n"
-                    f"2. Quel est le prix total de l'achat ?"
-                )
-    
-                correction = (
-                    f"1. Prix des lots :\n"
-                    f"{n} × ({p1} + {p2})\n"
-                    f"= {n} × {p1} + {n} × {p2}\n"
-                    f"= {n * p1} + {n * p2}\n"
-                    f"= {attendu1} €.\n\n"
-                    f"2. Prix des objets supplémentaires :\n"
-                    f"{supplement} × {p2} = {supplement * p2} €.\n"
-                    f"Prix total : {attendu1} + {supplement * p2} "
-                    f"= {attendu2} €."
-                )
-    
-                libelle1 = "Prix des lots"
-                libelle2 = "Prix total de l'achat"
-                modele = random.choice([
-                    "lots", "atelier", "comparaison", "erreur"
-                ])
-    
-                if modele == "atelier":
-                    frais = random.randint(10, 30)
-    
-                    attendu1 = n * (p1 + p2)
-                    attendu2 = attendu1 + frais
-    
-                    enonce = (
-                        f"Une association organise un atelier pour {n} élèves. "
-                        f"Chaque élève reçoit un carnet à {p1} € "
-                        f"et un feutre à {p2} €. "
-                        f"La location de la salle coûte {frais} €.\n\n"
-                        f"1. Combien coûtent tous les carnets et feutres ?\n"
-                        f"2. Quel est le coût total de l'atelier ?"
-                    )
-    
-                    correction = (
-                        f"1. On utilise la distributivité :\n"
-                        f"{n} × ({p1} + {p2}) "
-                        f"= {n} × {p1} + {n} × {p2}\n"
-                        f"= {n * p1} + {n * p2} = {attendu1} €.\n"
-                        f"2. {attendu1} + {frais} = {attendu2} €."
-                    )
-    
-                    libelle1 = "Prix du matériel"
-                    libelle2 = "Coût total de l'atelier"
-    
-                elif modele == "comparaison":
-                    prix_a = p1 + p2
-                    prix_b = p1
-    
-                    supplement = random.randint(2, 5)
-        
-                    attendu1 = n * (p1 + p2)
-                    attendu2 = attendu1 + supplement * p2
-        
-                    enonce = (
-                        f"Un club achète {n} lots de matériel. "
-                        f"Chaque lot contient un {objet1} à {p1} € "
-                        f"et un {objet2} à {p2} €.\n\n"
-                        f"Le club achète également {supplement} "
-                        f"{objet2}s supplémentaires à {p2} € chacun.\n\n"
-                        f"1. Combien coûtent les {n} lots ?\n"
-                        f"2. Quel est le prix total de l'achat ?"
-                    )
-        
-                    correction = (
-                        f"1. Prix des lots :\n"
-                        f"{n} × ({p1} + {p2})\n"
-                        f"= {n} × {p1} + {n} × {p2}\n"
-                        f"= {n * p1} + {n * p2}\n"
-                        f"= {attendu1} €.\n\n"
-                        f"2. Prix des objets supplémentaires :\n"
-                        f"{supplement} × {p2} = {supplement * p2} €.\n"
-                        f"Prix total : {attendu1} + {supplement * p2} "
-                        f"= {attendu2} €."
-                    )
-        
-                    libelle1 = "Prix des lots"
-                    libelle2 = "Prix total de l'achat"
-
-                elif modele == "erreur":
-                    attendu1 = n * p1 + p2
-                    attendu2 = n * (p1 + p2)
-    
-                    enonce = (
-                        f"Un atelier prépare {n} kits. "
-                        f"Chaque kit contient du matériel à {p1} € "
-                        f"et un accessoire à {p2} €.\n\n"
-                        f"Pour calculer le prix total, Lila écrit : "
-                        f"{n} × {p1} + {p2}.\n\n"
-                        f"1. Quel résultat trouve Lila ?\n"
-                        f"2. Quel est le prix total correct des kits ?"
-                    )
-    
-                    correction = (
-                        f"1. Calcul de Lila : {n} × {p1} + {p2} "
-                        f"= {n * p1} + {p2} = {attendu1} €.\n"
-                        f"2. Lila a oublié de multiplier "
-                        f"le prix de l'accessoire par {n}.\n"
-                        f"Le calcul correct est :\n"
-                        f"{n} × ({p1} + {p2}) "
-                        f"= {n} × {p1} + {n} × {p2}\n"
-                        f"= {n * p1} + {n * p2} = {attendu2} €."
-                    )
-    
-                    libelle1 = "Résultat trouvé par Lila"
-                    libelle2 = "Prix total correct"
-
-            elif difficulte == 2:
-                n = random.randint(6, 15)
-                prix = random.randint(12, 25)
-                remise = random.randint(2, 8)
-                livraison = random.randint(5, 15)
-    
-                produit = random.choice([
-                    "jeux de cartes",
-                    "mangas d'occasion",
-                    "kits créatifs"
-                ])
-    
-                attendu1 = n * prix
-                prix_remise = n * (prix - remise)
-                depense = prix_remise + livraison
-    
-                budget = depense + random.randint(20, 80)
-                attendu2 = budget - depense
-    
-                enonce = (
-                    f"Une association dispose d'un budget "
-                    f"de {budget} €.\n\n"
-                    f"Elle commande {n} {produit}.\n"
-                    f"Le prix affiché est de {prix} € par article.\n"
-                    f"Le vendeur accorde ensuite une remise "
-                    f"de {remise} € sur chaque article.\n"
-                    f"La livraison coûte {livraison} €.\n\n"
-                    f"1. Quel est le prix total des articles "
-                    f"au prix affiché, hors livraison ?\n"
-                    f"2. Combien d'argent restera-t-il "
-                    f"sur le budget après paiement ?"
-                )
-    
-                correction = (
-                    f"1. Prix initial :\n"
-                    f"{n} × {prix} = {attendu1} €.\n\n"
-                    f"2. Réduction totale :\n"
-                    f"{n} × {remise} = {n * remise} €.\n"
-                    f"Prix après réduction :\n"
-                    f"{n} × ({prix} - {remise}) "
-                    f"= {attendu1} - {n * remise} "
-                    f"= {prix_remise} €.\n"
-                    f"Avec la livraison :\n"
-                    f"{prix_remise} + {livraison} "
-                    f"= {depense} €.\n"
-                    f"Budget restant :\n"
-                    f"{budget} - {depense} = {attendu2} €."
-                )
-    
-                libelle1 = "Prix initial des articles"
-                libelle2 = "Budget restant"
-
-
-            else:
-                na = random.randint(7, 13)
-                nb = random.randint(5, 11)
-    
-                p1 = random.randint(3, 7)
-                p2 = random.randint(2, 6)
-                p3 = random.randint(4, 9)
-                p4 = random.randint(2, 7)
-    
-                remise = random.randint(2, 4)
-                livraison = random.randint(6, 18)
-    
-                cout_a = na * (p1 + p2)
-                cout_b = nb * (p3 + p4)
-    
-                attendu1 = cout_a + cout_b
-    
-                remise_totale = nb * remise
-                depense = attendu1 - remise_totale + livraison
-    
-                budget = depense + random.randint(30, 90)
-                attendu2 = budget - depense
-    
-                enonce = (
-                    f"Un club dispose d'un budget de {budget} €.\n\n"
-                    f"Il commande {na} lots A contenant chacun "
-                    f"un carnet à {p1} € et un crayon à {p2} €.\n\n"
-                    f"Il commande également {nb} lots B contenant "
-                    f"chacun un album à {p3} € et un feutre à {p4} €.\n\n"
-                    f"Le vendeur accorde ensuite une remise de "
-                    f"{remise} € sur chaque lot B.\n"
-                    f"La livraison coûte {livraison} €.\n\n"
-                    f"1. Quel est le coût total des lots A et B "
-                    f"avant remise, hors livraison ?\n"
-                    f"2. Combien d'argent restera-t-il au club "
-                    f"après paiement ?"
-                )
-    
-                correction = (
-                    f"1. Coût des lots A :\n"
-                    f"{na} × ({p1} + {p2}) "
-                    f"= {na} × {p1} + {na} × {p2} "
-                    f"= {cout_a} €.\n\n"
-                    f"Coût des lots B :\n"
-                    f"{nb} × ({p3} + {p4}) "
-                    f"= {nb} × {p3} + {nb} × {p4} "
-                    f"= {cout_b} €.\n\n"
-                    f"Coût total avant remise :\n"
-                    f"{cout_a} + {cout_b} = {attendu1} €.\n\n"
-                    f"2. Remise totale :\n"
-                    f"{nb} × {remise} = {remise_totale} €.\n"
-                    f"Dépense après remise et livraison :\n"
-                    f"{attendu1} - {remise_totale} "
-                    f"+ {livraison} = {depense} €.\n"
-                    f"Budget restant :\n"
-                    f"{budget} - {depense} = {attendu2} €."
-                )
-    
-                libelle1 = "Coût total avant remise"
-                libelle2 = "Budget restant"
-            
-            champs_reponse = [
-                {
-                    "id": "question_1",
-                    "question": 1,
-                    "libelle": libelle1,
-                    "type": "nombre",
-                    "attendu": attendu1,
-                    "unite": "€"
-                },
-                {
-                    "id": "question_2",
-                    "question": 2,
-                    "libelle": libelle2,
-                    "type": "nombre",
-                    "attendu": attendu2,
-                    "unite": "€"
-                }
-            ]            
     if enonce is None:
         enonce = f"Exercices à développer pour : {partie}"
         correction = "Correction non disponible."
@@ -8285,6 +7754,7 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                         questions_groupees = {
                             q for q, n in comptes_questions.items() if n > 1 and q
                         }
+                        colonnes_jumelles = {}
                         for index, champ in enumerate(champs):
                             numero_question = str(champ.get("question", ""))
                             if not est_distributivite and not division_euclidienne and numero_question in questions_groupees:
@@ -8302,7 +7772,27 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                             )
                     
                             if champ["type"] == "nombre":
-                                if est_distributivite:
+                                if est_distributivite and champ.get("jumelle"):
+                                    # Division euclidienne : quotient et reste côte
+                                    # à côte, sur la ligne de leur calcul.
+                                    if champ["jumelle"] not in colonnes_jumelles:
+                                        col_calcul, col_q, col_r = st.columns(
+                                            [1.2, 0.6, 0.6], gap="small",
+                                            vertical_alignment="top", wrap=False
+                                        )
+                                        with col_calcul:
+                                            st.write(_mc_ligne_calcul(lignes_calcul, champ, index))
+                                        colonnes_jumelles[champ["jumelle"]] = [col_q, col_r]
+                                    with colonnes_jumelles[champ["jumelle"]].pop(0):
+                                        st.text_input(
+                                            etiquette,
+                                            label_visibility="collapsed",
+                                            placeholder=str(champ["libelle"]).split(" ")[0],
+                                            key=cle,
+                                            on_change=enregistrer_reponses_banque_auto,
+                                            args=(numero, champ["id"])
+                                        )
+                                elif est_distributivite:
                                     col_calcul, col_reponse = st.columns(
                                         [1.4, 1],
                                         gap="small",
@@ -8311,7 +7801,7 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                     )
 
                                     with col_calcul:
-                                        st.write(lignes_calcul[index])
+                                        st.write(_mc_ligne_calcul(lignes_calcul, champ, index))
 
                                     with col_reponse:
                                         st.text_input(
@@ -8435,10 +7925,13 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                 statuts_verification = statuts_champs(
                                     exercice["champs_reponse"], saisies_premier_clic
                                 )
-                                bonnes_reponses = sum(
-                                    1 for _, statut in statuts_verification if statut is True
-                                )
-                                total_reponses = len(statuts_verification)
+                                # Score par question : deux cases jumelles
+                                # (quotient, reste) comptent pour une seule.
+                                bilan_questions = bilan_champs(
+                                    exercice["champs_reponse"], saisies_premier_clic
+                                ) or {"bonnes": 0, "total": 0}
+                                bonnes_reponses = bilan_questions["bonnes"]
+                                total_reponses = bilan_questions["total"]
                                 for champ, statut in statuts_verification:
                                     _mc_afficher_retour_question(champ['libelle'], statut)
                                 code = st.session_state.get("code_actuel")

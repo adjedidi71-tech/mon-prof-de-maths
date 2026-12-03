@@ -6,6 +6,7 @@ Les tentatives anciennes / partielles / après correction sont exclues du score.
 
 from html import escape
 from mathicap_diagnostic import premier_bilan, valeur_renseignee
+from mathicap_saisie import groupes_questions
 from mathicap_adaptatif import (analyser_bilan, questions_pedagogiques,
                                 conseil_argumente, resumer_questions)
 
@@ -65,7 +66,8 @@ def _details_selon_regle(exercice, saisies, historique):
         return None
     reponses = {"champs": saisies}
     complet = premier_bilan(exercice, reponses, historique=historique)
-    if not complet or not complet["complet"] or complet["total"] != len(champs):
+    groupes = groupes_questions(champs)
+    if not complet or not complet["complet"] or complet["total"] not in (len(champs), len(groupes)):
         return None
     par_id = {c.get("id"): c for c in champs if c.get("id")}
     resultat = []
@@ -84,6 +86,11 @@ def _details_selon_regle(exercice, saisies, historique):
         if points not in (0, 1):
             return None
         resultat.append(bool(points))
+    if complet["total"] != len(champs):
+        # Cases jumelles (division euclidienne) : une question juste
+        # seulement si toutes ses cases sont justes.
+        par_champ = {id(c): r for c, r in zip(champs, resultat)}
+        resultat = [all(par_champ[id(c)] for c in g) for g in groupes]
     if sum(resultat) != complet["bonnes"]:
         return None
     return resultat

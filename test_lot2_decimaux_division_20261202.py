@@ -183,6 +183,9 @@ class TestRaccordementApp(unittest.TestCase):
 
     def test_anciens_generateurs_retires(self):
         self.assertNotIn('if partie == "Addition, soustraction et multiplication', APP)
+        # Lot 3 : division euclidienne et distributivité retirées aussi.
+        self.assertNotIn('if partie == "Division euclidienne, multiples et diviseurs":', APP)
+        self.assertNotIn('if partie == "Distributivité simple":', APP)
         self.assertNotIn('elif partie == "Division par un nombre décimal":', APP)
 
 

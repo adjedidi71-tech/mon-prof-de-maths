@@ -113,6 +113,35 @@ def enrichir_banque(bank):
             f'On additionne les chiffres : {" + ".join(str(c) for c in str(n))} = {somme}. '
             f'Comme {somme} est un multiple de 9, {n} est divisible par 9.',3))
 
+    # Lot 3 (3/12/2026) : questions écartées des exercices à réponse numérique
+    # (décision d'Amor : « combien de diviseurs » et « oui/non » vont au QCM).
+    for i, n in enumerate((12, 18, 20, 24, 28, 30, 36, 40, 45, 16), 1):
+        diviseurs = [k for k in range(1, n + 1) if n % k == 0]
+        c = len(diviseurs)
+        a['euclidienne'].append(_num(f'plus_e_nbdiv_{i:02}',
+            f'Combien de diviseurs le nombre {n} a-t-il ?', c, [c - 1, c + 1, c - 2],
+            f'Diviseurs de {n} : {", ".join(map(str, diviseurs))}. Il y en a {c}.', 2))
+    cas_oui_non = [(147, 9), (147, 3), (234, 9), (235, 5), (372, 3), (312, 2),
+                   (405, 10), (585, 9), (225, 3), (452, 9)]
+    for i, (n, d) in enumerate(cas_oui_non, 1):
+        oui = n % d == 0
+        if d in (3, 9):
+            chiffres = [int(x) for x in str(n)]
+            somme = sum(chiffres)
+            raison = (f'la somme de ses chiffres, {" + ".join(map(str, chiffres))} = {somme}, '
+                      f'{"est" if somme % d == 0 else "n’est pas"} un multiple de {d}')
+        else:
+            raison = f'son chiffre des unités est {n % 10}'
+        bonne, contraire = ('Oui', 'Non') if oui else ('Non', 'Oui')
+        a['euclidienne'].append(_texte(f'plus_e_ouinon_{i:02}',
+            f'{n} est-il divisible par {d} ?',
+            f'{bonne}, car {raison}.',
+            [f'{contraire}, car {raison}.',
+             f'{contraire}, car {n} est un nombre {"pair" if n % 2 == 0 else "impair"}.',
+             'On ne peut pas le savoir sans poser la division.'],
+            f'Critère de divisibilité par {d} : {raison}. Donc {n} '
+            f'{"est" if oui else "n’est pas"} divisible par {d}.', 2))
+
     # Division décimale : le choix de la transformation et le quotient.
     cas_decimal = [('0,7',12),('0,3',14),('0,4',9),('0,6',8),('0,25',24),
                    ('0,5',18),('1,2',7),('0,8',15),('1,5',6),('2,5',8),

@@ -151,14 +151,60 @@ def saisies_invalides(champs, saisies):
             for champ, statut in statuts_champs(champs, saisies) if statut == INVALIDE]
 
 
+def groupes_questions(champs):
+    """Champs évaluables regroupés par question : [[champ], [quotient, reste], …].
+
+    Deux cases jumelles (même clé `jumelle`, division euclidienne) forment UNE
+    question (décision d'Amor du 2/12/2026). Tout autre champ est seul.
+    """
+    groupes, par_jumelle = [], {}
+    for champ in champs or []:
+        if not isinstance(champ, dict) or champ.get("type") == "texte_libre":
+            continue
+        cle = champ.get("jumelle")
+        if cle and cle in par_jumelle:
+            par_jumelle[cle].append(champ)
+            continue
+        groupe = [champ]
+        groupes.append(groupe)
+        if cle:
+            par_jumelle[cle] = groupe
+    return groupes
+
+
+def statut_groupe(statuts):
+    """Statut d'une question à partir de ceux de ses cases.
+
+    Une case illisible bloque la question ; une case vide la rend
+    « manquante » ; sinon la question est juste seulement si TOUTES ses
+    cases sont justes.
+    """
+    if any(s == INVALIDE for s in statuts):
+        return INVALIDE
+    if any(s is MANQUANT for s in statuts):
+        return MANQUANT
+    return JUSTE if all(s is JUSTE for s in statuts) else FAUX
+
+
+def statuts_questions(champs, saisies):
+    """[(cases de la question, statut de la question)], dans l'ordre."""
+    par_id = {id(c): s for c, s in statuts_champs(champs, saisies)}
+    return [(groupe, statut_groupe([par_id[id(c)] for c in groupe]))
+            for groupe in groupes_questions(champs) if all(id(c) in par_id for c in groupe)]
+
+
 def bilan_champs(champs, saisies):
-    """{'bonnes', 'total', 'complet', 'invalides'} ; None sans champ évaluable."""
+    """{'bonnes', 'total', 'complet', 'invalides'} ; None sans champ évaluable.
+
+    Compté par question : deux cases jumelles valent une seule question.
+    """
     statuts = statuts_champs(champs, saisies)
     if not statuts:
         return None
+    questions = statuts_questions(champs, saisies)
     return {
-        "bonnes": sum(1 for _, s in statuts if s is JUSTE),
-        "total": len(statuts),
+        "bonnes": sum(1 for _, s in questions if s is JUSTE),
+        "total": len(questions),
         "complet": all(s is not MANQUANT and s != INVALIDE for _, s in statuts),
         "invalides": [c for c, s in statuts if s == INVALIDE],
     }
