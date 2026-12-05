@@ -44,7 +44,7 @@ DEFAUTS = {
 }
 
 
-def controler(ex, niveau):
+def controler(ex, niveau, calculs_niveau=None):
     """Liste des anomalies d'un exercice complet."""
     pb = []
     champs = ex.get("champs_reponse") or []
@@ -74,6 +74,12 @@ def controler(ex, niveau):
     texte = ex.get("enonce", "") + "\n" + ex.get("correction", "")
     pb += [nom for nom, motif in DEFAUTS.items() if re.search(motif, texte)]
     if niveau <= 5:
+        # Répartition (Amor, 5/12/2026) : tous les types d'opérations du niveau
+        # sont présents dans chaque exercice.
+        attendus = set(calculs_niveau) if calculs_niveau else set()
+        presents = {c.get("gabarit") for c in champs}
+        if attendus and len(presents) != min(len(attendus), 4):
+            pb.append(f"{len(presents)} types d'opérations sur {len(attendus)}")
         lignes = [l for l in ex["enonce"].split("\n") if re.match(r"\d\. ", l)]
         if len(lignes) != len(set(l[3:] for l in lignes)):
             pb.append("deux calculs identiques")
@@ -110,7 +116,7 @@ for nom, generer in PARTIES.items():
                 vus.add(ex["id"])
             else:
                 vus.update(c.get("gabarit") for c in ex["champs_reponse"])
-            pb = controler(ex, niveau)
+            pb = controler(ex, niveau, MODELES[nom][0].get(niveau))
             if pb:
                 anomalies += 1
                 if len(detail) < 30:
