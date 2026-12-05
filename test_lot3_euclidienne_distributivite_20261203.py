@@ -160,7 +160,20 @@ class TestGabaritsDistributivite(unittest.TestCase):
                         random.seed(i)
                         expr, valeur, correction = gabarit(i % 4)
                         self.assertGreater(valeur, 0)
-                        if "…" in expr:
+                        if expr.startswith("Sachant que "):
+                            # N4 (5/12/2026) : « Sachant que …, alors … = … + … ».
+                            donnees, egalite = expr[len("Sachant que "):].split(", alors ")
+                            for donnee in donnees.split(" et "):
+                                gauche, droite = donnee.split(" = ")
+                                self.assertAlmostEqual(evaluer(gauche), evaluer(droite),
+                                                       delta=1e-6)
+                            verifier_expression(self, egalite, valeur)
+                            self.assertTrue(correction.endswith(f"{nombre_fr(valeur)}."))
+                            etapes = correction.split(". Le nombre manquant")[0].split(" = ")
+                            for etape in etapes:
+                                self.assertAlmostEqual(evaluer(etape), evaluer(etapes[0]),
+                                                       delta=1e-6)
+                        elif "…" in expr:
                             verifier_expression(self, expr, valeur)
                             self.assertTrue(correction.endswith(f"{nombre_fr(valeur)}."))
                         else:
@@ -184,7 +197,7 @@ class TestGabaritsDistributivite(unittest.TestCase):
                 for i in range(100):
                     random.seed(i)
                     expr, _, _ = gabarit(i % 4)
-                    self.assertNotRegex(re.sub(r"sachant que", "", expr), r"\b[a-z]\b")
+                    self.assertNotRegex(re.sub(r"[Ss]achant que|alors", "", expr), r"\b[a-z]\b")
 
     def test_n3_decimaux(self):
         for gabarit in b.GABARITS_CALCUL_DISTRIBUTIVITE[3].values():

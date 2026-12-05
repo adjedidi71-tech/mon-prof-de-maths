@@ -1709,7 +1709,7 @@ def generer_division_euclidienne(niveau):
 
 PARTIE_DISTRIBUTIVITE = "Distributivité simple"
 CONSIGNE_DISTRIBUTIVITE = "Calcule astucieusement, en utilisant la distributivité :"
-CONSIGNE_DISTRIBUTIVITE_N4 = "Calcule à l'aide du résultat donné :"
+CONSIGNE_DISTRIBUTIVITE_N4 = "Complète en utilisant le résultat donné :"
 CONSIGNE_DISTRIBUTIVITE_N5 = "Complète l'égalité :"
 
 
@@ -1812,58 +1812,76 @@ def dis_n3_g3(rang):
                                 f"{_t(d)} × 1", _t(d))
 
 
-# E. N4 : utiliser un résultat donné.
+# E. N4 : utiliser un résultat donné. L'élève complète le calcul : le nombre
+# demandé oblige à passer par la distributivité (demande d'Amor du 5/12/2026 :
+# la seule case du résultat final se calculait sans la méthode).
+
+def _n4_complete(donnee, egalite, etapes, valeur, manquant):
+    """« Sachant que …, alors … = … + … » ; correction complète, puis le nombre."""
+    affiche = f"Sachant que {donnee}, alors {egalite}"
+    correction = (f"{_chaine(*etapes, valeur)}. Le nombre manquant est {manquant}.")
+    return affiche, correction
+
 
 def dis_n4_g1(rang):
-    """a × (b ± 1) ou a × (b + 10), sachant a × b"""
+    """a × (b ± 1) ou a × (b + 10) = a × b ± …, sachant a × b"""
     a = random.randint(12, 40 + 10 * rang)
     b = random.randint(11, 30)
     p = a * b
     ajout = random.choice((1, -1, 10))
     if ajout > 0:
         expr = f"{a} × {b + ajout}"
-        etapes = (f"{a} × ({b} + {ajout})", f"{a} × {b} + {a} × {ajout}",
+        egalite = f"{expr} = {_fr(p)} + …"
+        etapes = (expr, f"{a} × ({b} + {ajout})", f"{a} × {b} + {a} × {ajout}",
                   f"{_fr(p)} + {_fr(a * ajout)}")
+        manquant = a * ajout
     else:
         expr = f"{a} × {b - 1}"
-        etapes = (f"{a} × ({b} {MOINS} 1)", f"{a} × {b} {MOINS} {a} × 1",
+        egalite = f"{expr} = {_fr(p)} {MOINS} …"
+        etapes = (expr, f"{a} × ({b} {MOINS} 1)", f"{a} × {b} {MOINS} {a} × 1",
                   f"{_fr(p)} {MOINS} {a}")
-    valeur = a * (b + ajout)
-    affiche = f"{expr}, sachant que {a} × {b} = {_fr(p)}"
-    return affiche, valeur, _chaine(expr, *etapes, _fr(valeur))
+        manquant = a
+    affiche, correction = _n4_complete(f"{a} × {b} = {_fr(p)}", egalite, etapes,
+                                       _fr(a * (b + ajout)), _fr(manquant))
+    return affiche, manquant, correction
 
 
 def dis_n4_g2(rang):
-    """a × (100m + n), sachant a × m et a × n"""
+    """a × (100m + n) = … + a × n, sachant a × m et a × n"""
     a = random.randint(12, 49)
     m, n = random.sample(range(2, 10), 2)
     nombre = 100 * m + n
-    valeur = a * nombre
-    affiche = (f"{a} × {nombre}, sachant que {a} × {m} = {a * m} "
-               f"et {a} × {n} = {a * n}")
     expr = f"{a} × {nombre}"
-    return affiche, valeur, _chaine(expr, f"{a} × ({100 * m} + {n})",
-                                    f"{a} × {100 * m} + {a} × {n}",
-                                    f"{_fr(a * 100 * m)} + {a * n}", _fr(valeur))
+    manquant = a * 100 * m
+    affiche, correction = _n4_complete(
+        f"{a} × {m} = {a * m} et {a} × {n} = {a * n}",
+        f"{expr} = … + {a * n}",
+        (expr, f"{a} × ({100 * m} + {n})", f"{a} × {100 * m} + {a} × {n}",
+         f"{_fr(manquant)} + {a * n}"),
+        _fr(a * nombre), _fr(manquant))
+    return affiche, manquant, correction
 
 
 def dis_n4_g3(rang):
-    """(a ± 1) × b, sachant a × b (décimaux)"""
+    """(a ± 1) × b = a × b ± …, sachant a × b (décimaux)"""
     a = _dixiemes(21, 99)
     b = _dixiemes(11, 99)
     p = a * b // 100
     if random.random() < 0.5:
         expr = f"{_t(a + 100)} × {_t(b)}"
-        etapes = (f"({_t(a)} + 1) × {_t(b)}", f"{_t(a)} × {_t(b)} + 1 × {_t(b)}",
+        egalite = f"{expr} = {_t(p)} + …"
+        etapes = (expr, f"({_t(a)} + 1) × {_t(b)}", f"{_t(a)} × {_t(b)} + 1 × {_t(b)}",
                   f"{_t(p)} + {_t(b)}")
         valeur = p + b
     else:
         expr = f"{_t(a - 100)} × {_t(b)}"
-        etapes = (f"({_t(a)} {MOINS} 1) × {_t(b)}", f"{_t(a)} × {_t(b)} {MOINS} 1 × {_t(b)}",
-                  f"{_t(p)} {MOINS} {_t(b)}")
+        egalite = f"{expr} = {_t(p)} {MOINS} …"
+        etapes = (expr, f"({_t(a)} {MOINS} 1) × {_t(b)}",
+                  f"{_t(a)} × {_t(b)} {MOINS} 1 × {_t(b)}", f"{_t(p)} {MOINS} {_t(b)}")
         valeur = p - b
-    affiche = f"{expr}, sachant que {_t(a)} × {_t(b)} = {_t(p)}"
-    return affiche, _c(valeur), _chaine(expr, *etapes, _t(valeur))
+    affiche, correction = _n4_complete(f"{_t(a)} × {_t(b)} = {_t(p)}", egalite, etapes,
+                                       _t(valeur), _t(b))
+    return affiche, _c(b), correction
 
 
 # E. N5 : compléter une égalité (le nombre manquant est noté « … »).
