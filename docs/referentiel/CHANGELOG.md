@@ -1,0 +1,190 @@
+# MathiCap — Historique des règles et des décisions
+
+| Champ | Valeur |
+|---|---|
+| Statut | **Document vivant** — on ajoute, on ne réécrit jamais le passé |
+| Créé le | 3 décembre 2026 |
+| Rôle | Trace datée de chaque règle ou décision : qui l'a validée, ce qu'elle change, si elle est appliquée dans le code |
+| Liens | [Index](README.md) · [Points ouverts](POINTS_OUVERTS.md) · [Feuille de route](FEUILLE_DE_ROUTE.md) |
+
+## Mode d'emploi
+
+- Ajouter les nouvelles entrées **en haut** de la section « Entrées ».
+- Ne jamais supprimer ni modifier une entrée passée. Pour corriger, ajouter une nouvelle entrée qui la remplace et le dire.
+- Trois statuts à ne pas confondre :
+  - **Proposée** : suggestion, pas encore acceptée par Amor.
+  - **Validée** : acceptée par Amor (date et forme de l'accord).
+  - **Mise en œuvre** : appliquée dans le code de `main` (PR ou commit cité).
+- Les entrées antérieures au 3/12/2026 ont été **reconstituées** à partir de `HANDOFF.md`, du guide maître V2, des rapports d'audit et des décisions notées dans le projet. Leur date est celle de la décision quand elle est connue.
+
+Modèle d'entrée :
+
+```
+### AAAA-MM-JJ — Titre court
+- Document : …
+- Règle ou décision : …
+- Ancienne formulation : … (ou « — » si nouvelle)
+- Nouvelle formulation : …
+- Raison : …
+- Validation : Amor, le …, sous la forme … (ou « non validée »)
+- Conséquences code et tests : …
+- Mise en œuvre : faite (PR/commit) · à faire · partielle · sans objet
+```
+
+## Entrées
+
+### 2026-12-03 — Pondération : principe confirmé, formule à proposer
+- Document : [règles de progression](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 5.4 ; [points ouverts](POINTS_OUVERTS.md) D5.
+- Règle ou décision : le principe (×1 sur les 20 premières questions, coefficient croissant jusqu'à ×2 dans une fenêtre de 80, fenêtre glissante, historique conservé) est confirmé ; la formule exacte n'est pas validée.
+- Ancienne formulation : —
+- Nouvelle formulation : inchangée ; constat ajouté : non appliquée dans le code (taux non pondéré dans `mathicap_adaptatif.py`).
+- Raison : rappel transmis par Amor (réponse de ChatGPT) le 3/12/2026.
+- Validation : principe validé ; **formule non validée**. Consigne d'Amor : développer et faire valider la formule plus tard, après la fin de N1–N6.
+- Conséquences code et tests : aucune pour l'instant.
+- Mise en œuvre : à faire (étape 2).
+
+### 2026-12-03 — Chapitre 1 complet d'abord ; le dépôt fait foi pour le N1–N9
+- Document : [feuille de route](FEUILLE_DE_ROUTE.md) § 1 ; [référentiel N1–N9](pedagogie/REFERENTIEL_N1_N9_CHAPITRE1.md).
+- Règle ou décision : (D1) les 5 modules du chapitre 1 sont terminés avant le chapitre 2 ; (D2) le fichier du dépôt fait foi pour le référentiel N1–N9, le document Claude Docs devient une archive.
+- Ancienne formulation : D1 et D2 « proposés ».
+- Nouvelle formulation : validés.
+- Raison : réponse d'Amor aux deux premières décisions.
+- Validation : Amor, 3/12/2026, en conversation (« oui »). Priorité fixée : terminer N1–N6 avant de reprendre les modules.
+- Conséquences code et tests : aucune. Renvoi du guide V2 § 13 vers le dépôt à faire au lot 5.
+- Mise en œuvre : sans objet.
+
+### 2026-12-03 — Création du référentiel documentaire central
+- Document : `docs/referentiel/` (README, CHANGELOG, feuille de route, points ouverts, structure de référence, référentiel N1–N9, règles de progression, carte des modules, règles de travail).
+- Règle ou décision : un dossier unique fait autorité ; la règle validée guide le code.
+- Ancienne formulation : règles réparties entre `HANDOFF.md`, le guide V2, un document Claude Docs et les conversations.
+- Nouvelle formulation : voir le [README](README.md).
+- Raison : demande d'Amor du 3/12/2026 (mémoire officielle et durable du projet).
+- Validation : **proposée** — en attente de la relecture d'Amor et de son accord pour fusionner la branche documentaire.
+- Conséquences code et tests : aucune. Aucun fichier de l'application ni de la banque modifié.
+- Mise en œuvre : sans objet.
+
+### 2026-12-03 — Règles de progression, diagnostic autonome et conseils pédagogiques
+- Document : [progression/REGLES_PROGRESSION_DIAGNOSTIC.md](progression/REGLES_PROGRESSION_DIAGNOSTIC.md).
+- Règle ou décision : document de référence d'Amor regroupant les règles **validées avant le 3/12** (dates exactes non retrouvées) : deux indicateurs séparés (« Exercices travaillés », « Réussite autonome ») ; diagnostic par chapitre **et** niveau ; minimum de 20 questions autonomes ; seuil de 80 % ; pondération sur une fenêtre glissante de 80 questions (×1 puis jusqu'à ×2) ; conseil seulement, jamais de montée automatique ; N9 sans N10 ; problèmes N7–N9 traités en bloc ; bouton d'entraînement ciblé seulement si difficulté répétée (option C) ; suppression d'une série = disparition de ses statistiques.
+- Ancienne formulation : critère « trois séries » pour le passage de niveau.
+- Nouvelle formulation : nombre de questions autonomes évaluées (minimum 20).
+- Raison : le nombre de séries n'est pas un critère fiable.
+- Validation : Amor, document transmis le 3/12/2026 (« prends note, ne change rien »). Six points restent **à confirmer** (D5 à D10 des [points ouverts](POINTS_OUVERTS.md)).
+- Conséquences code et tests : 7 écarts constatés (§ 8.1 du document), dont la pondération absente et le seuil de 10 questions en N1–N6.
+- Mise en œuvre : **partielle** (étape 2 de la feuille de route).
+
+### 2026-12-02 — « Voir la correction » reste accessible avant la vérification
+- Document : règles de progression (§ 4.3) ; comportement de l'application.
+- Règle ou décision : le bouton reste disponible avant toute vérification ; l'exercice consulté est exclu de la réussite autonome.
+- Ancienne formulation : — (question posée par Claude).
+- Nouvelle formulation : pas de changement.
+- Raison : choix d'Amor.
+- Validation : Amor, 2/12/2026, en conversation.
+- Conséquences code et tests : aucune. Idée liée en attente (D16) : enregistrer les réponses justes données avant la consultation.
+- Mise en œuvre : sans objet.
+
+### 2026-12-02 — Lot 2 N1–N6 : Décimaux et Division par un décimal
+- Document : [référentiel N1–N9](pedagogie/REFERENTIEL_N1_N9_CHAPITRE1.md) § 4 ; guide V2 § 13.3.
+- Règle ou décision : 37 gabarits ; décimaux tirés en centièmes entiers ; Priorités N1 sans quatre nombres identiques ; plus aucune case `number_input` en N1–N6.
+- Ancienne formulation : point décimal et résultats négatifs possibles.
+- Nouvelle formulation : conforme au référentiel.
+- Raison : référentiel N1–N9 validé.
+- Validation : Amor, après test Streamlit, 2/12/2026.
+- Conséquences code et tests : `banque_n1_n6.py`, `test_lot2_decimaux_division_20261202.py`, audit `docs/production/audits/lot2_n1n6_20261202/`.
+- Mise en œuvre : faite (PR #7, commit `5135752`).
+
+### 2026-12-02 — Lot 1 N1–N6 : Priorités opératoires
+- Document : référentiel N1–N9 § 4 ; guide V2 § 13.3.
+- Règle ou décision : module `banque_n1_n6.py`, 18 gabarits, 4 questions par exercice, saisie par `mathicap_saisie.py`.
+- Ancienne formulation : gabarits dans `app.py`, une case par exercice, résultats négatifs en N3 (40 %).
+- Nouvelle formulation : conforme au référentiel.
+- Raison : référentiel N1–N9 validé.
+- Validation : Amor, après test Streamlit (N1 à N6, « Ma progression »), 2/12/2026.
+- Conséquences code et tests : `test_lot1_n1_n6_priorites_20261202.py`, audit `docs/production/audits/lot1_n1n6_20261202/`.
+- Mise en œuvre : faite (PR #6, commit `d1291ef`).
+
+### 2026-12-02 — Cases jumelles pour la division euclidienne
+- Document : référentiel N1–N9 § 3 B ; guide V2 § 13.2.
+- Règle ou décision : quotient + reste = une seule question, juste seulement si les deux sont justes ; correction case par case ; case vide = « Réponse manquante » ; saisie illisible = blocage ; diagnostic sur la division entière.
+- Ancienne formulation : — (nouvelle règle).
+- Nouvelle formulation : ci-dessus.
+- Raison : garder « une question = une case » tout en permettant la division euclidienne.
+- Validation : Amor, 2/12/2026.
+- Conséquences code et tests : lot 3 (affichage, notation, regroupement par métadonnée `question`).
+- Mise en œuvre : **à faire** (lot 3).
+
+### 2026-12-02 — Référentiel N1 à N9 du chapitre 1 et ses 5 points
+- Document : [pedagogie/REFERENTIEL_N1_N9_CHAPITRE1.md](pedagogie/REFERENTIEL_N1_N9_CHAPITRE1.md).
+- Règle ou décision : N1–N3 calcul pur ; N4–N5 calculs composés ; N6 problèmes simples sans mélange ; 4 questions (cases) de N1 à N7, 5 en N8–N9 ; difficulté croissante aussi de Q1 à Q4 ; au moins 3 gabarits par case ; réponses numériques seulement ; vérifier le programme de 5e avant le lot 3 ; Priorités en premier ; texte « Je m'entraîne » = « Calculs composés et problèmes simples — niveaux 4 à 6 » ; anciennes séries non recalculées.
+- Ancienne formulation : N1–N6 sans rôle précis par niveau, nombre de cases variable (inventaire du 2/12).
+- Nouvelle formulation : ci-dessus.
+- Raison : progression plate et défauts relevés par l'inventaire N1–N6.
+- Validation : Amor, 2/12/2026 (découpage, puis les 5 points).
+- Conséquences code et tests : lots 1 à 5.
+- Mise en œuvre : **partielle** (lots 1 et 2 faits).
+
+### 2026-12-02 — Structure pédagogique de référence (5 modules)
+- Document : [pedagogie/STRUCTURE_PEDAGOGIQUE_REFERENCE.md](pedagogie/STRUCTURE_PEDAGOGIQUE_REFERENCE.md).
+- Règle ou décision : Cours, QCM, Exercices, Fiche de révision, Évaluation chronométrée, dans cet ordre ; navigation libre ; modules non fusionnés ; durée et nombre de questions de l'évaluation non fixés.
+- Ancienne formulation : — (formalisation).
+- Nouvelle formulation : voir le document.
+- Raison : fixer le parcours de l'élève avant toute réorganisation.
+- Validation : Amor, document fourni le 2/12/2026 (PDF).
+- Conséquences code et tests : écarts listés dans la [feuille de route](FEUILLE_DE_ROUTE.md) § 2.
+- Mise en œuvre : **partielle** (fiche et évaluation absentes).
+
+### 2026-12-02 — Notification courte pour une saisie illisible
+- Document : guide V2 § 11.1.
+- Règle ou décision : message « Écris seulement un nombre, ou laisse la case vide. », identique pour l'exercice principal et l'exercice similaire.
+- Ancienne formulation : message plus long.
+- Validation : Amor, 2/12/2026.
+- Conséquences code et tests : `test_notification_saisie_20261202.py`.
+- Mise en œuvre : faite (PR #4).
+
+### 2026-12-02 — Familles de raisonnement (lot C)
+- Document : guide V2 § 12.
+- Règle ou décision : 8 familles (F1 à F8) ; au plus 2 exercices d'une même famille dans une série de 5 ; l'historique de l'élève reste prioritaire. Ajustement : « lots entiers + comparaison A/B » = F3 (P8-M04 passe de F4 à F3).
+- Ancienne formulation : aucune règle de variété du raisonnement.
+- Validation : Amor, 2/12/2026, après test N7, N8, N9.
+- Conséquences code et tests : `mathicap_familles.py`, sélecteur dans `app.py`, `test_lotC_familles_20261202.py`.
+- Mise en œuvre : faite (PR #3).
+
+### 2026-12-02 — Écriture des nombres, euros, unités et accords
+- Document : guide V2 § 11.2 et § 11.3.
+- Règle ou décision : montant entier sans « ,00 » (15 €), même à côté de centimes ; montant décimal à 2 décimales (0,60 €) ; espace des milliers (19 600) ; « 1.000 » refusé comme ambigu ; dictionnaire des unités ; accord au singulier après « 1 ».
+- Ancienne formulation : « 15,00 € », « 19600 », « 1 fanions ».
+- Validation : Amor, 2/12/2026, après test Streamlit.
+- Conséquences code et tests : `mathicap_format.py`, `mathicap_unites.py`, `mathicap_accord.py` ; tests lot 4 bis et 4 ter.
+- Mise en œuvre : faite (PR #2).
+
+### 2026-12-02 — Pas de résultat négatif au chapitre 1
+- Document : guide V2 § 11.4.
+- Règle ou décision : aucune réponse attendue négative ; dans les corrections, comparer puis soustraire le plus petit du plus grand. P9-M12 : tirages à bénéfice négatif régénérés (0 € admis).
+- Validation : Amor, 2/12/2026.
+- Mise en œuvre : faite (PR #2).
+
+### 2026-12-02 — Lecture unique des saisies et saisie illisible
+- Document : guide V2 § 11.1 ; règles de progression § 3.3 et § 4.3.
+- Règle ou décision : `mathicap_saisie.py` est la seule règle de lecture des nombres. Une saisie illisible (« d ») bloque la vérification et **rien n'est compté** (score, diagnostic, réussite autonome, Supabase). Dans l'activité (« Exercices travaillés »), la case compte comme remplie. Une case vide donne « Réponse manquante » et compte comme non réussie.
+- Ancienne formulation : plusieurs conversions dispersées ; saisie non numérique comptée fausse.
+- Raison : cohérence entre exercice principal, exercice similaire et diagnostic.
+- Validation : Amor, 2/12/2026 (le comptage dans l'activité est son choix : ne pas changer).
+- Mise en œuvre : faite (PR #2, PR #4).
+
+### 2026-12-01 — Arbitrages pédagogiques du lot 3 (problèmes N7–N9)
+- Document : `HANDOFF.md` § 14.
+- Règle ou décision : P8-M24 Q5 « Combien de minutes resteront… ou manqueront… » (réponse positive) ; P7-M09 Q4 « Combien de pièces lui manque-t-il… » ; aucune forme « signé(e) » dans les questions ; annotations P8-M03 Q1–Q3 en R, P8-M15 Q5 en B.
+- Validation : Amor, 1/12/2026.
+- Mise en œuvre : faite (PR #2).
+
+### 2026-12-01 — Clôture du chapitre 1 (N7–N9) et capitalisation V2
+- Document : `HANDOFF.md` § 12 ; guide maître V2.
+- Règle ou décision : banque de 76 modèles (26/24/26) validée ; exercices similaires pour les 76 modèles ; guide V2 et kit de production pour les chapitres suivants ; pas de reclassement rétroactif des modèles validés.
+- Validation : Amor, 1/12/2026 (« test ok »).
+- Mise en œuvre : faite (commits `54ec7f8`, `9f6d812`).
+
+### 2026-11-20 — Référentiel de difficulté V3.1-E (nouveaux modèles uniquement)
+- Document : `HANDOFF.md` § 5.4 ; guide V2 § 1.
+- Règle ou décision : 5 dimensions descriptives (P, S, C, D, E), marqueurs B, G, X ; aucune pondération numérique ; pas de reclassement des modèles existants.
+- Validation : Amor, 20/11/2026.
+- Mise en œuvre : sans objet (référentiel de conception).
