@@ -38,6 +38,8 @@ def juste(partie, expr, valeur):
     if partie == "EUC":
         texte = expr.split(". ")[-1] if expr.startswith("On donne") else expr
         return oracle_euclidienne(texte) == valeur
+    if expr.startswith("Sachant que "):
+        expr = expr.split(", alors ", 1)[1]
     if "…" in expr:
         gauche, droite = expr.split(" = ")
         return abs(evaluer(gauche) - evaluer(droite.replace("…", str(valeur).replace(".", ",")))) < 1e-6

@@ -450,4 +450,5 @@ Modèles en place à la fin du lot 5 (97 au total) :
 | Distributivité | 3 | 3 | 3 | 3 | 3 | 5 |
 | **Total** | **15** | **17** | **15** | **15** | **16** | **19** |
 
+- Correctif du 5/12/2026 (test d'Amor) : Distributivité N4 « à l'aide du résultat donné ». La case ne prenait que le résultat final, qui se calcule sans la méthode. L'élève complète maintenant le calcul : « Sachant que 28 × 11 = 308, alors 28 × 10 = 308 − … » (réponse 28). La correction garde le calcul complet. N1 à N3 restent tels quels (décision d'Amor).
 - Suite prévue par la feuille de route : pondération du diagnostic (formule à valider par Amor), rééquilibrage N9, chapitre 2.
