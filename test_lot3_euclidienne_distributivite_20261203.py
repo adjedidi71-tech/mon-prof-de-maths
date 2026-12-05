@@ -14,6 +14,9 @@ import re
 import unittest
 
 import banque_n1_n6 as b
+from banque_n1_n6_enrichissement import NOUVEAUX_CALCULS
+
+NOUVEAUX = {i for niveaux in NOUVEAUX_CALCULS.values() for g in niveaux.values() for i in g}
 import mathicap_adaptatif as ma
 import mathicap_diagnostic as md
 import mathicap_saisie as ms
@@ -91,6 +94,8 @@ class TestGabaritsEuclidienne(unittest.TestCase):
     def test_chaque_gabarit_1000_tirages(self):
         for niveau, gabarits in b.GABARITS_CALCUL_EUCLIDIENNE.items():
             for ident, gabarit in gabarits.items():
+                if ident in NOUVEAUX:
+                    continue  # testés dans test_enrichissement_n1n6_20261205
                 with self.subTest(gabarit=ident):
                     for i in range(TIRAGES):
                         random.seed(i)
