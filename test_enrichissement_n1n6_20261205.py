@@ -1,5 +1,5 @@
-"""Enrichissement N1-N6 (5 décembre 2026) : 47 nouveaux modèles, pas encore
-branchés à l'appli (banque_n1_n6_enrichissement.py).
+"""Enrichissement N1-N6 (5 décembre 2026) : 47 nouveaux modèles
+(banque_n1_n6_enrichissement.py), branchés dans les dictionnaires de banque_n1_n6.
 
 Chaque réponse est recalculée à partir du seul texte affiché à l'élève.
 """
@@ -64,11 +64,17 @@ class TestNombreDeModeles(unittest.TestCase):
             total = 0
             for partie, (calculs, _) in ANCIENS.items():
                 nouveaux = e.NOUVEAUX_CALCULS[partie].get(niveau, {})
-                self.assertFalse(set(nouveaux) & set(calculs[niveau]))
-                total += len(nouveaux) + len(calculs[niveau])
+                # Branchés une seule fois, sans écraser un ancien modèle.
+                for ident, gabarit in nouveaux.items():
+                    self.assertIs(calculs[niveau][ident], gabarit)
+                total += len(calculs[niveau])
             self.assertEqual(total, 25, f"N{niveau}")
+        problemes = {"PRI": b.GABARITS_PROBLEMES_PRIORITES, "DEC": b.GABARITS_PROBLEMES_DECIMAUX,
+                     "DIV": b.GABARITS_PROBLEMES_DIVISION_DECIMAL}
+        for partie, nouveaux in e.NOUVEAUX_PROBLEMES.items():
+            for ident, gabarit in nouveaux.items():
+                self.assertIs(problemes[partie][ident], gabarit)
         total = sum(len(p) for _, p in ANCIENS.values())
-        total += sum(len(p) for p in e.NOUVEAUX_PROBLEMES.values())
         self.assertEqual(total, 25, "N6")
 
 
@@ -178,12 +184,12 @@ class TestProblemes(unittest.TestCase):
 
 
 class TestExercicesFusionnes(unittest.TestCase):
-    """Simulation de la fusion : anciens + nouveaux modèles dans un exercice."""
+    """Exercices réels : anciens et nouveaux modèles tirés ensemble."""
 
     def test_exercices_complets(self):
         for partie, (calculs, _) in ANCIENS.items():
             for niveau in range(1, 6):
-                gabarits = dict(calculs[niveau], **e.NOUVEAUX_CALCULS[partie].get(niveau, {}))
+                gabarits = calculs[niveau]
                 vus = set()
                 for i in range(500):
                     random.seed(i)

@@ -1,4 +1,4 @@
-"""Aperçu des 47 nouveaux modèles (non branchés à l'appli), 2 exemples
+"""Aperçu des 47 nouveaux modèles de l'enrichissement, 2 exemples
 corrigés par modèle. Usage, depuis la racine du dépôt :
     python docs/production/enrichissement_n1n6_20261205/generer_apercu.py
 """

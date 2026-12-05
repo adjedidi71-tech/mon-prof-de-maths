@@ -20,6 +20,7 @@ import mathicap_saisie as ms  # noqa: E402
 from test_lot1_n1_n6_priorites_20261202 import evaluer  # noqa: E402
 from test_lot3_euclidienne_distributivite_20261203 import (  # noqa: E402
     oracle_euclidienne, oracle_probleme)
+from test_enrichissement_n1n6_20261205 import oracle_euc  # noqa: E402  (nouveaux modèles)
 
 TIRAGES = 1000
 SORTIE = pathlib.Path(__file__).with_name("RESULTATS.md")
@@ -37,7 +38,10 @@ def defauts_texte(texte):
 def juste(partie, expr, valeur):
     if partie == "EUC":
         texte = expr.split(". ")[-1] if expr.startswith("On donne") else expr
-        return oracle_euclidienne(texte) == valeur
+        try:
+            return oracle_euclidienne(texte) == valeur
+        except AssertionError:  # modèle de l'enrichissement du 5/12/2026
+            return oracle_euc(texte) == valeur
     if expr.startswith("Sachant que "):
         expr = expr.split(", alors ", 1)[1]
     if "…" in expr:

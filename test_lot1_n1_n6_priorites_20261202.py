@@ -14,6 +14,9 @@ import re
 import unittest
 
 import banque_n1_n6 as b
+from banque_n1_n6_enrichissement import NOUVEAUX_PROBLEMES
+
+NOUVEAUX_PROBLEMES_PRI = set(NOUVEAUX_PROBLEMES["PRI"])
 import mathicap_saisie as ms
 from mathicap_format import nombre_fr
 
@@ -119,7 +122,8 @@ class TestExercices(unittest.TestCase):
                 self.assertEqual(lignes[0], b.CONSIGNE_PRIORITES)
                 self.assertEqual(len(set(lignes[1:])), 4)
                 gabarits = {c["gabarit"] for c in ex["champs_reponse"]}
-                self.assertEqual(len(gabarits), 3)
+                # 3 modèles par niveau au lot 1, 5 depuis l'enrichissement : 4 tirés.
+                self.assertEqual(len(gabarits), min(4, len(b.GABARITS_CALCUL_PRIORITES[niveau])))
                 for ligne, champ in zip(lignes[1:], ex["champs_reponse"]):
                     expr = ligne.split(". ", 1)[1]
                     self.assertAlmostEqual(evaluer(expr), champ["attendu"], delta=1e-6)
@@ -131,6 +135,8 @@ class TestExercices(unittest.TestCase):
             random.seed(i)
             ex = b.generer_priorites(6)
             vus.add(ex["id"])
+            if ex["id"] in NOUVEAUX_PROBLEMES_PRI:
+                continue  # testés dans test_enrichissement_n1n6_20261205
             blocs = ex["correction"].split("\n\n")
             self.assertEqual(len(blocs), 4)
             for bloc, champ in zip(blocs, ex["champs_reponse"]):

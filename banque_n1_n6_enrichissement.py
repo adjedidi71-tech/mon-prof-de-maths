@@ -4,9 +4,9 @@ Demande d'Amor : 24 à 25 modèles par niveau, même rythme que les modèles
 existants, pas d'exercice artificiel, pas de points à remplir en N4-N5, pas de
 sous-question en N6, des raisonnements N6 nouveaux.
 
-CE FICHIER N'EST PAS BRANCHÉ À L'APPLI. Les modèles attendent la validation
-d'Amor (aperçu : docs/production/enrichissement_n1n6_20261205/APERCU.md).
-Après validation, ils seront ajoutés aux dictionnaires de banque_n1_n6.py.
+Aperçu relu par Amor (docs/production/enrichissement_n1n6_20261205/APERCU.md).
+Le 5 décembre 2026, il a demandé de brancher les modèles à l'app de test : à la
+fin de ce fichier, ils rejoignent les dictionnaires de banque_n1_n6.py.
 
 Mêmes conventions que banque_n1_n6.py : un gabarit de calcul reçoit le rang
 (0 à 3) et renvoie (expression, valeur, correction) ; un problème N6 renvoie
@@ -14,6 +14,7 @@ Mêmes conventions que banque_n1_n6.py : un gabarit de calcul reçoit le rang
 entiers (aucun arrondi flottant).
 """
 import random
+import sys
 
 from banque_n1_n6 import (MOINS, _c, _champ, _chaine, _correction_division,
                           _dixiemes, _division, _eu, _fr, _pgcd, _t)
@@ -880,3 +881,9 @@ NOUVEAUX_PROBLEMES = {
     "DEC": {"N6-DEC-P4": dec_n6_p4, "N6-DEC-P5": dec_n6_p5},
     "DIV": {"N6-DIV-P4": div_n6_p4, "N6-DIV-P5": div_n6_p5},
 }
+
+
+# Branchement dans banque_n1_n6 (voir _brancher_enrichissement).
+import banque_n1_n6 as _banque  # noqa: E402
+
+_banque._brancher_enrichissement(sys.modules[__name__])
