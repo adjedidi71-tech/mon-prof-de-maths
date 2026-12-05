@@ -425,7 +425,9 @@ Document de référence : « Référentiel N1 à N9 — Chapitre 1 Opérations �
 
 ### 13.2 Règles de N1 à N6
 - Une question = une case, sans sous-question. Exception : en division euclidienne, deux cases jumelles côte à côte (quotient, reste) forment une seule question, juste seulement si les deux sont justes ; une case vide la rend non réussie ; une saisie illisible bloque la vérification ; le diagnostic porte sur la division entière.
-- Les 4 questions portent sur la même partie ; la difficulté monte d'un niveau à l'autre et de la question 1 à la question 4.
+- Cases jumelles (décisions d'Amor du 3/12/2026), en calcul comme dans les problèmes N6 : correction sous la forme « 141 ÷ 8 : quotient 17, reste 5. Vérification : 141 = 8 × 17 + 5, et 5 < 8. » ; dans un problème, les 2 cases sont sur une même ligne, libellé au-dessus, sous « Question n » ; une courte note rappelle qu'elles comptent pour une seule réponse ; « Vérifier mes réponses » donne une ligne par question et nomme la case fausse ; le reste n'est jamais nul.
+- Problèmes N6 : toute réponse a au plus 2 décimales ; une question qui suppose une situation nouvelle la nomme (« pour avoir 14 billes dans chaque lot ») ; une question sur la situation de départ ne suit pas une question hypothétique (piège relevé par Amor le 3/12) ; deux questions d'un même problème n'ont pas la même réponse par construction.
+- Les 4 questions portent sur la même partie. De N1 à N5, elles sont indépendantes et réparties entre les opérations du niveau : chaque exercice contient tous ses types d'opérations (3 ou 4 ; l'un revient une 2e fois s'il n'y en a que 3), dans un ordre tiré au hasard. En N6, les questions suivent un raisonnement. La difficulté monte d'un niveau à l'autre, pas d'une question à l'autre (précision d'Amor du 5/12/2026).
 - Au moins 3 gabarits par case (partie × niveau), chacun avec un identifiant (`N4-PRI-G2`, `N6-PRI-P1`…).
 - Réponses numériques uniquement, saisies par `mathicap_saisie.py` ; conventions du § 11.
 - Code : `banque_n1_n6.py`. Une partie migrée y est déclarée dans `GENERATEURS_PAR_PARTIE` ; `generer_exercice()` d'app.py l'appelle d'abord. Les exercices de calcul ont des champs `calcul_1` à `calcul_4` : l'appli affiche chaque calcul à côté de sa case.
@@ -435,4 +437,17 @@ Document de référence : « Référentiel N1 à N9 — Chapitre 1 Opérations �
 - Lot 2 (2/12/2026) : Décimaux et Division par un décimal, N1 à N6 (37 gabarits) ; Priorités N1 sans quatre nombres identiques. Les décimaux sont tirés en centièmes entiers (aucun arrondi flottant). Plus aucun exercice N1-N6 n'utilise la case unique `number_input` : toutes les réponses passent par `mathicap_saisie.py`. Audit : `docs/production/audits/lot2_n1n6_20261202/`.
 - Lot 3 (3/12/2026) : Division euclidienne, multiples et diviseurs, et Distributivité simple, N1 à N6 (32 gabarits et 6 problèmes). Division euclidienne : deux cases jumelles (quotient, reste) pour une seule question, juste seulement si les deux sont justes ; correction case par case ; le diagnostic compte la division. Distributivité avec des nombres seulement (manuel de référence). Diviseur commun et multiple commun : court rappel dans le cours, petits nombres au QCM, plus grands en N5 (décision d'Amor du 3/12). Les questions « combien de diviseurs », « oui/non » et de vocabulaire (« 36 est un multiple de 6 ») vont au QCM. Audit : `docs/production/audits/lot3_n1n6_20261203/`.
 - Lot 4 (3/12/2026) : problèmes simples N6 des 5 parties. Priorités, Décimaux et Division par un décimal avaient déjà leurs 3 problèmes conformes au référentiel. Ajout de 4 problèmes pour les thèmes du référentiel qui manquaient : nombre de cars (arrondi au-dessus) et départs qui se répètent (multiple commun) en Division euclidienne ; l'erreur de Lila (oubli de la distributivité) et remise par article avec budget restant en Distributivité. Chaque partie a donc 3 à 5 problèmes N6, tirés au hasard. Chaque question dit quoi calculer (pas de choix de méthode). Dans les problèmes de division (melons, équipes, billes, cars), le quotient et le reste forment une seule question en cases jumelles, comme en N1-N5 (décision d'Amor du 3/12). Audit : `docs/production/audits/lot4_n6_20261203/`.
-- À venir : lots suivants du référentiel.
+- Lot 5 (4/12/2026) : audit complet des 5 parties, N1 à N6. Relance des audits par gabarit des lots 1, 2 et 4 (oracle sur le texte affiché, 1 000 tirages par gabarit), puis 1 000 exercices complets par partie et par niveau contrôlés comme l'élève les voit (4 questions, réponses positives, au plus 2 décimales, unités connues, cases jumelles, reste non nul, écriture française, pas de calcul en double, tous les modèles tirés). Résultat : 0 anomalie. Audit : `docs/production/audits/lot5_n1n6_20261204/`.
+
+Modèles en place à la fin du lot 5 (97 au total) :
+
+| Partie | N1 | N2 | N3 | N4 | N5 | N6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Priorités | 3 | 3 | 3 | 3 | 3 | 3 |
+| Décimaux | 3 | 4 | 3 | 3 | 3 | 3 |
+| Division par un décimal | 3 | 3 | 3 | 3 | 3 | 3 |
+| Division euclidienne | 3 | 4 | 3 | 3 | 4 | 5 |
+| Distributivité | 3 | 3 | 3 | 3 | 3 | 5 |
+| **Total** | **15** | **17** | **15** | **15** | **16** | **19** |
+
+- Suite prévue par la feuille de route : pondération du diagnostic (formule à valider par Amor), rééquilibrage N9, chapitre 2.
