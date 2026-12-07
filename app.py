@@ -18,6 +18,7 @@ from mathicap_saisie import (MESSAGE_FORMAT, INVALIDE, bilan_champs, lire_nombre
                              statuts_champs)
 import banque_priorites as _mc_banque_priorites
 import banque_n1_n6 as _mc_banque_n1_n6
+import banque_n1_competences as _mc_banque_n1_competences
 from copy import deepcopy
 from supabase import create_client
 from mathicap_accueil import afficher_interface_mathicap, _styles as styles_mathicap_communs
@@ -6142,7 +6143,12 @@ def _mc_sim_generer_meme_notion(exercice, enonces_a_eviter):
     )
     for _ in range(10):
         try:
-            if niveau <= 6:
+            if niveau == 1 and exercice.get("mathicap_competence") in _mc_banque_n1_competences.COMPETENCES_N1:
+                # N1 : l'exercice similaire garde la même compétence.
+                partie = exercice["mathicap_partie"]
+                nouvelle = _mc_banque_n1_competences.generer_competence(
+                    exercice["mathicap_competence"])
+            elif niveau <= 6:
                 partie = exercice["mathicap_partie"]
                 nouvelle = generer_exercice(chapitre, partie, niveau_local, categorie)
             else:
@@ -7448,7 +7454,14 @@ if demande_generation:
         else:
             import random
 
-            if chapitre == "1. Opérations":
+            if (chapitre == "1. Opérations" and type_exercice == "Mes automatismes"
+                    and difficulte == 1):
+                # N1 (décisions d'Amor du 7/12/2026) : un exercice = une
+                # compétence, toutes différentes dans la série ; pas de
+                # Distributivité en N1.
+                exercices = _mc_banque_n1_competences.generer_serie(nombre)
+                notions = [e["mathicap_partie"] for e in exercices]
+            elif chapitre == "1. Opérations":
                 notions_disponibles = chapitres[chapitre]
                 notions = notions_disponibles.copy()
                 random.shuffle(notions)

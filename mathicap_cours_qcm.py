@@ -304,6 +304,20 @@ def _explications_detaillees(notion):
         st.markdown('**Addition, case par case :** centièmes : 0 + 5 = 5 ; dixièmes : 4 + 7 = 11. J’écris 1 et je retiens 1 pour les unités. Puis 2 + 3 + 1 = 6. Résultat : **16,15**.')
         st.markdown('**Soustraction, case par case :** dans 20,00 − 7,86, le chiffre du haut est parfois trop petit. J’emprunte alors à la colonne de gauche. Je trouve, de droite à gauche, 4 centièmes, 1 dixième, 2 unités et 1 dizaine : **12,14**.')
         st.markdown('**Multiplication, case par case :** 24 × 5 = 120, puis 24 × 10 = 240 ; 120 + 240 = 360. Pour 2,4 × 1,5, il y a deux chiffres après les virgules des facteurs réunis : j’écris **3,60**, soit **3,6**.')
+        # Rappel demandé par Amor le 7/12/2026 (N1 : × et ÷ par 10, 100, 1 000).
+        st.markdown('#### 🔟 Multiplier ou diviser par 10, 100 ou 1 000')
+        st.markdown('**Multiplier par 10, 100 ou 1 000 :** chaque chiffre avance de 1, 2 ou 3 rangs. '
+                    'Le nombre devient plus grand.\n'
+                    '- Avec un entier, on ajoute 1, 2 ou 3 zéros : 37 × 100 = **3 700**.\n'
+                    '- Avec un décimal, la virgule se déplace vers la droite : 4,25 × 10 = **42,5** ; '
+                    '2,6 × 1 000 = **2 600**.')
+        st.markdown('**Diviser par 10, 100 ou 1 000 :** chaque chiffre recule de 1, 2 ou 3 rangs. '
+                    'Le nombre devient plus petit.\n'
+                    '- Avec un entier : 370 ÷ 10 = **37** ; 7 ÷ 100 = **0,07** '
+                    '(on écrit des zéros devant si besoin : 7 = 007).\n'
+                    '- Avec un décimal, la virgule se déplace vers la gauche : 25,9 ÷ 10 = **2,59**.')
+        st.markdown('**Astuce :** multiplier par 0,1, c’est diviser par 10. Diviser par 0,1, c’est multiplier par 10 : '
+                    '22 ÷ 0,1 = **220**.')
         _vie_quotidienne('À la boulangerie, tu achètes un pain à 1,25 € et un gâteau à 2,80 €. Au total, tu paies 4,05 €. Si tu donnes 5 €, on te rend 0,95 €.')
     elif notion == 'euclidienne':
         st.markdown('**Je pose la division de 77 par 9**')
