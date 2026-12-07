@@ -2120,7 +2120,14 @@ GENERATEURS_PAR_PARTIE = {
 
 
 def generer(partie, niveau):
-    """Exercice au format du référentiel, ou None si la partie n'est pas encore migrée."""
+    """Exercice au format du référentiel, ou None si la partie n'est pas encore migrée.
+
+    N1 (décisions d'Amor du 7/12/2026) : un exercice = une compétence, voir
+    banque_n1_competences.py ; pas de Distributivité en N1 (None).
+    """
+    if niveau == 1:
+        import banque_n1_competences
+        return banque_n1_competences.generer_partie(partie)
     generateur = GENERATEURS_PAR_PARTIE.get(partie)
     return generateur(niveau) if generateur else None
 

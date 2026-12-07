@@ -531,6 +531,8 @@ class TestRaccordementApp(unittest.TestCase):
                              (b.PARTIE_DISTRIBUTIVITE, "DIS")):
             for type_ex, debut in (("Mes automatismes", 0), ("Je m'entraîne", 3)):
                 for difficulte in (1, 2, 3):
+                    if debut == 0 and difficulte == 1:
+                        continue  # N1 par compétence (7/12/2026) : test_n1_competences_20261207.py
                     random.seed(difficulte)
                     ex = gen("1. Opérations", partie, difficulte, type_ex)
                     self.assertTrue(ex["id"].startswith(f"N{debut + difficulte}-{code}"),
