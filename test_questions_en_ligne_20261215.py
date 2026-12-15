@@ -57,23 +57,50 @@ class TestQuestionsEnLigne(unittest.TestCase):
         # Couverture : la quasi-totalité des 76 modèles apparaît dans les tirages.
         self.assertGreaterEqual(len(modeles), 60)
 
-    def test_n1_n6_inchanges(self):
-        for generateur in (banque_n1_n6.generer_priorites, banque_n1_n6.generer_decimaux,
-                           banque_n1_n6.generer_division_decimal,
-                           banque_n1_n6.generer_division_euclidienne,
-                           banque_n1_n6.generer_distributivite):
+    def _controler_plan(self, exercice, plan):
+        champs = exercice["champs_reponse"]
+        ordre = [i for e in plan["etapes"] if e[0] == "question" for i in e[3]]
+        self.assertEqual(ordre, list(range(len(champs))), exercice["id"])
+        morceaux = [plan["introduction"]] + ([plan["consigne"]] if plan["consigne"] else [])
+        for etape in plan["etapes"]:
+            morceaux.append(etape[1] if etape[0] == "texte" else etape[2])
+        obtenu = _mots(" ".join(morceaux)) + [str(e[1]) for e in plan["etapes"] if e[0] == "question"]
+        attendu = _mots(exercice["enonce"].replace(TITRE_QUESTIONS, ""))
+        self.assertEqual(sorted(obtenu), sorted(attendu), exercice["id"])
+
+    def test_n6_reconnu_n1_n5_inchanges(self):
+        """N6 : questions numérotées sans titre. N1-N5 : calculs en ligne, inchangés."""
+        generateurs = (banque_n1_n6.generer_priorites, banque_n1_n6.generer_decimaux,
+                       banque_n1_n6.generer_division_decimal,
+                       banque_n1_n6.generer_division_euclidienne,
+                       banque_n1_n6.generer_distributivite)
+        for generateur in generateurs:
             for niveau in range(1, 7):
-                for exercice in (generateur(niveau) if isinstance(generateur(niveau), list)
-                                 else [generateur(niveau)]):
-                    self.assertIsNone(plan_questions_en_ligne(
-                        exercice.get("enonce"), exercice.get("champs_reponse")))
+                for _ in range(40):
+                    exercice = generateur(niveau)
+                    exercice = exercice[0] if isinstance(exercice, list) else exercice
+                    plan = plan_questions_en_ligne(
+                        exercice.get("enonce"), exercice.get("champs_reponse"))
+                    if niveau < 6:
+                        self.assertIsNone(plan, exercice.get("id"))
+                    else:
+                        self.assertIsNotNone(plan, exercice.get("id"))
+                        self._controler_plan(exercice, plan)
+
+    def test_forme_n6(self):
+        champs = [{"id": "q1", "question": 1}, {"id": "q2", "question": 2}]
+        plan = plan_questions_en_ligne("Intro.\n\n1. A ?\n2. B ?", champs)
+        self.assertEqual(plan["introduction"], "Intro.")
+        self.assertEqual([e[1] for e in plan["etapes"]], [1, 2])
+        # Sans introduction, ou avec une ligne non numérotée : affichage habituel.
+        self.assertIsNone(plan_questions_en_ligne("1. A ?\n2. B ?", champs))
+        self.assertIsNone(plan_questions_en_ligne("Intro.\n\n1. A ?\nSuite\n2. B ?", champs))
 
     def test_structures_inattendues_affichage_habituel(self):
         champs = [{"id": "r1", "question": 1}, {"id": "r2", "question": 2}]
         base = "Intro\n\n**Questions**\n\n1. A ?\n\n2. B ?"
         self.assertIsNotNone(plan_questions_en_ligne(base, champs))
         cas = {
-            "sans titre": "Intro\n\n1. A ?\n\n2. B ?",
             "question manquante": "Intro\n\n**Questions**\n\n1. A ?",
             "question en trop": base + "\n\n3. C ?",
             "questions collées": "Intro\n\n**Questions**\n\n1. A ?\n2. B ?",

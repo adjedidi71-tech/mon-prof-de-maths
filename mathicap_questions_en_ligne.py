@@ -1,6 +1,6 @@
 """Case de réponse placée sous chaque question (décision du 15/12/2026).
 
-Découpe l'énoncé d'un problème (niveaux 7 à 9) pour afficher chaque question
+Découpe l'énoncé d'un problème (niveaux 6 à 9) pour afficher chaque question
 numérotée suivie de ses propres cases, au lieu d'une liste de questions puis
 d'un bloc de cases regroupées en bas.
 
@@ -16,6 +16,11 @@ _QUESTION = re.compile(r"^(\d+)\.\s+(.+)$", re.S)
 _CONSIGNE_DEBUT = "*Écris tes calculs"
 
 
+def _bloc_numerote(bloc):
+    lignes = [l.strip() for l in bloc.strip().split("\n")]
+    return bool(lignes) and all(_QUESTION.match(l) for l in lignes)
+
+
 def plan_questions_en_ligne(enonce, champs):
     """Renvoie {"introduction", "consigne", "etapes"} ou None.
 
@@ -28,9 +33,25 @@ def plan_questions_en_ligne(enonce, champs):
     """
     if not isinstance(enonce, str) or not isinstance(champs, list) or not champs:
         return None
-    if enonce.count(TITRE_QUESTIONS) != 1:
+    # N1-N5 : calculs en ligne, réponse déjà en face de chaque calcul.
+    if all(isinstance(c, dict) and str(c.get("id", "")).startswith("calcul_") for c in champs):
         return None
-    introduction, suite = enonce.split(TITRE_QUESTIONS, 1)
+    # Deux formes reconnues :
+    # - N7-N9 : titre « **Questions** », une question par paragraphe ;
+    # - N6 : pas de titre, questions numérotées sur des lignes consécutives
+    #   (bloc dont chaque ligne commence par « 1. », « 2. »…).
+    sans_titre = TITRE_QUESTIONS not in enonce
+    if sans_titre:
+        blocs = enonce.split("\n\n")
+        premier = next((i for i, b in enumerate(blocs) if _bloc_numerote(b)), None)
+        if premier is None or premier == 0:
+            return None
+        introduction = "\n\n".join(blocs[:premier])
+        suite = "\n\n".join(blocs[premier:])
+    elif enonce.count(TITRE_QUESTIONS) != 1:
+        return None
+    else:
+        introduction, suite = enonce.split(TITRE_QUESTIONS, 1)
 
     indices_par_question = {}
     for index, champ in enumerate(champs):
@@ -47,13 +68,20 @@ def plan_questions_en_ligne(enonce, champs):
             continue
         lignes = bloc.split("\n")
         correspondance = _QUESTION.match(bloc)
-        if correspondance and not any(_QUESTION.match(l) for l in lignes[1:]):
-            numero = int(correspondance.group(1))
-            if numero not in indices_par_question or numero in numeros_vus:
-                return None
-            numeros_vus.append(numero)
-            etapes.append(("question", numero, correspondance.group(2).strip(),
-                           indices_par_question[numero]))
+        if sans_titre and _bloc_numerote(bloc):
+            questions = [_QUESTION.match(l.strip()) for l in lignes]
+        elif correspondance and not any(_QUESTION.match(l) for l in lignes[1:]):
+            questions = [correspondance]
+        else:
+            questions = None
+        if questions:
+            for correspondance in questions:
+                numero = int(correspondance.group(1))
+                if numero not in indices_par_question or numero in numeros_vus:
+                    return None
+                numeros_vus.append(numero)
+                etapes.append(("question", numero, correspondance.group(2).strip(),
+                               indices_par_question[numero]))
         elif any(_QUESTION.match(l) for l in lignes):
             return None  # Plusieurs questions collées : structure non reconnue.
         elif bloc.startswith(_CONSIGNE_DEBUT) and consigne is None:

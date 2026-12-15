@@ -14,6 +14,7 @@ from mathicap_historique import id_modele_pour_niveau
 from mathicap_saisie import groupes_questions as _mc_groupes_questions
 from mathicap_saisie import statut_groupe
 from mathicap_questions_en_ligne import plan_questions_en_ligne
+from mathicap_defilement import demander_retour_carte, monter_defilement_series
 from mathicap_saisie import (MESSAGE_FORMAT, INVALIDE, bilan_champs, lire_nombre,
                              message_saisie_invalide, saisies_invalides,
                              statuts_champs)
@@ -1652,7 +1653,7 @@ st.markdown("""
     }
 }
 
-/* Problèmes N7-N9 : chaque question est suivie de sa case (15/12/2026).
+/* Problèmes N6 à N9 : chaque question est suivie de sa case (15/12/2026).
    Un peu d'air avant chaque question ; la case seule garde une largeur
    raisonnable sur PC et prend toute la largeur sur smartphone. */
 [class*="st-key-mc_question_en_ligne_"] {
@@ -5092,6 +5093,7 @@ if page_mathicap != "Mes séries":
 # du script (quand les fonctions de vérification/sauvegarde sont définies).
 _mc_emplacement_serie_inline = None
 _mc_fiche_serie_inline = None
+_mc_carte_hote_inline = None
 _mc_choix_serie_inline = None
 
 if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
@@ -5657,6 +5659,10 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
             if not fiches_visibles:
                 st.info("Aucune série ne correspond aux filtres choisis.", width=500)
 
+            # Repli depuis le bas d'une série : retrouver la carte à la même
+            # hauteur qu'au moment de l'ouverture (composant de hauteur nulle).
+            monter_defilement_series()
+
             # Les numéros ont été calculés sur toutes les séries du chapitre.
             # Les filtres ne renumérotent jamais les séries affichées.
             for fiche in fiches_visibles:
@@ -5755,6 +5761,7 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                                 "changer": _mc_changer_serie_depliee,
                             }
                         _mc_fiche_serie_inline = fiche_affichee
+                        _mc_carte_hote_inline = str(serie["id"])
                         _mc_emplacement_serie_inline = st.empty()
 
             # Taille de page hors du cadre de filtres et hors de la barre de navigation.
@@ -8346,9 +8353,14 @@ elif (page_mathicap == "Mes séries"
             _mathicap_afficher_serie_et_reponses(
                 choix_serie_inline=_mc_choix_serie_inline,
             )
+            def _mc_replier_depuis_le_bas(id_carte):
+                _mc_fermer_serie_depliee()
+                demander_retour_carte(id_carte)
+
             st.button(
                 "↑ Replier la série et retrouver la liste",
                 key=f"_mc_replier_bas_{serie_courante['id']}",
-                on_click=_mc_fermer_serie_depliee,
+                on_click=_mc_replier_depuis_le_bas,
+                args=(_mc_carte_hote_inline or serie_courante["id"],),
             )
 
