@@ -13,6 +13,7 @@ from banque_priorites import generer_exercices_priorites
 from mathicap_historique import id_modele_pour_niveau
 from mathicap_saisie import groupes_questions as _mc_groupes_questions
 from mathicap_saisie import statut_groupe
+from mathicap_questions_en_ligne import plan_questions_en_ligne
 from mathicap_saisie import (MESSAGE_FORMAT, INVALIDE, bilan_champs, lire_nombre,
                              message_saisie_invalide, saisies_invalides,
                              statuts_champs)
@@ -1648,6 +1649,27 @@ st.markdown("""
     [class*="st-key-mc_sim_verification_"] button {
         width: 100% !important;
         min-height: 46px !important;
+    }
+}
+
+/* Problèmes N7-N9 : chaque question est suivie de sa case (15/12/2026).
+   Un peu d'air avant chaque question ; la case seule garde une largeur
+   raisonnable sur PC et prend toute la largeur sur smartphone. */
+[class*="st-key-mc_question_en_ligne_"] {
+    margin-top: 14px !important;
+    padding-bottom: 6px !important;
+}
+/* Hauteur réelle du texte (sinon la case remonte sur la dernière ligne). */
+[class*="st-key-mc_question_en_ligne_"] [data-testid="stMarkdownContainer"],
+[class*="st-key-mc_question_en_ligne_"] p {
+    margin-bottom: 0 !important;
+}
+[class*="st-key-mc_reponse_seule_"] {
+    max-width: 340px !important;
+}
+@media (max-width: 640px) {
+    [class*="st-key-mc_reponse_seule_"] {
+        max-width: 100% !important;
     }
 }
 
@@ -6483,9 +6505,76 @@ def _mc_case_jumelle_probleme(champs, champ, cle, colonnes_jumelles, on_change, 
     _mc_note_jumelles(champs, champ, colonnes_jumelles)
 
 
+def _mc_plan_en_ligne(exercice, est_distributivite):
+    """Plan « une question, puis sa case », ou None pour l'affichage habituel."""
+    if est_distributivite or exercice.get("reponse_attendue") is not None:
+        return None
+    champs = exercice.get("champs_reponse")
+    if (isinstance(champs, list) and len(champs) == 2
+            and all(isinstance(c, dict) and c.get("type") == "nombre" for c in champs)
+            and {str(c.get("libelle", "")).strip().lower() for c in champs}
+            == {"quotient", "reste"}):
+        return None  # Division euclidienne : deux cases côte à côte, inchangé.
+    return plan_questions_en_ligne(exercice.get("enonce"), champs)
+
+
+def _mc_afficher_entete_en_ligne(plan):
+    """Introduction puis consigne de brouillon, avant la première question."""
+    texte = plan["introduction"]
+    if plan["consigne"]:
+        # Un seul bloc : l'espacement habituel entre paragraphes est conservé.
+        texte = f'{texte}\n\n{plan["consigne"]}'
+    st.write(_mc_typographie(texte))
+
+
+def _mc_sequence_champs(champs, plan):
+    """(index, champ, None) pour chaque case ; (None, None, étape) pour un texte.
+
+    Sans plan, l'ordre et le rendu restent exactement ceux d'avant.
+    """
+    if not plan:
+        for index, champ in enumerate(champs):
+            yield index, champ, None
+        return
+    for etape in plan["etapes"]:
+        if etape[0] == "texte":
+            yield None, None, etape
+        else:
+            yield None, None, etape[:3]
+            for index in etape[3]:
+                yield index, champs[index], None
+
+
+def _mc_afficher_etape_en_ligne(etape, rappel):
+    if etape[0] == "texte":
+        st.write(_mc_typographie(etape[1]))
+    else:
+        _, numero_question, texte = etape
+        with st.container(key=f"mc_question_en_ligne_{rappel}_{numero_question}"):
+            st.markdown(f"**{numero_question}.** {_mc_typographie(texte)}")
+
+
 def _mc_reponse_courte_sur_ligne(etiquette, cle, rappel, on_change, args,
-                                   type_champ="nombre", options=None):
-    """Une seule rangée label/réponse, responsive, sans changer la clé du widget."""
+                                   type_champ="nombre", options=None, seule=False):
+    """Une seule rangée label/réponse, responsive, sans changer la clé du widget.
+
+    seule=True : la question est déjà écrite juste au-dessus ; la case est
+    affichée seule (l'étiquette reste lue par les lecteurs d'écran).
+    """
+    if seule:
+        with st.container(key=f"mc_reponse_seule_{rappel}"):
+            if type_champ == "choix":
+                st.selectbox(
+                    etiquette, ["Choisir..."] + list(options or []),
+                    label_visibility="collapsed", key=cle,
+                    on_change=on_change, args=args,
+                )
+            else:
+                st.text_input(
+                    etiquette, label_visibility="collapsed", placeholder="Réponse",
+                    key=cle, on_change=on_change, args=args,
+                )
+        return
     with st.container(key=f"mc_reponse_ligne_{rappel}"):
         col_question, col_reponse = st.columns(
             [1.8, 1], gap="small", vertical_alignment="center", wrap=False
@@ -6616,9 +6705,12 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                         '</div>',
                         unsafe_allow_html=True,
                     )
+            plan_en_ligne = _mc_plan_en_ligne(exercice, est_distributivite)
             if est_distributivite:
                 consigne_calculs, lignes_calcul = calculs_en_ligne
                 st.write(consigne_calculs)
+            elif plan_en_ligne:
+                _mc_afficher_entete_en_ligne(plan_en_ligne)
             else:
                 st.write(_mc_typographie(exercice.get("enonce", "")))
         if exercice.get("reponse_attendue") is not None:
@@ -6662,7 +6754,10 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                 q for q, n in comptes_questions.items() if n > 1 and q
             }
             colonnes_jumelles = {}
-            for index, champ in enumerate(champs):
+            for index, champ, etape in _mc_sequence_champs(champs, plan_en_ligne):
+                if etape is not None:
+                    _mc_afficher_etape_en_ligne(etape, f"variante_{identifiant}")
+                    continue
                 cle = _mc_sim_cle_widget(identifiant, champ["id"])
                 if cle not in st.session_state:
                     valeur = valeurs.get(champ["id"], "")
@@ -6673,7 +6768,9 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                     st.session_state[cle] = valeur
                 numero_question = str(champ.get("question", ""))
                 if not est_distributivite and not division_euclidienne and numero_question in questions_groupees:
-                    if index == 0 or str(champs[index - 1].get("question", "")) != numero_question:
+                    if not plan_en_ligne and (
+                        index == 0 or str(champs[index - 1].get("question", "")) != numero_question
+                    ):
                         st.markdown(
                             f'<div class="mc-sous-question-titre">Question {escape(numero_question)}</div>',
                             unsafe_allow_html=True,
@@ -6725,12 +6822,14 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                         _mc_reponse_courte_sur_ligne(
                             etiquette, cle, f"variante_{identifiant}_{index}",
                             callback, arguments,
+                            seule=bool(plan_en_ligne) and numero_question not in questions_groupees,
                         )
                 elif champ.get("type") == "choix":
                     _mc_reponse_courte_sur_ligne(
                         etiquette, cle, f"variante_{identifiant}_{index}",
                         callback, arguments, type_champ="choix",
                         options=champ.get("options", []),
+                        seule=bool(plan_en_ligne) and numero_question not in questions_groupees,
                     )
                 elif champ.get("type") == "texte_libre":
                     with st.container(key=f"mathicap_reponse_texte_{identifiant}_{index}"):
@@ -7801,9 +7900,13 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                     if est_distributivite:
                         consigne_calculs, lignes_calcul = calculs_en_ligne
                         st.write(consigne_calculs)
-                    else:
+                    plan_en_ligne = _mc_plan_en_ligne(exercice, est_distributivite)
+                    if not est_distributivite:
                         with st.container(key=f"mathicap_enonce_{numero}"):
-                            st.write(_mc_typographie(exercice["enonce"]))
+                            if plan_en_ligne:
+                                _mc_afficher_entete_en_ligne(plan_en_ligne)
+                            else:
+                                st.write(_mc_typographie(exercice["enonce"]))
 
     
                     if exercice.get("reponse_attendue") is not None:  
@@ -7886,10 +7989,15 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                             q for q, n in comptes_questions.items() if n > 1 and q
                         }
                         colonnes_jumelles = {}
-                        for index, champ in enumerate(champs):
+                        for index, champ, etape in _mc_sequence_champs(champs, plan_en_ligne):
+                            if etape is not None:
+                                _mc_afficher_etape_en_ligne(etape, f"origine_{numero}")
+                                continue
                             numero_question = str(champ.get("question", ""))
                             if not est_distributivite and not division_euclidienne and numero_question in questions_groupees:
-                                if index == 0 or str(champs[index - 1].get("question", "")) != numero_question:
+                                if not plan_en_ligne and (
+                                    index == 0 or str(champs[index - 1].get("question", "")) != numero_question
+                                ):
                                     st.markdown(
                                         f'<div class="mc-sous-question-titre">Question {escape(numero_question)}</div>',
                                         unsafe_allow_html=True,
@@ -7964,6 +8072,7 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                     _mc_reponse_courte_sur_ligne(
                                         etiquette, cle, f"origine_{numero}_{index}",
                                         enregistrer_reponses_banque_auto, (numero, champ["id"]),
+                                        seule=bool(plan_en_ligne) and numero_question not in questions_groupees,
                                     )
 
                             elif champ["type"] == "choix":
@@ -7971,6 +8080,7 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                     etiquette, cle, f"origine_{numero}_{index}",
                                     enregistrer_reponses_banque_auto, (numero, champ["id"]),
                                     type_champ="choix", options=champ["options"],
+                                    seule=bool(plan_en_ligne) and numero_question not in questions_groupees,
                                 )
 
                             elif champ["type"] == "texte_libre":

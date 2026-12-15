@@ -44,6 +44,10 @@ Commande : `python -m unittest discover -p "test_*.py" -v`
   négatifs, saisies illisibles), réaction identique de l'exercice principal,
   des exercices similaires et du diagnostic sur les 76 modèles, relecture des
   bilans historiques, corrections rédactionnelles du lot 4.
+- `test_questions_en_ligne_20261215.py` : problèmes N7–N9 affichés « une question,
+  puis sa case » (`mathicap_questions_en_ligne.py`) : découpage reconnu sur toute
+  la banque, aucun champ ni texte perdu, retour à l'affichage habituel sinon
+  (N1–N6 inchangés).
 - `test_lot4bis_saisie_affichage_20261202.py` : saisies ambiguës (« 1.000 »),
   dictionnaire des unités, écriture des nombres ≥ 1 000 sur les 76 modèles.
 
