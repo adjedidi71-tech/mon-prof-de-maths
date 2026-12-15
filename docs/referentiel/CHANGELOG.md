@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-15 — Page Exercices terminée ; autres pages programmées
+- Document : [feuille de route](FEUILLE_DE_ROUTE.md), étape 3 bis.
+- Règle ou décision : la page Exercices est jugée terminée (bouton « Vérifier mes réponses » visible, réglages repliés après génération, case de réponse sous chaque question en N6–N9, « Replier la série » en bas ramène à la carte). Les améliorations des autres pages sont programmées pour plus tard.
+- Ancienne formulation : —
+- Nouvelle formulation : étape 3 bis ajoutée (QCM, Ma progression, Mes séries, Cours, Accueil et Mon espace), liste à confirmer.
+- Raison : demande d'Amor après son test Streamlit.
+- Validation : Amor, le 15/12/2026, par écrit (« Test ok tu peux faire la fusion n°14 »).
+- Conséquences code et tests : PR #14, 128 tests OK.
+- Mise en œuvre : faite pour la page Exercices (PR #14) · à faire pour les autres pages.
+
 ### 2026-12-03 — Pondération : principe confirmé, formule à proposer
 - Document : [règles de progression](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 5.4 ; [points ouverts](POINTS_OUVERTS.md) D5.
 - Règle ou décision : le principe (×1 sur les 20 premières questions, coefficient croissant jusqu'à ×2 dans une fenêtre de 80, fenêtre glissante, historique conservé) est confirmé ; la formule exacte n'est pas validée.
