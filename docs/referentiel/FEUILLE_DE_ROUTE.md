@@ -49,6 +49,7 @@ Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** d
 | 7 | Chapitre 2 « Nombres relatifs », 5 modules | 6 | Périmètre du chapitre | À faire |
 | 8 | Chapitres 3 à 14 de 5e | 7 | Ordre et périmètre de chaque chapitre | À faire |
 | 9 | Autres classes, parcours personnalisé, Mon Prof IA | 8 (partiel) | Priorités | Plus tard |
+| 3 bis | Lisibilité des autres pages (même traitement que la page Exercices, PR #14) | 0 | Liste des pages et des points à confirmer | À faire (ajouté le 15/12) |
 | T | Chantiers techniques transversaux | — | Accès aux consoles | En continu |
 
 ## 4. Étapes détaillées
@@ -99,6 +100,21 @@ Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** d
 5. **Fichiers.** `mathicap_cours_qcm.py`, `mathicap_qcm_banque_plus.py`, `mathicap_accueil.py`.
 6. **Tests.** Relecture pédagogique des 5 notions ; QCM : 10 questions, une seule bonne réponse, explications justes ; reprise d'un QCM en cours inchangée ; test Streamlit ordinateur et smartphone.
 7. **Terminé quand.** Plus aucun écart de la structure sur ces modules, ou écart accepté par Amor.
+
+### Étape 3 bis — Lisibilité des autres pages (ajoutée le 15/12/2026)
+
+1. **Objectif.** Donner aux autres pages le confort de la page Exercices, surtout sur smartphone. Amor a validé la page Exercices (PR #14, fusionnée le 15/12/2026) et demandé de programmer les autres pages pour la suite.
+2. **Éléments (propositions, à confirmer par Amor).**
+   - *QCM* : « Vérifier ma réponse » et « Démarrer un nouveau QCM » en vrais boutons, comme « Vérifier mes réponses » des exercices (aujourd'hui en texte cliquable).
+   - *Ma progression* : sélecteurs chapitre et niveau du diagnostic repliés après le choix, comme les réglages des exercices.
+   - *Mes séries* : boutons « Ouvrir » et « Reprendre » plus visibles ; pagination lisible sur smartphone.
+   - *Cours* : lecture sur smartphone (largeur, encadrés, formules) ; retour en haut d'une notion après lecture.
+   - *Accueil et Mon espace* : contrôle sur smartphone (390 px) ; ordre des cartes (déjà noté à l'étape 3).
+3. **Dépendances.** Étape 0. Indépendante des étapes 1 et 2. Peut se faire en même temps que l'étape 3.
+4. **Écarts.** Le style « texte cliquable » s'applique à tous les boutons sauf « Vérifier mes réponses » des exercices.
+5. **Fichiers.** `mathicap_cours_qcm.py`, `mathicap_accueil.py`, `app.py` (styles, Mes séries, Ma progression). Aucun changement de banque, de clé de champ, d'enregistrement Supabase ni de notation.
+6. **Tests.** Suite complète verte ; parcours sur PC (1366 px) et smartphone (390 px) ; test Streamlit avec le compte de test.
+7. **Terminé quand.** Amor a validé chaque page sur Streamlit.
 
 ### Étape 4 — Fiche de révision du chapitre 1 (module 4)
 
