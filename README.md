@@ -17,6 +17,9 @@ Parcours actuellement développé : 5e, chapitre 1 « Opérations », clôturé 
 - `mathicap_*.py` et `auth_persistante.py` : composants métier et authentification ;
   `mathicap_saisie.py` est la seule règle de lecture des réponses numériques
   (exercices principaux, exercices similaires, diagnostic)
+- `mathicap_questions_en_ligne.py` : découpage « question puis case » (N6–N9) ;
+  `mathicap_defilement.py` : Mes séries, retour à la position de la carte après
+  « Replier la série » en bas d'une série
 - `mathicap_unites.py` : dictionnaire commun des unités admises ;
   `mathicap_format.py` : écriture française des nombres (« 19 600 », « 12,90 »)
 - `docs/production/audits/` : rapports d'audit et de tests archivés par lot
@@ -44,6 +47,10 @@ Commande : `python -m unittest discover -p "test_*.py" -v`
   négatifs, saisies illisibles), réaction identique de l'exercice principal,
   des exercices similaires et du diagnostic sur les 76 modèles, relecture des
   bilans historiques, corrections rédactionnelles du lot 4.
+- `test_questions_en_ligne_20261215.py` : exercices N6 à N9 affichés « une question,
+  puis sa case » (`mathicap_questions_en_ligne.py`) : découpage reconnu sur toute
+  la banque, aucun champ ni texte perdu, retour à l'affichage habituel sinon
+  (N1–N5 inchangés : réponses déjà en face des calculs).
 - `test_lot4bis_saisie_affichage_20261202.py` : saisies ambiguës (« 1.000 »),
   dictionnaire des unités, écriture des nombres ≥ 1 000 sur les 76 modèles.
 

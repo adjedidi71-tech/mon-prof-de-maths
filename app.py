@@ -13,6 +13,8 @@ from banque_priorites import generer_exercices_priorites
 from mathicap_historique import id_modele_pour_niveau
 from mathicap_saisie import groupes_questions as _mc_groupes_questions
 from mathicap_saisie import statut_groupe
+from mathicap_questions_en_ligne import plan_questions_en_ligne
+from mathicap_defilement import demander_retour_carte, monter_defilement_series
 from mathicap_saisie import (MESSAGE_FORMAT, INVALIDE, bilan_champs, lire_nombre,
                              message_saisie_invalide, saisies_invalides,
                              statuts_champs)
@@ -1612,6 +1614,64 @@ st.markdown("""
 .st-key-confirmer_suppression_series button {
     color: #b42318 !important;
     font-weight: 750 !important;
+}
+
+/* Exception au style « texte cliquable » : « Vérifier mes réponses » est
+   l'action principale de chaque exercice (initial et similaires). Elle doit
+   se distinguer de « Voir la correction » et rester facile à toucher. */
+[class*="st-key-verifier_banque_"] button,
+[class*="st-key-mc_sim_verification_"] button {
+    background: #0b3d91 !important;
+    color: #ffffff !important;
+    border: 1px solid #0b3d91 !important;
+    border-radius: 10px !important;
+    min-height: 42px !important;
+    padding: 8px 20px !important;
+    justify-content: center !important;
+    text-align: center !important;
+    text-decoration: none !important;
+    font-weight: 650 !important;
+}
+[class*="st-key-verifier_banque_"] button:hover,
+[class*="st-key-mc_sim_verification_"] button:hover {
+    background: #082f70 !important;
+    border-color: #082f70 !important;
+    text-decoration: none !important;
+}
+[class*="st-key-verifier_banque_"] button p,
+[class*="st-key-mc_sim_verification_"] button p {
+    color: #ffffff !important;
+}
+@media (max-width: 640px) {
+    [class*="st-key-verifier_banque_"],
+    [class*="st-key-verifier_banque_"] [data-testid="stButton"],
+    [class*="st-key-mc_sim_verification_"] [data-testid="stButton"],
+    [class*="st-key-verifier_banque_"] button,
+    [class*="st-key-mc_sim_verification_"] button {
+        width: 100% !important;
+        min-height: 46px !important;
+    }
+}
+
+/* Problèmes N6 à N9 : chaque question est suivie de sa case (15/12/2026).
+   Un peu d'air avant chaque question ; la case seule garde une largeur
+   raisonnable sur PC et prend toute la largeur sur smartphone. */
+[class*="st-key-mc_question_en_ligne_"] {
+    margin-top: 14px !important;
+    padding-bottom: 6px !important;
+}
+/* Hauteur réelle du texte (sinon la case remonte sur la dernière ligne). */
+[class*="st-key-mc_question_en_ligne_"] [data-testid="stMarkdownContainer"],
+[class*="st-key-mc_question_en_ligne_"] p {
+    margin-bottom: 0 !important;
+}
+[class*="st-key-mc_reponse_seule_"] {
+    max-width: 340px !important;
+}
+@media (max-width: 640px) {
+    [class*="st-key-mc_reponse_seule_"] {
+        max-width: 100% !important;
+    }
 }
 
 /* Popovers : déclencheur sans cadre ; la fenêtre ouverte reste distincte. */
@@ -4687,159 +4747,178 @@ if page_mathicap == "Exercices":
                 key="mathicap_exercices_mes_series",
                 on_click=_mathicap_reprendre_series_depuis_exercices,
             )
-        # Réserver les sélecteurs et la génération à la rubrique Exercices.
-        chapitres = CHAPITRES_MATHICAP
-
-        # Lorsqu'on vient de la loupe, le bon chapitre est présélectionné.
-        # Le choix reste modifiable normalement dans la page Exercices.
-        _mathicap_retablir_reglage_exercices(
-            "mathicap_choix_chapitre", "ex_chapitre",
-            list(chapitres), next(iter(chapitres)),
+        # Une fois la série affichée, les réglages se replient : sur smartphone,
+        # les exercices arrivent ainsi dès le premier écran. Le contenu reste
+        # toujours calculé (pas de chargement différé) : la génération et les
+        # liens d'URL fonctionnent à l'identique, ouvert ou fermé.
+        # Chaque clic sur « Générer » renouvelle la clé : le bloc se replie
+        # même si l'élève l'avait rouvert pour changer de niveau.
+        if st.session_state.get("mathicap_generer_exercices"):
+            st.session_state["_mc_reglages_pli"] = (
+                st.session_state.get("_mc_reglages_pli", 0) + 1
+            )
+        _mc_reglages_replies = bool(
+            st.session_state.get("exercices_actuels")
+            or st.session_state.get("mathicap_generer_exercices")
         )
-        chapitre_recherche = st.session_state.pop("_mathicap_chapitre_a_ouvrir", None)
-        if chapitre_recherche in chapitres:
-            st.session_state["mathicap_choix_chapitre"] = chapitre_recherche
-            _mathicap_changement_chapitre_exercices()
-        # PC : les deux choix partagent une ligne quand un sous-chapitre
-        # existe. Smartphone : CSS dédié les empile pour éviter les coupures.
-        # Chapitre 1 reste seul et conserve toute la largeur disponible.
-        with st.container(key="mathicap_ligne_chapitres"):
-            if st.session_state["mathicap_choix_chapitre"] == "1. Opérations":
-                zone_chapitre = st.container()
-                zone_sous_chapitre = None
-            else:
-                zone_chapitre, zone_sous_chapitre = st.columns(
-                    [1, 1], gap="small", vertical_alignment="bottom"
-                )
+        with st.expander(
+            "Changer de chapitre, de type d'exercice ou de niveau",
+            expanded=not _mc_reglages_replies,
+            key=f"mathicap_reglages_pli_{st.session_state.get('_mc_reglages_pli', 0)}",
+        ):
+            # Réserver les sélecteurs et la génération à la rubrique Exercices.
+            chapitres = CHAPITRES_MATHICAP
 
-            with zone_chapitre:
-                chapitre = st.selectbox(
-                    "Chapitre",
-                    list(chapitres.keys()),
-                    key="mathicap_choix_chapitre",
-                    on_change=_mathicap_changement_chapitre_exercices,
-                )
-
-            if chapitre == "1. Opérations":
-                partie = chapitres[chapitre][0]
-            else:
-                with zone_sous_chapitre:
-                    _mathicap_retablir_reglage_exercices(
-                        "mathicap_choix_sous_chapitre", "ex_partie",
-                        chapitres[chapitre], chapitres[chapitre][0],
-                    )
-                    partie = st.selectbox(
-                        "Sous-chapitre",
-                        chapitres[chapitre],
-                        key="mathicap_choix_sous_chapitre",
-                        on_change=_mathicap_sauver_reglage_exercices,
-                        args=("mathicap_choix_sous_chapitre", "ex_partie"),
+            # Lorsqu'on vient de la loupe, le bon chapitre est présélectionné.
+            # Le choix reste modifiable normalement dans la page Exercices.
+            _mathicap_retablir_reglage_exercices(
+                "mathicap_choix_chapitre", "ex_chapitre",
+                list(chapitres), next(iter(chapitres)),
+            )
+            chapitre_recherche = st.session_state.pop("_mathicap_chapitre_a_ouvrir", None)
+            if chapitre_recherche in chapitres:
+                st.session_state["mathicap_choix_chapitre"] = chapitre_recherche
+                _mathicap_changement_chapitre_exercices()
+            # PC : les deux choix partagent une ligne quand un sous-chapitre
+            # existe. Smartphone : CSS dédié les empile pour éviter les coupures.
+            # Chapitre 1 reste seul et conserve toute la largeur disponible.
+            with st.container(key="mathicap_ligne_chapitres"):
+                if st.session_state["mathicap_choix_chapitre"] == "1. Opérations":
+                    zone_chapitre = st.container()
+                    zone_sous_chapitre = None
+                else:
+                    zone_chapitre, zone_sous_chapitre = st.columns(
+                        [1, 1], gap="small", vertical_alignment="bottom"
                     )
 
-        st.write("**Type d'exercice**")
+                with zone_chapitre:
+                    chapitre = st.selectbox(
+                        "Chapitre",
+                        list(chapitres.keys()),
+                        key="mathicap_choix_chapitre",
+                        on_change=_mathicap_changement_chapitre_exercices,
+                    )
 
-        categories = [
-            "Mes automatismes",
-            "Je m'entraîne",
-            "Je résous des problèmes"
-        ]
+                if chapitre == "1. Opérations":
+                    partie = chapitres[chapitre][0]
+                else:
+                    with zone_sous_chapitre:
+                        _mathicap_retablir_reglage_exercices(
+                            "mathicap_choix_sous_chapitre", "ex_partie",
+                            chapitres[chapitre], chapitres[chapitre][0],
+                        )
+                        partie = st.selectbox(
+                            "Sous-chapitre",
+                            chapitres[chapitre],
+                            key="mathicap_choix_sous_chapitre",
+                            on_change=_mathicap_sauver_reglage_exercices,
+                            args=("mathicap_choix_sous_chapitre", "ex_partie"),
+                        )
 
-        _mathicap_migrer_reglage_vers_url(
-            "categorie_exercice", "ex_type", categories,
-        )
-        type_exercice = st.radio(
-            "Choisis une catégorie",
-            categories,
-            horizontal=True,
-            label_visibility="collapsed",
-            key="categorie_exercice",
-            bind="query-params",
-        )
+            st.write("**Type d'exercice**")
 
-        couleurs_categories = {
-            "Mes automatismes": ("#E8F3FF", "#2478D4"),
-            "Je m'entraîne": ("#FFF3D9", "#D99416"),
-            "Je résous des problèmes": ("#F0E7FF", "#8956D8")
-        }
+            categories = [
+                "Mes automatismes",
+                "Je m'entraîne",
+                "Je résous des problèmes"
+            ]
 
-        descriptions = {
-            "Mes automatismes": "Bases et réflexes — niveaux 1 à 3",
-            "Je m'entraîne": "Calculs composés et problèmes simples — niveaux 4 à 6",
-            "Je résous des problèmes": "Raisonnement — niveaux 7 à 9"
-        }
-
-        fond, couleur = couleurs_categories[type_exercice]
-
-        # Bandeau de catégorie à couleur variable ; aucune incidence sur les exercices.
-        st.html(
-            f'<div class="mc-exos-category" '
-            f'style="--mc-fond:{fond};--mc-accent:{couleur}">'
-            f'<strong>{type_exercice}</strong>'
-            f'<span>{descriptions[type_exercice]}</span>'
-            '</div>'
-        )
-
-        col2 = st.container()
-        with col2:
             _mathicap_migrer_reglage_vers_url(
-                "mathicap_difficulte_exercice", "ex_difficulte", [1, 2, 3],
+                "categorie_exercice", "ex_type", categories,
             )
-            difficulte = st.radio(
-                "Difficulté",
-                [1, 2, 3],
-                index=1,
-                key="mathicap_difficulte_exercice",
-                bind="query-params",
+            type_exercice = st.radio(
+                "Choisis une catégorie",
+                categories,
                 horizontal=True,
-                format_func=lambda x: {
-                    1: "1 - Facile",
-                    2: "2 - Moyen",
-                    3: "3 - Difficile"
-                }[x]
+                label_visibility="collapsed",
+                key="categorie_exercice",
+                bind="query-params",
             )
 
-        debut_niveau = {
-            "Mes automatismes": 0,
-            "Je m'entraîne": 3,
-            "Je résous des problèmes": 6
-        }
+            couleurs_categories = {
+                "Mes automatismes": ("#E8F3FF", "#2478D4"),
+                "Je m'entraîne": ("#FFF3D9", "#D99416"),
+                "Je résous des problèmes": ("#F0E7FF", "#8956D8")
+            }
 
-        niveau_reel = debut_niveau[type_exercice] + difficulte
+            descriptions = {
+                "Mes automatismes": "Bases et réflexes — niveaux 1 à 3",
+                "Je m'entraîne": "Calculs composés et problèmes simples — niveaux 4 à 6",
+                "Je résous des problèmes": "Raisonnement — niveaux 7 à 9"
+            }
 
-        # Gradient continu sur toute l'échelle : les couleurs ne se réinitialisent
-        # pas au changement de catégorie. Le pourcentage suit le niveau 1 à 9.
-        pourcentage_parcours = 100 * niveau_reel / 9
-        st.html(
-            '<div class="mc-exos-progress-heading">'
-            '<span>Progression du parcours</span>'
-            f'<strong>Niveau {niveau_reel} / 9</strong>'
-            '</div>'
-            '<div class="mc-exos-progress-track" role="progressbar" '
-            'aria-label="Progression du parcours de 1 à 9" '
-            f'aria-valuemin="0" aria-valuemax="9" aria-valuenow="{niveau_reel}">'
-            f'<div class="mc-exos-progress-fill" style="--mc-progress:{pourcentage_parcours:.4f}%"></div>'
-            '</div>'
-        )
-        _mathicap_migrer_reglage_vers_url(
-            "mathicap_nombre_exercices", "ex_nombre", [1, 2, 3, 4, 5],
-        )
-        nombre = st.selectbox(
-            "Nombre d'exercices",
-            [1, 2, 3, 4, 5],
-            index=2,
-            key="mathicap_nombre_exercices",
-            bind="query-params",
-        )
+            fond, couleur = couleurs_categories[type_exercice]
 
-        # Une seule action pour les niveaux 1 à 9 : aucun générateur n'est déplacé.
-        # Le clic est récupéré plus bas, après les fonctions de sauvegarde.
-        with st.container(key="mathicap_action_generer"):
-            demande_generation = st.button(
-                "Générer mes exercices",
-                key="mathicap_generer_exercices",
-                type="primary",
-                width="stretch",
+            # Bandeau de catégorie à couleur variable ; aucune incidence sur les exercices.
+            st.html(
+                f'<div class="mc-exos-category" '
+                f'style="--mc-fond:{fond};--mc-accent:{couleur}">'
+                f'<strong>{type_exercice}</strong>'
+                f'<span>{descriptions[type_exercice]}</span>'
+                '</div>'
             )
+
+            col2 = st.container()
+            with col2:
+                _mathicap_migrer_reglage_vers_url(
+                    "mathicap_difficulte_exercice", "ex_difficulte", [1, 2, 3],
+                )
+                difficulte = st.radio(
+                    "Difficulté",
+                    [1, 2, 3],
+                    index=1,
+                    key="mathicap_difficulte_exercice",
+                    bind="query-params",
+                    horizontal=True,
+                    format_func=lambda x: {
+                        1: "1 - Facile",
+                        2: "2 - Moyen",
+                        3: "3 - Difficile"
+                    }[x]
+                )
+
+            debut_niveau = {
+                "Mes automatismes": 0,
+                "Je m'entraîne": 3,
+                "Je résous des problèmes": 6
+            }
+
+            niveau_reel = debut_niveau[type_exercice] + difficulte
+
+            # Gradient continu sur toute l'échelle : les couleurs ne se réinitialisent
+            # pas au changement de catégorie. Le pourcentage suit le niveau 1 à 9.
+            pourcentage_parcours = 100 * niveau_reel / 9
+            st.html(
+                '<div class="mc-exos-progress-heading">'
+                '<span>Progression du parcours</span>'
+                f'<strong>Niveau {niveau_reel} / 9</strong>'
+                '</div>'
+                '<div class="mc-exos-progress-track" role="progressbar" '
+                'aria-label="Progression du parcours de 1 à 9" '
+                f'aria-valuemin="0" aria-valuemax="9" aria-valuenow="{niveau_reel}">'
+                f'<div class="mc-exos-progress-fill" style="--mc-progress:{pourcentage_parcours:.4f}%"></div>'
+                '</div>'
+            )
+            _mathicap_migrer_reglage_vers_url(
+                "mathicap_nombre_exercices", "ex_nombre", [1, 2, 3, 4, 5],
+            )
+            nombre = st.selectbox(
+                "Nombre d'exercices",
+                [1, 2, 3, 4, 5],
+                index=2,
+                key="mathicap_nombre_exercices",
+                bind="query-params",
+            )
+
+            # Une seule action pour les niveaux 1 à 9 : aucun générateur n'est déplacé.
+            # Le clic est récupéré plus bas, après les fonctions de sauvegarde.
+            with st.container(key="mathicap_action_generer"):
+                demande_generation = st.button(
+                    "Générer mes exercices",
+                    key="mathicap_generer_exercices",
+                    type="primary",
+                    width="stretch",
+                )
 
 import secrets
 import string
@@ -5014,6 +5093,7 @@ if page_mathicap != "Mes séries":
 # du script (quand les fonctions de vérification/sauvegarde sont définies).
 _mc_emplacement_serie_inline = None
 _mc_fiche_serie_inline = None
+_mc_carte_hote_inline = None
 _mc_choix_serie_inline = None
 
 if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
@@ -5579,6 +5659,10 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
             if not fiches_visibles:
                 st.info("Aucune série ne correspond aux filtres choisis.", width=500)
 
+            # Repli depuis le bas d'une série : retrouver la carte à la même
+            # hauteur qu'au moment de l'ouverture (composant de hauteur nulle).
+            monter_defilement_series()
+
             # Les numéros ont été calculés sur toutes les séries du chapitre.
             # Les filtres ne renumérotent jamais les séries affichées.
             for fiche in fiches_visibles:
@@ -5677,6 +5761,7 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                                 "changer": _mc_changer_serie_depliee,
                             }
                         _mc_fiche_serie_inline = fiche_affichee
+                        _mc_carte_hote_inline = str(serie["id"])
                         _mc_emplacement_serie_inline = st.empty()
 
             # Taille de page hors du cadre de filtres et hors de la barre de navigation.
@@ -6427,9 +6512,76 @@ def _mc_case_jumelle_probleme(champs, champ, cle, colonnes_jumelles, on_change, 
     _mc_note_jumelles(champs, champ, colonnes_jumelles)
 
 
+def _mc_plan_en_ligne(exercice, est_distributivite):
+    """Plan « une question, puis sa case », ou None pour l'affichage habituel."""
+    if est_distributivite or exercice.get("reponse_attendue") is not None:
+        return None
+    champs = exercice.get("champs_reponse")
+    if (isinstance(champs, list) and len(champs) == 2
+            and all(isinstance(c, dict) and c.get("type") == "nombre" for c in champs)
+            and {str(c.get("libelle", "")).strip().lower() for c in champs}
+            == {"quotient", "reste"}):
+        return None  # Division euclidienne : deux cases côte à côte, inchangé.
+    return plan_questions_en_ligne(exercice.get("enonce"), champs)
+
+
+def _mc_afficher_entete_en_ligne(plan):
+    """Introduction puis consigne de brouillon, avant la première question."""
+    texte = plan["introduction"]
+    if plan["consigne"]:
+        # Un seul bloc : l'espacement habituel entre paragraphes est conservé.
+        texte = f'{texte}\n\n{plan["consigne"]}'
+    st.write(_mc_typographie(texte))
+
+
+def _mc_sequence_champs(champs, plan):
+    """(index, champ, None) pour chaque case ; (None, None, étape) pour un texte.
+
+    Sans plan, l'ordre et le rendu restent exactement ceux d'avant.
+    """
+    if not plan:
+        for index, champ in enumerate(champs):
+            yield index, champ, None
+        return
+    for etape in plan["etapes"]:
+        if etape[0] == "texte":
+            yield None, None, etape
+        else:
+            yield None, None, etape[:3]
+            for index in etape[3]:
+                yield index, champs[index], None
+
+
+def _mc_afficher_etape_en_ligne(etape, rappel):
+    if etape[0] == "texte":
+        st.write(_mc_typographie(etape[1]))
+    else:
+        _, numero_question, texte = etape
+        with st.container(key=f"mc_question_en_ligne_{rappel}_{numero_question}"):
+            st.markdown(f"**{numero_question}.** {_mc_typographie(texte)}")
+
+
 def _mc_reponse_courte_sur_ligne(etiquette, cle, rappel, on_change, args,
-                                   type_champ="nombre", options=None):
-    """Une seule rangée label/réponse, responsive, sans changer la clé du widget."""
+                                   type_champ="nombre", options=None, seule=False):
+    """Une seule rangée label/réponse, responsive, sans changer la clé du widget.
+
+    seule=True : la question est déjà écrite juste au-dessus ; la case est
+    affichée seule (l'étiquette reste lue par les lecteurs d'écran).
+    """
+    if seule:
+        with st.container(key=f"mc_reponse_seule_{rappel}"):
+            if type_champ == "choix":
+                st.selectbox(
+                    etiquette, ["Choisir..."] + list(options or []),
+                    label_visibility="collapsed", key=cle,
+                    on_change=on_change, args=args,
+                )
+            else:
+                st.text_input(
+                    etiquette, label_visibility="collapsed", placeholder="Réponse",
+                    key=cle, on_change=on_change, args=args,
+                )
+        return
     with st.container(key=f"mc_reponse_ligne_{rappel}"):
         col_question, col_reponse = st.columns(
             [1.8, 1], gap="small", vertical_alignment="center", wrap=False
@@ -6560,9 +6712,12 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                         '</div>',
                         unsafe_allow_html=True,
                     )
+            plan_en_ligne = _mc_plan_en_ligne(exercice, est_distributivite)
             if est_distributivite:
                 consigne_calculs, lignes_calcul = calculs_en_ligne
                 st.write(consigne_calculs)
+            elif plan_en_ligne:
+                _mc_afficher_entete_en_ligne(plan_en_ligne)
             else:
                 st.write(_mc_typographie(exercice.get("enonce", "")))
         if exercice.get("reponse_attendue") is not None:
@@ -6606,7 +6761,10 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                 q for q, n in comptes_questions.items() if n > 1 and q
             }
             colonnes_jumelles = {}
-            for index, champ in enumerate(champs):
+            for index, champ, etape in _mc_sequence_champs(champs, plan_en_ligne):
+                if etape is not None:
+                    _mc_afficher_etape_en_ligne(etape, f"variante_{identifiant}")
+                    continue
                 cle = _mc_sim_cle_widget(identifiant, champ["id"])
                 if cle not in st.session_state:
                     valeur = valeurs.get(champ["id"], "")
@@ -6617,7 +6775,9 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                     st.session_state[cle] = valeur
                 numero_question = str(champ.get("question", ""))
                 if not est_distributivite and not division_euclidienne and numero_question in questions_groupees:
-                    if index == 0 or str(champs[index - 1].get("question", "")) != numero_question:
+                    if not plan_en_ligne and (
+                        index == 0 or str(champs[index - 1].get("question", "")) != numero_question
+                    ):
                         st.markdown(
                             f'<div class="mc-sous-question-titre">Question {escape(numero_question)}</div>',
                             unsafe_allow_html=True,
@@ -6669,12 +6829,14 @@ def _mc_sim_afficher_variante(numero, variante, afficher_titre=True, derniere=Fa
                         _mc_reponse_courte_sur_ligne(
                             etiquette, cle, f"variante_{identifiant}_{index}",
                             callback, arguments,
+                            seule=bool(plan_en_ligne) and numero_question not in questions_groupees,
                         )
                 elif champ.get("type") == "choix":
                     _mc_reponse_courte_sur_ligne(
                         etiquette, cle, f"variante_{identifiant}_{index}",
                         callback, arguments, type_champ="choix",
                         options=champ.get("options", []),
+                        seule=bool(plan_en_ligne) and numero_question not in questions_groupees,
                     )
                 elif champ.get("type") == "texte_libre":
                     with st.container(key=f"mathicap_reponse_texte_{identifiant}_{index}"):
@@ -7745,9 +7907,13 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                     if est_distributivite:
                         consigne_calculs, lignes_calcul = calculs_en_ligne
                         st.write(consigne_calculs)
-                    else:
+                    plan_en_ligne = _mc_plan_en_ligne(exercice, est_distributivite)
+                    if not est_distributivite:
                         with st.container(key=f"mathicap_enonce_{numero}"):
-                            st.write(_mc_typographie(exercice["enonce"]))
+                            if plan_en_ligne:
+                                _mc_afficher_entete_en_ligne(plan_en_ligne)
+                            else:
+                                st.write(_mc_typographie(exercice["enonce"]))
 
     
                     if exercice.get("reponse_attendue") is not None:  
@@ -7830,10 +7996,15 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                             q for q, n in comptes_questions.items() if n > 1 and q
                         }
                         colonnes_jumelles = {}
-                        for index, champ in enumerate(champs):
+                        for index, champ, etape in _mc_sequence_champs(champs, plan_en_ligne):
+                            if etape is not None:
+                                _mc_afficher_etape_en_ligne(etape, f"origine_{numero}")
+                                continue
                             numero_question = str(champ.get("question", ""))
                             if not est_distributivite and not division_euclidienne and numero_question in questions_groupees:
-                                if index == 0 or str(champs[index - 1].get("question", "")) != numero_question:
+                                if not plan_en_ligne and (
+                                    index == 0 or str(champs[index - 1].get("question", "")) != numero_question
+                                ):
                                     st.markdown(
                                         f'<div class="mc-sous-question-titre">Question {escape(numero_question)}</div>',
                                         unsafe_allow_html=True,
@@ -7908,6 +8079,7 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                     _mc_reponse_courte_sur_ligne(
                                         etiquette, cle, f"origine_{numero}_{index}",
                                         enregistrer_reponses_banque_auto, (numero, champ["id"]),
+                                        seule=bool(plan_en_ligne) and numero_question not in questions_groupees,
                                     )
 
                             elif champ["type"] == "choix":
@@ -7915,6 +8087,7 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                     etiquette, cle, f"origine_{numero}_{index}",
                                     enregistrer_reponses_banque_auto, (numero, champ["id"]),
                                     type_champ="choix", options=champ["options"],
+                                    seule=bool(plan_en_ligne) and numero_question not in questions_groupees,
                                 )
 
                             elif champ["type"] == "texte_libre":
@@ -8180,9 +8353,14 @@ elif (page_mathicap == "Mes séries"
             _mathicap_afficher_serie_et_reponses(
                 choix_serie_inline=_mc_choix_serie_inline,
             )
+            def _mc_replier_depuis_le_bas(id_carte):
+                _mc_fermer_serie_depliee()
+                demander_retour_carte(id_carte)
+
             st.button(
                 "↑ Replier la série et retrouver la liste",
                 key=f"_mc_replier_bas_{serie_courante['id']}",
-                on_click=_mc_fermer_serie_depliee,
+                on_click=_mc_replier_depuis_le_bas,
+                args=(_mc_carte_hote_inline or serie_courante["id"],),
             )
 
