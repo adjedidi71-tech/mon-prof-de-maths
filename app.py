@@ -1614,6 +1614,43 @@ st.markdown("""
     font-weight: 750 !important;
 }
 
+/* Exception au style « texte cliquable » : « Vérifier mes réponses » est
+   l'action principale de chaque exercice (initial et similaires). Elle doit
+   se distinguer de « Voir la correction » et rester facile à toucher. */
+[class*="st-key-verifier_banque_"] button,
+[class*="st-key-mc_sim_verification_"] button {
+    background: #0b3d91 !important;
+    color: #ffffff !important;
+    border: 1px solid #0b3d91 !important;
+    border-radius: 10px !important;
+    min-height: 42px !important;
+    padding: 8px 20px !important;
+    justify-content: center !important;
+    text-align: center !important;
+    text-decoration: none !important;
+    font-weight: 650 !important;
+}
+[class*="st-key-verifier_banque_"] button:hover,
+[class*="st-key-mc_sim_verification_"] button:hover {
+    background: #082f70 !important;
+    border-color: #082f70 !important;
+    text-decoration: none !important;
+}
+[class*="st-key-verifier_banque_"] button p,
+[class*="st-key-mc_sim_verification_"] button p {
+    color: #ffffff !important;
+}
+@media (max-width: 640px) {
+    [class*="st-key-verifier_banque_"],
+    [class*="st-key-verifier_banque_"] [data-testid="stButton"],
+    [class*="st-key-mc_sim_verification_"] [data-testid="stButton"],
+    [class*="st-key-verifier_banque_"] button,
+    [class*="st-key-mc_sim_verification_"] button {
+        width: 100% !important;
+        min-height: 46px !important;
+    }
+}
+
 /* Popovers : déclencheur sans cadre ; la fenêtre ouverte reste distincte. */
 :where([data-testid="stPopover"] > button,
        [data-testid="stPopoverButton"] > button) {
@@ -4687,159 +4724,178 @@ if page_mathicap == "Exercices":
                 key="mathicap_exercices_mes_series",
                 on_click=_mathicap_reprendre_series_depuis_exercices,
             )
-        # Réserver les sélecteurs et la génération à la rubrique Exercices.
-        chapitres = CHAPITRES_MATHICAP
-
-        # Lorsqu'on vient de la loupe, le bon chapitre est présélectionné.
-        # Le choix reste modifiable normalement dans la page Exercices.
-        _mathicap_retablir_reglage_exercices(
-            "mathicap_choix_chapitre", "ex_chapitre",
-            list(chapitres), next(iter(chapitres)),
+        # Une fois la série affichée, les réglages se replient : sur smartphone,
+        # les exercices arrivent ainsi dès le premier écran. Le contenu reste
+        # toujours calculé (pas de chargement différé) : la génération et les
+        # liens d'URL fonctionnent à l'identique, ouvert ou fermé.
+        # Chaque clic sur « Générer » renouvelle la clé : le bloc se replie
+        # même si l'élève l'avait rouvert pour changer de niveau.
+        if st.session_state.get("mathicap_generer_exercices"):
+            st.session_state["_mc_reglages_pli"] = (
+                st.session_state.get("_mc_reglages_pli", 0) + 1
+            )
+        _mc_reglages_replies = bool(
+            st.session_state.get("exercices_actuels")
+            or st.session_state.get("mathicap_generer_exercices")
         )
-        chapitre_recherche = st.session_state.pop("_mathicap_chapitre_a_ouvrir", None)
-        if chapitre_recherche in chapitres:
-            st.session_state["mathicap_choix_chapitre"] = chapitre_recherche
-            _mathicap_changement_chapitre_exercices()
-        # PC : les deux choix partagent une ligne quand un sous-chapitre
-        # existe. Smartphone : CSS dédié les empile pour éviter les coupures.
-        # Chapitre 1 reste seul et conserve toute la largeur disponible.
-        with st.container(key="mathicap_ligne_chapitres"):
-            if st.session_state["mathicap_choix_chapitre"] == "1. Opérations":
-                zone_chapitre = st.container()
-                zone_sous_chapitre = None
-            else:
-                zone_chapitre, zone_sous_chapitre = st.columns(
-                    [1, 1], gap="small", vertical_alignment="bottom"
-                )
+        with st.expander(
+            "Changer de chapitre, de type d'exercice ou de niveau",
+            expanded=not _mc_reglages_replies,
+            key=f"mathicap_reglages_pli_{st.session_state.get('_mc_reglages_pli', 0)}",
+        ):
+            # Réserver les sélecteurs et la génération à la rubrique Exercices.
+            chapitres = CHAPITRES_MATHICAP
 
-            with zone_chapitre:
-                chapitre = st.selectbox(
-                    "Chapitre",
-                    list(chapitres.keys()),
-                    key="mathicap_choix_chapitre",
-                    on_change=_mathicap_changement_chapitre_exercices,
-                )
-
-            if chapitre == "1. Opérations":
-                partie = chapitres[chapitre][0]
-            else:
-                with zone_sous_chapitre:
-                    _mathicap_retablir_reglage_exercices(
-                        "mathicap_choix_sous_chapitre", "ex_partie",
-                        chapitres[chapitre], chapitres[chapitre][0],
-                    )
-                    partie = st.selectbox(
-                        "Sous-chapitre",
-                        chapitres[chapitre],
-                        key="mathicap_choix_sous_chapitre",
-                        on_change=_mathicap_sauver_reglage_exercices,
-                        args=("mathicap_choix_sous_chapitre", "ex_partie"),
+            # Lorsqu'on vient de la loupe, le bon chapitre est présélectionné.
+            # Le choix reste modifiable normalement dans la page Exercices.
+            _mathicap_retablir_reglage_exercices(
+                "mathicap_choix_chapitre", "ex_chapitre",
+                list(chapitres), next(iter(chapitres)),
+            )
+            chapitre_recherche = st.session_state.pop("_mathicap_chapitre_a_ouvrir", None)
+            if chapitre_recherche in chapitres:
+                st.session_state["mathicap_choix_chapitre"] = chapitre_recherche
+                _mathicap_changement_chapitre_exercices()
+            # PC : les deux choix partagent une ligne quand un sous-chapitre
+            # existe. Smartphone : CSS dédié les empile pour éviter les coupures.
+            # Chapitre 1 reste seul et conserve toute la largeur disponible.
+            with st.container(key="mathicap_ligne_chapitres"):
+                if st.session_state["mathicap_choix_chapitre"] == "1. Opérations":
+                    zone_chapitre = st.container()
+                    zone_sous_chapitre = None
+                else:
+                    zone_chapitre, zone_sous_chapitre = st.columns(
+                        [1, 1], gap="small", vertical_alignment="bottom"
                     )
 
-        st.write("**Type d'exercice**")
+                with zone_chapitre:
+                    chapitre = st.selectbox(
+                        "Chapitre",
+                        list(chapitres.keys()),
+                        key="mathicap_choix_chapitre",
+                        on_change=_mathicap_changement_chapitre_exercices,
+                    )
 
-        categories = [
-            "Mes automatismes",
-            "Je m'entraîne",
-            "Je résous des problèmes"
-        ]
+                if chapitre == "1. Opérations":
+                    partie = chapitres[chapitre][0]
+                else:
+                    with zone_sous_chapitre:
+                        _mathicap_retablir_reglage_exercices(
+                            "mathicap_choix_sous_chapitre", "ex_partie",
+                            chapitres[chapitre], chapitres[chapitre][0],
+                        )
+                        partie = st.selectbox(
+                            "Sous-chapitre",
+                            chapitres[chapitre],
+                            key="mathicap_choix_sous_chapitre",
+                            on_change=_mathicap_sauver_reglage_exercices,
+                            args=("mathicap_choix_sous_chapitre", "ex_partie"),
+                        )
 
-        _mathicap_migrer_reglage_vers_url(
-            "categorie_exercice", "ex_type", categories,
-        )
-        type_exercice = st.radio(
-            "Choisis une catégorie",
-            categories,
-            horizontal=True,
-            label_visibility="collapsed",
-            key="categorie_exercice",
-            bind="query-params",
-        )
+            st.write("**Type d'exercice**")
 
-        couleurs_categories = {
-            "Mes automatismes": ("#E8F3FF", "#2478D4"),
-            "Je m'entraîne": ("#FFF3D9", "#D99416"),
-            "Je résous des problèmes": ("#F0E7FF", "#8956D8")
-        }
+            categories = [
+                "Mes automatismes",
+                "Je m'entraîne",
+                "Je résous des problèmes"
+            ]
 
-        descriptions = {
-            "Mes automatismes": "Bases et réflexes — niveaux 1 à 3",
-            "Je m'entraîne": "Calculs composés et problèmes simples — niveaux 4 à 6",
-            "Je résous des problèmes": "Raisonnement — niveaux 7 à 9"
-        }
-
-        fond, couleur = couleurs_categories[type_exercice]
-
-        # Bandeau de catégorie à couleur variable ; aucune incidence sur les exercices.
-        st.html(
-            f'<div class="mc-exos-category" '
-            f'style="--mc-fond:{fond};--mc-accent:{couleur}">'
-            f'<strong>{type_exercice}</strong>'
-            f'<span>{descriptions[type_exercice]}</span>'
-            '</div>'
-        )
-
-        col2 = st.container()
-        with col2:
             _mathicap_migrer_reglage_vers_url(
-                "mathicap_difficulte_exercice", "ex_difficulte", [1, 2, 3],
+                "categorie_exercice", "ex_type", categories,
             )
-            difficulte = st.radio(
-                "Difficulté",
-                [1, 2, 3],
-                index=1,
-                key="mathicap_difficulte_exercice",
-                bind="query-params",
+            type_exercice = st.radio(
+                "Choisis une catégorie",
+                categories,
                 horizontal=True,
-                format_func=lambda x: {
-                    1: "1 - Facile",
-                    2: "2 - Moyen",
-                    3: "3 - Difficile"
-                }[x]
+                label_visibility="collapsed",
+                key="categorie_exercice",
+                bind="query-params",
             )
 
-        debut_niveau = {
-            "Mes automatismes": 0,
-            "Je m'entraîne": 3,
-            "Je résous des problèmes": 6
-        }
+            couleurs_categories = {
+                "Mes automatismes": ("#E8F3FF", "#2478D4"),
+                "Je m'entraîne": ("#FFF3D9", "#D99416"),
+                "Je résous des problèmes": ("#F0E7FF", "#8956D8")
+            }
 
-        niveau_reel = debut_niveau[type_exercice] + difficulte
+            descriptions = {
+                "Mes automatismes": "Bases et réflexes — niveaux 1 à 3",
+                "Je m'entraîne": "Calculs composés et problèmes simples — niveaux 4 à 6",
+                "Je résous des problèmes": "Raisonnement — niveaux 7 à 9"
+            }
 
-        # Gradient continu sur toute l'échelle : les couleurs ne se réinitialisent
-        # pas au changement de catégorie. Le pourcentage suit le niveau 1 à 9.
-        pourcentage_parcours = 100 * niveau_reel / 9
-        st.html(
-            '<div class="mc-exos-progress-heading">'
-            '<span>Progression du parcours</span>'
-            f'<strong>Niveau {niveau_reel} / 9</strong>'
-            '</div>'
-            '<div class="mc-exos-progress-track" role="progressbar" '
-            'aria-label="Progression du parcours de 1 à 9" '
-            f'aria-valuemin="0" aria-valuemax="9" aria-valuenow="{niveau_reel}">'
-            f'<div class="mc-exos-progress-fill" style="--mc-progress:{pourcentage_parcours:.4f}%"></div>'
-            '</div>'
-        )
-        _mathicap_migrer_reglage_vers_url(
-            "mathicap_nombre_exercices", "ex_nombre", [1, 2, 3, 4, 5],
-        )
-        nombre = st.selectbox(
-            "Nombre d'exercices",
-            [1, 2, 3, 4, 5],
-            index=2,
-            key="mathicap_nombre_exercices",
-            bind="query-params",
-        )
+            fond, couleur = couleurs_categories[type_exercice]
 
-        # Une seule action pour les niveaux 1 à 9 : aucun générateur n'est déplacé.
-        # Le clic est récupéré plus bas, après les fonctions de sauvegarde.
-        with st.container(key="mathicap_action_generer"):
-            demande_generation = st.button(
-                "Générer mes exercices",
-                key="mathicap_generer_exercices",
-                type="primary",
-                width="stretch",
+            # Bandeau de catégorie à couleur variable ; aucune incidence sur les exercices.
+            st.html(
+                f'<div class="mc-exos-category" '
+                f'style="--mc-fond:{fond};--mc-accent:{couleur}">'
+                f'<strong>{type_exercice}</strong>'
+                f'<span>{descriptions[type_exercice]}</span>'
+                '</div>'
             )
+
+            col2 = st.container()
+            with col2:
+                _mathicap_migrer_reglage_vers_url(
+                    "mathicap_difficulte_exercice", "ex_difficulte", [1, 2, 3],
+                )
+                difficulte = st.radio(
+                    "Difficulté",
+                    [1, 2, 3],
+                    index=1,
+                    key="mathicap_difficulte_exercice",
+                    bind="query-params",
+                    horizontal=True,
+                    format_func=lambda x: {
+                        1: "1 - Facile",
+                        2: "2 - Moyen",
+                        3: "3 - Difficile"
+                    }[x]
+                )
+
+            debut_niveau = {
+                "Mes automatismes": 0,
+                "Je m'entraîne": 3,
+                "Je résous des problèmes": 6
+            }
+
+            niveau_reel = debut_niveau[type_exercice] + difficulte
+
+            # Gradient continu sur toute l'échelle : les couleurs ne se réinitialisent
+            # pas au changement de catégorie. Le pourcentage suit le niveau 1 à 9.
+            pourcentage_parcours = 100 * niveau_reel / 9
+            st.html(
+                '<div class="mc-exos-progress-heading">'
+                '<span>Progression du parcours</span>'
+                f'<strong>Niveau {niveau_reel} / 9</strong>'
+                '</div>'
+                '<div class="mc-exos-progress-track" role="progressbar" '
+                'aria-label="Progression du parcours de 1 à 9" '
+                f'aria-valuemin="0" aria-valuemax="9" aria-valuenow="{niveau_reel}">'
+                f'<div class="mc-exos-progress-fill" style="--mc-progress:{pourcentage_parcours:.4f}%"></div>'
+                '</div>'
+            )
+            _mathicap_migrer_reglage_vers_url(
+                "mathicap_nombre_exercices", "ex_nombre", [1, 2, 3, 4, 5],
+            )
+            nombre = st.selectbox(
+                "Nombre d'exercices",
+                [1, 2, 3, 4, 5],
+                index=2,
+                key="mathicap_nombre_exercices",
+                bind="query-params",
+            )
+
+            # Une seule action pour les niveaux 1 à 9 : aucun générateur n'est déplacé.
+            # Le clic est récupéré plus bas, après les fonctions de sauvegarde.
+            with st.container(key="mathicap_action_generer"):
+                demande_generation = st.button(
+                    "Générer mes exercices",
+                    key="mathicap_generer_exercices",
+                    type="primary",
+                    width="stretch",
+                )
 
 import secrets
 import string
