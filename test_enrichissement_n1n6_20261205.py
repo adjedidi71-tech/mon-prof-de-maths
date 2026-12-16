@@ -60,15 +60,26 @@ def oracle_euc(expr):
 
 class TestNombreDeModeles(unittest.TestCase):
     def test_25_par_niveau_sans_doublon(self):
+        # Reclassement validé par Amor le 16/12/2026 : N2-PRI-G5 passe en N3
+        # (N3-PRI-G6) ; N3-EUC-G2 et N3-EUC-G4 deviennent la compétence N2-DVB
+        # (banque_n2_competences.py). Le N2 est tiré par compétence.
+        deplaces = {"N2-PRI-G5": (3, "N3-PRI-G6")}
+        attendus = {1: 25, 2: 24, 3: 24, 4: 25, 5: 25}
         for niveau in range(1, 6):
             total = 0
             for partie, (calculs, _) in ANCIENS.items():
                 nouveaux = e.NOUVEAUX_CALCULS[partie].get(niveau, {})
                 # Branchés une seule fois, sans écraser un ancien modèle.
                 for ident, gabarit in nouveaux.items():
-                    self.assertIs(calculs[niveau][ident], gabarit)
+                    if ident in deplaces:
+                        niv, nouvel = deplaces[ident]
+                        self.assertIs(calculs[niv][nouvel], gabarit)
+                    elif ident == "N3-EUC-G4":
+                        self.assertNotIn(ident, calculs[niveau])
+                    else:
+                        self.assertIs(calculs[niveau][ident], gabarit)
                 total += len(calculs[niveau])
-            self.assertEqual(total, 25, f"N{niveau}")
+            self.assertEqual(total, attendus[niveau], f"N{niveau}")
         problemes = {"PRI": b.GABARITS_PROBLEMES_PRIORITES, "DEC": b.GABARITS_PROBLEMES_DECIMAUX,
                      "DIV": b.GABARITS_PROBLEMES_DIVISION_DECIMAL}
         for partie, nouveaux in e.NOUVEAUX_PROBLEMES.items():
