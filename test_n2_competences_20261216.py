@@ -264,10 +264,40 @@ class TestRaccordement(unittest.TestCase):
     def test_app_serie_et_similaire(self):
         with open("app.py", encoding="utf-8") as f:
             app = f.read()
-        self.assertIn("_mc_banque_n2_competences.generer_serie(nombre)", app)
+        self.assertIn("_mc_banque_n2_competences.generer_serie(\n                    nombre, _mc_sac_tirage())", app)
         self.assertIn('exercice.get("mathicap_competence") in _mc_banque_n2_competences.COMPETENCES_N2',
                       app)
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRotation(unittest.TestCase):
+    """Test d'Amor du 16/12/2026 : tirage déséquilibré. Tirage en rotation."""
+
+    def test_toutes_les_competences_avant_un_retour(self):
+        for mod, total in ((n2, 11), (__import__("banque_n1_competences"), 10)):
+            for graine in range(200):
+                random.seed(graine)
+                sac = {}
+                codes = []
+                for _ in range(4):
+                    codes += [e["mathicap_competence"] for e in mod.generer_serie(3, sac)]
+                self.assertEqual(len(set(codes[:total])), total)
+
+    def test_modeles_a_tour_de_role(self):
+        for code, competence in n2.COMPETENCES_N2.items():
+            random.seed(1)
+            sac = {}
+            vus = []
+            n = len(competence["gabarits"])
+            for _ in range(n):  # n exercices = 4n questions : chaque modèle 4 fois
+                vus += n2.generer_competence(code, sac)["mathicap_gabarits"]
+            self.assertEqual(set(vus.count(g) for g in competence["gabarits"]), {4}, code)
+
+    def test_piocher_sans_doublon(self):
+        sac = {}
+        for _ in range(100):
+            tirage = b.piocher(sac, "x", "abcde", 4)
+            self.assertEqual(len(set(tirage)), 4)

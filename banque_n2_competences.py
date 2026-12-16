@@ -416,19 +416,28 @@ def mlt_g2(rang):
 
 
 def mlt_g3(rang):
-    """plus petit ou plus grand multiple de k à trois chiffres"""
+    """plus petit ou plus grand multiple de k à trois chiffres, par la division
+    euclidienne de 100 ou de 999 (méthode proposée par Amor le 16/12/2026)"""
     k = random.randint(6, 25)
     if random.random() < 0.5:
-        q = -(-100 // k)
-        m = q * k
+        q, r = divmod(100, k)
         expr = f"Le plus petit multiple de {k} qui a trois chiffres"
-        return expr, m, (f"{k} × {q - 1} = {m - k} n'a que deux chiffres ; "
-                         f"{k} × {q} = {m}. Réponse : {m}.")
-    q = 999 // k
+        if r == 0:
+            return expr, 100, (f"Le plus petit nombre à trois chiffres est 100. 100 = {k} × {q}, "
+                               f"donc 100 est un multiple de {k}. Réponse : 100.")
+        m = (q + 1) * k
+        return expr, m, (f"Le plus petit nombre à trois chiffres est 100. 100 = {k} × {q} + {r}, "
+                         f"donc 100 n'est pas un multiple de {k}. Le multiple suivant est "
+                         f"{k} × {q + 1} = {m}. Réponse : {m}.")
+    q, r = divmod(999, k)
     m = q * k
     expr = f"Le plus grand multiple de {k} qui a trois chiffres"
-    return expr, m, (f"{k} × {q} = {m} et {k} × {q + 1} = {_fr(m + k)}, qui a quatre chiffres. "
-                     f"Réponse : {m}.")
+    if r == 0:
+        return expr, 999, (f"Le plus grand nombre à trois chiffres est 999. 999 = {k} × {q}, "
+                           f"donc 999 est un multiple de {k}. Réponse : 999.")
+    return expr, m, (f"Le plus grand nombre à trois chiffres est 999. 999 = {k} × {q} + {r}, "
+                     f"donc le plus grand multiple de {k} qui a trois chiffres est "
+                     f"{k} × {q} = {m}. Réponse : {m}.")
 
 
 # ---------------------------------------------------------------------------
@@ -558,14 +567,23 @@ PARTIES_N2 = (PARTIE_DECIMAUX, PARTIE_EUCLIDIENNE, PARTIE_DIVISION_DECIMAL,
               PARTIE_PRIORITES, PARTIE_DISTRIBUTIVITE)
 
 
+# Sac de tirage par défaut (tests, appels hors appli). L'appli passe le sien,
+# gardé dans la session de l'élève (test d'Amor du 16/12/2026).
+SAC_PAR_DEFAUT = {}
+
+
 def competences_de(partie):
     return [code for code, c in COMPETENCES_N2.items() if c["partie"] == partie]
 
 
-def generer_competence(code):
-    """Un exercice N2 de 4 questions, toutes de la compétence `code`."""
+def generer_competence(code, sac=None):
+    """Un exercice N2 de 4 questions, toutes de la compétence `code`.
+
+    Les modèles de la compétence sont tirés en rotation (banque_n1_n6.piocher).
+    """
+    sac = SAC_PAR_DEFAUT if sac is None else sac
     competence = COMPETENCES_N2[code]
-    exercice = b._exercice_calcul(2, competence["gabarits"], competence["consigne"], code)
+    exercice = b._exercice_calcul(2, competence["gabarits"], competence["consigne"], code, sac)
     for champ in exercice["champs_reponse"]:
         champ["competence"] = code
     exercice["mathicap_competence"] = code
@@ -573,17 +591,22 @@ def generer_competence(code):
     return exercice
 
 
-def generer_partie(partie, exclure=()):
-    """Exercice N2 d'une partie : une compétence de cette partie, tirée au hasard."""
+def generer_partie(partie, exclure=(), sac=None):
+    """Exercice N2 d'une partie : une compétence de cette partie, en rotation."""
+    sac = SAC_PAR_DEFAUT if sac is None else sac
     codes = competences_de(partie)
     if not codes:
         return None
     libres = [c for c in codes if c not in exclure] or codes
-    return generer_competence(random.choice(libres))
+    return generer_competence(b.piocher(sac, f"partie {partie}", libres, 1)[0], sac)
 
 
-def generer_serie(nombre):
-    """Série N2 : `nombre` exercices de compétences toutes différentes."""
-    codes = list(COMPETENCES_N2)
-    random.shuffle(codes)
-    return [generer_competence(code) for code in codes[:nombre]]
+def generer_serie(nombre, sac=None):
+    """Série N2 : `nombre` exercices de compétences toutes différentes.
+
+    Les compétences sont tirées en rotation d'une série à l'autre : toutes
+    sortent une fois avant qu'une même compétence revienne.
+    """
+    sac = SAC_PAR_DEFAUT if sac is None else sac
+    codes = b.piocher(sac, "competences", list(COMPETENCES_N2), nombre)
+    return [generer_competence(code, sac) for code in codes]

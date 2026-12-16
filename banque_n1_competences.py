@@ -553,14 +553,23 @@ COMPETENCES_N1 = {
 PARTIES_N1 = (PARTIE_DECIMAUX, PARTIE_EUCLIDIENNE, PARTIE_DIVISION_DECIMAL, PARTIE_PRIORITES)
 
 
+# Sac de tirage par défaut (tests, appels hors appli). L'appli passe le sien,
+# gardé dans la session de l'élève (test d'Amor du 16/12/2026).
+SAC_PAR_DEFAUT = {}
+
+
 def competences_de(partie):
     return [code for code, c in COMPETENCES_N1.items() if c["partie"] == partie]
 
 
-def generer_competence(code):
-    """Un exercice N1 de 4 questions, toutes de la compétence `code`."""
+def generer_competence(code, sac=None):
+    """Un exercice N1 de 4 questions, toutes de la compétence `code`.
+
+    Les modèles de la compétence sont tirés en rotation (banque_n1_n6.piocher).
+    """
+    sac = SAC_PAR_DEFAUT if sac is None else sac
     competence = COMPETENCES_N1[code]
-    exercice = b._exercice_calcul(1, competence["gabarits"], competence["consigne"], code)
+    exercice = b._exercice_calcul(1, competence["gabarits"], competence["consigne"], code, sac)
     for champ in exercice["champs_reponse"]:
         champ["competence"] = code
     exercice["mathicap_competence"] = code
@@ -568,20 +577,22 @@ def generer_competence(code):
     return exercice
 
 
-def generer_partie(partie, exclure=()):
-    """Exercice N1 d'une partie : une compétence de cette partie, tirée au hasard.
-
-    Retourne None pour une partie sans N1 (Distributivité, décision du 7/12/2026).
-    """
+def generer_partie(partie, exclure=(), sac=None):
+    """Exercice N1 d'une partie : une compétence de cette partie, en rotation."""
+    sac = SAC_PAR_DEFAUT if sac is None else sac
     codes = competences_de(partie)
     if not codes:
         return None
     libres = [c for c in codes if c not in exclure] or codes
-    return generer_competence(random.choice(libres))
+    return generer_competence(b.piocher(sac, f"partie {partie}", libres, 1)[0], sac)
 
 
-def generer_serie(nombre):
-    """Série N1 : `nombre` exercices de compétences toutes différentes."""
-    codes = list(COMPETENCES_N1)
-    random.shuffle(codes)
-    return [generer_competence(code) for code in codes[:nombre]]
+def generer_serie(nombre, sac=None):
+    """Série N1 : `nombre` exercices de compétences toutes différentes.
+
+    Les compétences sont tirées en rotation d'une série à l'autre : toutes
+    sortent une fois avant qu'une même compétence revienne.
+    """
+    sac = SAC_PAR_DEFAUT if sac is None else sac
+    codes = b.piocher(sac, "competences", list(COMPETENCES_N1), nombre)
+    return [generer_competence(code, sac) for code in codes]

@@ -24,3 +24,10 @@ Amor, 16/12/2026 : « En N2, une seule opération par exercice, comme en N1, ave
 Suite complète : 156 tests, 0 échec (`python -m unittest discover -p "test_*.py"`). Deux anciens tests adaptés au reclassement validé (`test_enrichissement_n1n6_20261205.py`, `test_lot2_decimaux_division_20261202.py`).
 
 Reste à faire : test Streamlit d'Amor, puis fusion avec son accord.
+
+## Retour du test Streamlit d'Amor (16/12/2026, soir)
+
+1. « Le plus petit (ou plus grand) multiple de k qui a trois chiffres » : la correction part maintenant de la division euclidienne de 100 (ou de 999), comme pour « plus grand que 651 » (méthode proposée par Amor) : « 100 = 7 × 14 + 2, donc 100 n'est pas un multiple de 7. Le multiple suivant est 7 × 15 = 105. »
+2. Tirage déséquilibré : sur des milliers de séries, la répartition était déjà égale, mais à court terme le hasard créait de gros écarts (sur 4 séries de 3, en moyenne 3 compétences sur 11 jamais vues ; sur 10 séries, jusqu'à 9 apparitions d'écart entre deux compétences). Correction : tirage en rotation (`banque_n1_n6.piocher`), gardé dans la session de l'élève (`_mc_sac_tirage` dans app.py), pour N1 et N2 : toutes les compétences sortent avant qu'une revienne, et les modèles d'une compétence sortent à tour de rôle. Après : 0 compétence oubliée sur 4 séries de 3 ; écart de 1 au plus sur 10 séries.
+
+Suite complète : 159 tests, 0 échec.

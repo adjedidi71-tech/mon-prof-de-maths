@@ -298,14 +298,44 @@ GABARITS_CALCUL_PRIORITES = {
 CONSIGNE_PRIORITES = "Calcule en respectant les priorités opératoires :"
 
 
-def _exercice_calcul(niveau, gabarits, consigne, identifiant):
+def piocher(sac, cle, elements, nombre):
+    """Tirage « en rotation » (test d'Amor du 16/12/2026 : tirage déséquilibré).
+
+    Les éléments sont mis dans un sac, mélangés, puis tirés sans remise ; le sac
+    est rempli de nouveau seulement quand il est vide. Sur une suite de tirages,
+    chaque élément sort donc autant de fois que les autres (à 1 près), au lieu
+    de dépendre du hasard. Dans un même tirage, pas de doublon tant que
+    `elements` en contient assez. `sac` : dictionnaire gardé d'une série à
+    l'autre (session de l'élève dans l'appli).
+    """
+    elements = list(elements)
+    choisis = []
+    while len(choisis) < nombre:
+        reserve = sac.get(cle) or []
+        if not reserve:
+            reserve = elements[:]
+            random.shuffle(reserve)
+        libres = [x for x in reserve if x not in choisis]
+        if not libres:  # moins d'éléments que de tirages : doublon permis
+            libres = reserve
+        choix = libres[0]
+        reserve.remove(choix)
+        sac[cle] = reserve
+        choisis.append(choix)
+    return choisis
+
+
+def _exercice_calcul(niveau, gabarits, consigne, identifiant, sac=None):
     """4 calculs distincts ; chaque gabarit de la case apparaît (jusqu'à 4).
 
-    Les nombres grandissent avec le rang : la question 4 est la plus difficile.
+    Avec `sac` (N1 et N2 par compétence), les gabarits sont tirés en rotation
+    d'un exercice à l'autre (voir piocher).
     """
     ordre = list(gabarits)
     random.shuffle(ordre)
-    if len(ordre) >= NOMBRE_QUESTIONS:
+    if sac is not None:
+        ordre = piocher(sac, f"gabarits {identifiant}", ordre, NOMBRE_QUESTIONS)
+    elif len(ordre) >= NOMBRE_QUESTIONS:
         ordre = ordre[:NOMBRE_QUESTIONS]
     else:
         ordre.append(random.choice(ordre))

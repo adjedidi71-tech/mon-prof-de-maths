@@ -6196,6 +6196,16 @@ def _mc_sim_ecrire_variantes(variantes):
     return ok
 
 
+def _mc_sac_tirage():
+    """Sac de tirage en rotation de l'élève (N1 et N2 par compétence), gardé
+    dans sa session : chaque compétence et chaque modèle sortent à tour de
+    rôle (test d'Amor du 16/12/2026 : tirage déséquilibré)."""
+    try:
+        return st.session_state.setdefault("mathicap_sac_tirage", {})
+    except Exception:
+        return None
+
+
 def _mc_sim_modele_supporte(exercice):
     """Pas d'inférence hasardeuse pour les séries sans métadonnées de notion."""
     if not isinstance(exercice, dict):
@@ -6233,12 +6243,12 @@ def _mc_sim_generer_meme_notion(exercice, enonces_a_eviter):
                 # N1 : l'exercice similaire garde la même compétence.
                 partie = exercice["mathicap_partie"]
                 nouvelle = _mc_banque_n1_competences.generer_competence(
-                    exercice["mathicap_competence"])
+                    exercice["mathicap_competence"], _mc_sac_tirage())
             elif niveau == 2 and exercice.get("mathicap_competence") in _mc_banque_n2_competences.COMPETENCES_N2:
                 # N2 (16/12/2026) : l'exercice similaire garde la même compétence.
                 partie = exercice["mathicap_partie"]
                 nouvelle = _mc_banque_n2_competences.generer_competence(
-                    exercice["mathicap_competence"])
+                    exercice["mathicap_competence"], _mc_sac_tirage())
             elif niveau <= 6:
                 partie = exercice["mathicap_partie"]
                 nouvelle = generer_exercice(chapitre, partie, niveau_local, categorie)
@@ -7627,13 +7637,15 @@ if demande_generation:
                 # N1 (décisions d'Amor du 7/12/2026) : un exercice = une
                 # compétence, toutes différentes dans la série ; pas de
                 # Distributivité en N1.
-                exercices = _mc_banque_n1_competences.generer_serie(nombre)
+                exercices = _mc_banque_n1_competences.generer_serie(
+                    nombre, _mc_sac_tirage())
                 notions = [e["mathicap_partie"] for e in exercices]
             elif (chapitre == "1. Opérations" and type_exercice == "Mes automatismes"
                     and difficulte == 2):
                 # N2 (décision d'Amor du 16/12/2026) : une compétence par
                 # exercice, comme en N1, toutes différentes dans la série.
-                exercices = _mc_banque_n2_competences.generer_serie(nombre)
+                exercices = _mc_banque_n2_competences.generer_serie(
+                    nombre, _mc_sac_tirage())
                 notions = [e["mathicap_partie"] for e in exercices]
             elif chapitre == "1. Opérations":
                 notions_disponibles = chapitres[chapitre]
