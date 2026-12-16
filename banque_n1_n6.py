@@ -1709,8 +1709,9 @@ def generer_division_euclidienne(niveau):
 
 PARTIE_DISTRIBUTIVITE = "Distributivité simple"
 CONSIGNE_DISTRIBUTIVITE = "Calcule astucieusement, en utilisant la distributivité :"
-CONSIGNE_DISTRIBUTIVITE_N4 = "Complète en utilisant le résultat donné :"
-CONSIGNE_DISTRIBUTIVITE_N5 = "Complète l'égalité :"
+# N4-N5 : anciens modèles à compléter et nouveaux calculs astucieux (enrichissement).
+CONSIGNE_DISTRIBUTIVITE_N4 = "Calcule astucieusement, ou complète :"
+CONSIGNE_DISTRIBUTIVITE_N5 = "Calcule astucieusement, ou complète :"
 
 
 # E. N1 : multiplier par 101, 99, 19 ou 21.
@@ -2119,6 +2120,41 @@ GENERATEURS_PAR_PARTIE = {
 
 
 def generer(partie, niveau):
-    """Exercice au format du référentiel, ou None si la partie n'est pas encore migrée."""
+    """Exercice au format du référentiel, ou None si la partie n'est pas encore migrée.
+
+    N1 (décisions d'Amor du 7/12/2026) : un exercice = une compétence, voir
+    banque_n1_competences.py ; pas de Distributivité en N1 (None).
+    """
+    if niveau == 1:
+        import banque_n1_competences
+        return banque_n1_competences.generer_partie(partie)
     generateur = GENERATEURS_PAR_PARTIE.get(partie)
     return generateur(niveau) if generateur else None
+
+
+# ---------------------------------------------------------------------------
+# Enrichissement N1-N6 (5 décembre 2026) : les 47 modèles de
+# banque_n1_n6_enrichissement.py rejoignent les dictionnaires ci-dessus
+# (25 modèles par niveau). Le branchement se fait une seule fois, quel que soit
+# le module importé en premier : le module d'enrichissement appelle cette
+# fonction à la fin de son chargement.
+# ---------------------------------------------------------------------------
+
+def _brancher_enrichissement(module):
+    calculs = {
+        "PRI": GABARITS_CALCUL_PRIORITES, "DEC": GABARITS_CALCUL_DECIMAUX,
+        "DIV": GABARITS_CALCUL_DIVISION_DECIMAL, "EUC": GABARITS_CALCUL_EUCLIDIENNE,
+        "DIS": GABARITS_CALCUL_DISTRIBUTIVITE,
+    }
+    problemes = {
+        "PRI": GABARITS_PROBLEMES_PRIORITES, "DEC": GABARITS_PROBLEMES_DECIMAUX,
+        "DIV": GABARITS_PROBLEMES_DIVISION_DECIMAL,
+    }
+    for partie, niveaux in module.NOUVEAUX_CALCULS.items():
+        for niveau, gabarits in niveaux.items():
+            calculs[partie][niveau].update(gabarits)
+    for partie, gabarits in module.NOUVEAUX_PROBLEMES.items():
+        problemes[partie].update(gabarits)
+
+
+import banque_n1_n6_enrichissement  # noqa: E402,F401  (branche les nouveaux modèles)
