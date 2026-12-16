@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-16 — Objectifs des niveaux N1 à N5 (N1 validé, N2 à N5 proposés)
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) (nouveau).
+- Règle ou décision : N1 = une compétence par exercice (10 compétences), au plus 2 opérations du même type (Priorités : 2 différentes), entiers < 100 et décimaux à 1 chiffre, pas de Distributivité, une courte méthode dans chaque correction (« chaque chiffre se décale de N rangs », « on divise sans la virgule »). Proposé : N2 = la même compétence avec un piège ; N3 = deux opérations différentes ; N4 = calcul composé court ; N5 = calcul composé long avec crochets ; Priorités toujours au moins une opération de plus ; statistique par compétence en N1 et N2, par partie de N3 à N5.
+- Ancienne formulation : référentiel N1 à N9 § 2 (grille) et règle du 5/12 (questions mélangées de N1 à N5).
+- Nouvelle formulation : voir le document ; la grille du 2/12 est conservée et précisée, la règle du 5/12 reste valable de N3 à N5.
+- Raison : demande d'Amor du 16/12 (fixer les objectifs pour planifier le travail et garder une progression nette entre niveaux).
+- Validation : N1 validé par Amor les 7/12 et 16/12/2026 (test Streamlit) ; N2 à N5 **non validés**.
+- Conséquences code et tests : écarts E1 à E6 listés dans le document ; lot N2 puis petit lot N3 à N5, après validation.
+- Mise en œuvre : N1 faite (PR #13, `main` 6a40ef1) · N2 à N5 à faire
+
 ### 2026-12-03 — Pondération : principe confirmé, formule à proposer
 - Document : [règles de progression](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 5.4 ; [points ouverts](POINTS_OUVERTS.md) D5.
 - Règle ou décision : le principe (×1 sur les 20 premières questions, coefficient croissant jusqu'à ×2 dans une fenêtre de 80, fenêtre glissante, historique conservé) est confirmé ; la formule exacte n'est pas validée.
