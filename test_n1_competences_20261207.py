@@ -215,5 +215,21 @@ class TestRaccordement(unittest.TestCase):
                       app)
 
 
+    def test_p10_une_seule_formulation(self):
+        """Test d'Amor du 16/12/2026 : même règle pour × et ÷ par 10, 100, 1 000,
+        que le nombre soit entier ou décimal (les chiffres changent de rang)."""
+        for gab in (n1.p10_g1, n1.p10_g2, n1.p10_g3, n1.p10_g4):
+            for _ in range(TIRAGES):
+                expr, _rep, expl = gab(1)
+                with self.subTest(gabarit=gab.__name__, expr=expr):
+                    sens = "gauche" if "×" in expr else "droite"
+                    self.assertRegex(expl, r"^(Multiplier|Diviser) par [\d\s]+ : chaque chiffre "
+                                           r"se décale de \d rangs? vers la " + sens + r"\.")
+                    for interdit in ("virgule", "ajoute", "avance", "recule"):
+                        self.assertNotIn(interdit, expl)
+                    resultat = expl.rsplit("= ", 1)[1].rstrip(".")
+                    zeros_utiles = resultat.startswith("0") or re.sub(r"\s", "", resultat).endswith("0")
+                    self.assertEqual("rangs vides par des zéros" in expl, zeros_utiles)
+
 if __name__ == "__main__":
     unittest.main()

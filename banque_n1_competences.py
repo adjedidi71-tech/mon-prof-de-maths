@@ -149,23 +149,34 @@ def _p(k):
     return _fr(k)
 
 
+def _regle_p10(k, multiplier, zeros):
+    """Une seule formulation pour × et ÷ par 10, 100, 1 000, que le nombre soit
+    entier ou décimal (test d'Amor du 16/12/2026) : les chiffres changent de
+    rang, comme dans l'encadré du cours. `zeros` : il faut compléter des rangs
+    vides (32,5 × 1 000 = 32 500 ; 7 ÷ 100 = 0,07)."""
+    if multiplier:
+        texte = f"Multiplier par {_p(k)} : chaque chiffre se décale de {_RANGS[k]} vers la gauche."
+    else:
+        texte = f"Diviser par {_p(k)} : chaque chiffre se décale de {_RANGS[k]} vers la droite."
+    if zeros:
+        texte += " On complète les rangs vides par des zéros."
+    return texte
+
+
 def p10_g1(rang):
     """entier × 10, 100 ou 1 000"""
     n = random.randint(2, 99)
     k = random.choice((10, 100, 1000))
     expr = f"{n} × {_p(k)}"
-    return expr, n * k, (f"Multiplier par {_p(k)} : chaque chiffre avance de {_RANGS[k]} "
-                         f"(on ajoute {len(str(k)) - 1} zéro{'s' if k > 10 else ''}). "
-                         f"{expr} = {_fr(n * k)}.")
+    return expr, n * k, f"{_regle_p10(k, True, True)} {expr} = {_fr(n * k)}."
 
 
 def p10_g2(rang):
-    """décimal × 10, 100 ou 1 000"""
+    """décimal × 10, 100 ou 1 000 (décimal à 1 chiffre après la virgule)"""
     d = _moyen_decimal()
     k = random.choice((10, 100, 1000))
     expr = f"{_t(d)} × {_p(k)}"
-    return expr, _c(d * k), (f"Multiplier par {_p(k)} : la virgule se déplace de {_RANGS[k]} "
-                             f"vers la droite. {expr} = {_t(d * k)}.")
+    return expr, _c(d * k), f"{_regle_p10(k, True, k > 10)} {expr} = {_t(d * k)}."
 
 
 def p10_g3(rang):
@@ -176,16 +187,14 @@ def p10_g3(rang):
         if n % 10:
             break
     expr = f"{n} ÷ {_p(k)}"
-    return expr, _c(n * 100 // k), (f"Diviser par {_p(k)} : chaque chiffre recule de {_RANGS[k]}. "
-                                    f"{n} = {n},0, donc {expr} = {_t(n * 100 // k)}.")
+    return expr, _c(n * 100 // k), f"{_regle_p10(k, False, n < k)} {expr} = {_t(n * 100 // k)}."
 
 
 def p10_g4(rang):
     """décimal ÷ 10 (résultat à 2 chiffres après la virgule)"""
     d = _moyen_decimal()
     expr = f"{_t(d)} ÷ 10"
-    return expr, _c(d // 10), (f"Diviser par 10 : la virgule se déplace de 1 rang vers la gauche. "
-                               f"{expr} = {_t(d // 10)}.")
+    return expr, _c(d // 10), f"{_regle_p10(10, False, d < 1000)} {expr} = {_t(d // 10)}."
 
 
 # ---------------------------------------------------------------------------
