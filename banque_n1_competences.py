@@ -55,7 +55,7 @@ def add_g2(rang):
     d = _moyen_decimal()
     expr = f"{_t(n)} + {_t(d)}"
     return expr, _c(n + d), (f"On écrit {_t(n)} = {_t(n)},0, puis on aligne les virgules : "
-                              f"{expr} = {_t(n + d)}.")
+                              f"{_t(n)},0 + {_t(d)} = {_t(n + d)}.")
 
 
 def add_g3(rang):
@@ -87,7 +87,7 @@ def sou_g2(rang):
     n = (d // 100 + random.randint(1, 20)) * 100
     expr = f"{_t(n)} {MOINS} {_t(d)}"
     return expr, _c(n - d), (f"On écrit {_t(n)} = {_t(n)},0, puis on aligne les virgules : "
-                              f"{expr} = {_t(n - d)}.")
+                              f"{_t(n)},0 {MOINS} {_t(d)} = {_t(n - d)}.")
 
 
 def sou_g3(rang):
@@ -106,9 +106,17 @@ def sou_g3(rang):
 # 3. Multiplication de décimaux
 # ---------------------------------------------------------------------------
 
+def _avec_un_chiffre(centiemes):
+    """Écriture à 1 chiffre après la virgule : « 10,0 = 10 » si le nombre est entier,
+    pour que l'élève voie où va la virgule (test d'Amor du 16/12/2026)."""
+    if centiemes % 100 == 0:
+        return f"{_t(centiemes)},0 = {_t(centiemes)}"
+    return _t(centiemes)
+
+
 def _explication_produit(expr, sans_virgule, resultat):
     return (f"On calcule sans la virgule : {sans_virgule}. Il y a 1 chiffre après "
-            f"la virgule dans les facteurs, donc 1 dans le résultat : {expr} = {resultat}.")
+            f"la virgule dans les facteurs, donc 1 dans le résultat : {expr} = {_avec_un_chiffre(resultat)}.")
 
 
 def mul_g1(rang):
@@ -117,7 +125,7 @@ def mul_g1(rang):
     k = random.randint(2, 9)
     expr = f"{_t(d)} × {k}"
     sans = f"{d // 10} × {k} = {d // 10 * k}"
-    return expr, _c(d * k), _explication_produit(expr, sans, _t(d * k))
+    return expr, _c(d * k), _explication_produit(expr, sans, d * k)
 
 
 def mul_g2(rang):
@@ -126,7 +134,7 @@ def mul_g2(rang):
     k = random.randint(2, 9)
     expr = f"{n} × 0,{k}"
     sans = f"{n} × {k} = {n * k}"
-    return expr, _c(n * k * 10), _explication_produit(expr, sans, _t(n * k * 10))
+    return expr, _c(n * k * 10), _explication_produit(expr, sans, n * k * 10)
 
 
 def mul_g3(rang):
@@ -202,15 +210,28 @@ def p10_g4(rang):
 #    entier) : une seule compétence (décision d'Amor du 7/12/2026).
 # ---------------------------------------------------------------------------
 
+def _explication_quotient(dividende, k, q):
+    """dividende et q en centièmes, 1 chiffre après la virgule au plus ; k entier.
+    Même méthode que pour le produit : on divise sans la virgule, puis on remet
+    au quotient autant de chiffres après la virgule que dans le dividende
+    (test d'Amor du 16/12/2026)."""
+    debut = ""
+    ecrit = _t(dividende)
+    if dividende % 100 == 0:
+        ecrit = f"{_t(dividende)},0"
+        debut = f"On écrit {_t(dividende)} = {ecrit}. "
+    return (f"{debut}On divise sans la virgule : {_fr(dividende // 10)} ÷ {k} = {_fr(q // 10)}. "
+            f"Il y a 1 chiffre après la virgule dans {ecrit}, donc 1 dans le quotient : "
+            f"{ecrit} ÷ {k} = {_t(q)}. Vérification : {k} × {_t(q)} = {_t(dividende)}.")
+
+
 def div_g1(rang):
     """décimal ÷ entier à 1 chiffre, quotient à 1 chiffre après la virgule"""
     q = _dixiemes(11, 99)
     k = random.randint(2, 9)
     d = q * k
     expr = f"{_t(d)} ÷ {k}"
-    return expr, _c(q), (f"On divise comme avec des entiers et on place la virgule "
-                         f"du quotient sous celle du dividende : {expr} = {_t(q)}. "
-                         f"Vérification : {k} × {_t(q)} = {_t(d)}.")
+    return expr, _c(q), _explication_quotient(d, k, q)
 
 
 def div_g2(rang):
@@ -222,8 +243,7 @@ def div_g2(rang):
             break
     q = n * 100 // k
     expr = f"{n} ÷ {k}"
-    return expr, _c(q), (f"La division ne tombe pas juste : on écrit {n} = {n},0 et on continue. "
-                         f"{expr} = {_t(q)}. Vérification : {k} × {_t(q)} = {n}.")
+    return expr, _c(q), _explication_quotient(n * 100, k, q)
 
 
 def div_g3(rang):

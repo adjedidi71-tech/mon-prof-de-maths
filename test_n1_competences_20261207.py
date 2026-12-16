@@ -129,6 +129,9 @@ class TestGabarits(unittest.TestCase):
         # Explication puis chaîne de calcul qui retombe sur la réponse.
         self.assertRegex(correction, r"^[A-Z]", "explication en tête")
         debut = correction.rfind(expr + " = ")
+        if debut < 0:
+            # Test d'Amor du 16/12/2026 : l'entier peut être réécrit « 9,0 » dans le calcul.
+            debut = correction.rfind(re.sub(r"^(\d+)", r"\1,0", expr) + " = ")
         self.assertGreaterEqual(debut, 0, correction)
         chaine = correction[debut:].rstrip(".").split(". ")[0]
         for etape in chaine.split(" = "):
@@ -230,6 +233,35 @@ class TestRaccordement(unittest.TestCase):
                     resultat = expl.rsplit("= ", 1)[1].rstrip(".")
                     zeros_utiles = resultat.startswith("0") or re.sub(r"\s", "", resultat).endswith("0")
                     self.assertEqual("rangs vides par des zéros" in expl, zeros_utiles)
+
+    def test_ecriture_transformee_visible(self):
+        """Test d'Amor du 16/12/2026 : l'écriture transformée (9 = 9,0) apparaît
+        dans le calcul, et décimal ÷ entier suit la méthode du produit."""
+        for gab in (n1.add_g2, n1.sou_g2, n1.div_g2):
+            for _ in range(TIRAGES):
+                expr, _rep, expl = gab(1)
+                n = expr.split(" ")[0]
+                with self.subTest(gabarit=gab.__name__, expr=expr):
+                    self.assertIn(f"On écrit {n} = {n},0", expl)
+                    self.assertIn(f": {n},0 ", expl)
+        for gab in (n1.div_g1, n1.div_g2):
+            for _ in range(TIRAGES):
+                expr, rep, expl = gab(1)
+                with self.subTest(gabarit=gab.__name__, expr=expr):
+                    self.assertIn("On divise sans la virgule : ", expl)
+                    self.assertIn("donc 1 dans le quotient", expl)
+                    for interdit in ("place la virgule", "on continue", "ne tombe pas juste"):
+                        self.assertNotIn(interdit, expl)
+                    m = re.search(r"sans la virgule : (\d+) ÷ (\d) = (\d+)", expl)
+                    self.assertEqual(int(m[1]) // int(m[2]), int(m[3]))
+                    self.assertEqual(int(m[1]) % int(m[2]), 0)
+                    self.assertAlmostEqual(int(m[3]) / 10, float(rep))
+        for gab in (n1.mul_g1, n1.mul_g2):
+            for _ in range(TIRAGES):
+                expr, rep, expl = gab(1)
+                with self.subTest(gabarit=gab.__name__, expr=expr):
+                    if float(rep) == int(float(rep)):
+                        self.assertTrue(expl.endswith(f"= {int(float(rep))},0 = {int(float(rep))}."), expl)
 
 if __name__ == "__main__":
     unittest.main()

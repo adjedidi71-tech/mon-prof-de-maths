@@ -361,6 +361,11 @@ def _explications_detaillees(notion):
         st.markdown('**Pourquoi est-ce autorisé ?** Multiplier le dividende et le diviseur par le même nombre ne change pas le quotient. En revanche, il serait faux de multiplier seulement le diviseur.')
         st.markdown('**Deuxième exemple : 1,26 ÷ 0,3 = 12,6 ÷ 3 = 4,2.**')
         st.markdown('Si le diviseur est **0,25**, je multiplie les deux nombres par **100** pour obtenir un diviseur entier de **25**.')
+        # Test d'Amor du 16/12/2026 : même méthode que pour la multiplication.
+        st.markdown('**Diviser un décimal par un entier :** je divise sans la virgule, puis je mets au quotient '
+                    'autant de chiffres après la virgule que dans le dividende.\n'
+                    '- 30,6 ÷ 6 : 306 ÷ 6 = 51 ; 30,6 a 1 chiffre après la virgule, donc 30,6 ÷ 6 = **5,1**.\n'
+                    '- 43 ÷ 2 : j’écris 43 = 43,0 ; 430 ÷ 2 = 215, donc 43,0 ÷ 2 = **21,5**.')
         _vie_quotidienne('Un ruban mesure 3,6 mètres. Tu coupes des morceaux de 0,9 mètre : 3,6 ÷ 0,9 = 36 ÷ 9 = 4 morceaux.')
     elif notion == 'priorites':
         st.markdown('**Deux calculs presque identiques peuvent donner des résultats différents.**')
