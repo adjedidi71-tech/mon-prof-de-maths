@@ -2,8 +2,8 @@
 
 | Champ | Valeur |
 |---|---|
-| Statut | **N1 : validé** (Amor, 7 et 16 décembre 2026) · **N2 à N5 : proposé** (en attente de la validation d'Amor) |
-| Version | 1.0 |
+| Statut | **Validé** : N1 par Amor les 7 et 16 décembre 2026 ; N2 à N5 et les 4 questions de la section 7 par Amor le 16 décembre 2026 · **en cours de mise en œuvre** (N1 fait ; lot N2 en cours) |
+| Version | 1.1 |
 | Date | 16 décembre 2026 |
 | Rôle | Fixe, pour chaque niveau de N1 à N5, l'objectif, les opérations, ce qui le rend plus difficile que le niveau précédent, et des exemples. Sert de cahier des charges aux prochains lots d'exercices. Ne contient aucun code. |
 | Liens | [Référentiel N1 à N9](REFERENTIEL_N1_N9_CHAPITRE1.md) (règles communes, N6 à N9) · [Guide maître V2 § 11 à 13](../../production/MathiCap_Kit_V2/MATHICAP_GUIDE_MAITRE_CREATION_VALIDATION_CHAPITRES_V2.md) · [CHANGELOG](../CHANGELOG.md) |
@@ -33,7 +33,7 @@ Cas particulier de la **Division euclidienne, multiples et diviseurs** : le nomb
 | Niveau | Objectif | Opérations par question | Nombres | Plus difficile que le niveau précédent parce que… | Exemples |
 |---|---|---|---|---|---|
 | **N1** *(validé)* | Maîtriser chaque opération seule | 1, ou 2 du même type (4,5 + 3,2 + 1,1). Priorités : 2 différentes | Entiers < 100 ; décimaux à 1 chiffre après la virgule ; un quotient peut en avoir 2 | — (point de départ) | 7,6 − 2,3 · 12,1 × 100 · 9,3 ÷ 3 · 25 par 3 : quotient, reste · 7 + 9 × 9 |
-| **N2** | Réussir la même opération dans les cas pièges | Comme N1. Distributivité : calcul astucieux | Entiers < 1 000 ; décimaux à 2 chiffres ; dividende euclidien à 3 chiffres, diviseur jusqu'à 25 | Écritures différentes (12,5 + 3,75), zéros (15 − 6,58 ; 710 ÷ 7 = 101), résultat entier à écrire sans virgule (10,61 + 3,39 = 14), décimal × décimal, division par 0,25 | 15 − 6,58 · 5,1 × 1,5 · 2,4 × 0,1 · 3,2 ÷ 0,8 = 32 ÷ … · 710 par 7 · (3 + 2) × 3 · 99 × 7 |
+| **N2** *(validé)* | Réussir la même opération dans les cas pièges | Comme N1. Distributivité : calcul astucieux | Entiers < 1 000 ; décimaux à 2 chiffres ; dividende euclidien à 3 chiffres, diviseur jusqu'à 25 | Écritures différentes (12,5 + 3,75), zéros (15 − 6,58 ; 710 ÷ 7 = 101), résultat entier à écrire sans virgule (10,61 + 3,39 = 14), décimal × décimal, division par 0,25 | 15 − 6,58 · 5,1 × 1,5 · 2,4 × 0,1 · 3,2 ÷ 0,8 = 32 ÷ … · 710 par 7 · (3 + 2) × 3 · 99 × 7 |
 | **N3** | Enchaîner deux opérations différentes | 2 différentes, avec priorité ou parenthèse. Priorités : 3 | Comme N2 | Il faut choisir **l'ordre** des calculs, et pas seulement savoir calculer | 11,8 + 8,1 × 5 · 6,4 ÷ 0,8 + 3 · 47 − 4 × (5 + 4) · 991 par 20 · 29,5 × 1,1 + 29,5 × 8,9 |
 | **N4** | Mener un calcul composé court | 2 ou 3, avec parenthèses (grille validée le 2/12). Priorités : 4 à 6 | Décimaux à 2 chiffres ; diviseur décimal supérieur à 1 ; quotient décimal ; dividende à 4 chiffres | Une étape de plus, **ou** des nombres nouveaux (diviseur 1,2 ; quotient décimal) à garder sans erreur dans les calculs intermédiaires | 7 × (5,3 + 3,9) − (1,1 + 1,8) · (3,4 + 7,28) ÷ 1,2 · 3 685 par 15 · « Sachant que 46 × 23 = 1 058, alors 46 × 33 = 1 058 + … » |
 | **N5** | Mener un calcul composé long | 4 ou 5, avec crochets ou deux paires de parenthèses. Priorités : 4 à 8 | Entiers et décimaux mélangés ; diviseur euclidien de 46 à 99 | Deux niveaux d'imbrication à organiser ; notions de diviseur commun et de multiple commun | 4 × [8,6 − (3,2 + 3,3)] + 8,4 · 5 × [7,5 ÷ 0,5 − 6] + 6 · plus petit multiple commun à 15 et 20 · 6 × (12 + 5) − 4 × (9 − 3) |
@@ -97,8 +97,8 @@ Chaque case doit avoir au moins 3 modèles. « (existe) » : un modèle de `main
 | Niveaux | Un exercice = | Étiquette par question | Statistique possible |
 |---|---|---|---|
 | N1 *(validé)* | une seule compétence (10 compétences) | `competence` (existe) | maîtrise par compétence |
-| N2 *(proposé)* | une seule compétence (les 10 du N1 + Distributivité = 11) | `competence` | maîtrise par compétence, comparable N1 → N2 |
-| N3 à N5 *(proposé)* | une partie, questions mélangées entre ses opérations (règle du 5/12, inchangée) | partie et modèle (existent déjà) | réussite par partie |
+| N2 *(validé)* | une seule compétence (les 10 du N1 + Distributivité = 11) | `competence` | maîtrise par compétence, comparable N1 → N2 |
+| N3 à N5 *(validé)* | une partie, questions mélangées entre ses opérations (règle du 5/12, inchangée) | partie et modèle (existent déjà) | réussite par partie |
 
 Raison : en N1 et N2, une question teste une seule opération, donc une erreur dit quelle opération travailler. À partir de N3, une erreur sur 6 + 9 × 5 peut venir de la priorité ou de la multiplication : une statistique « par opération » serait trompeuse. On compte donc par partie.
 
@@ -119,16 +119,18 @@ Conforme : N1 complet (10 compétences, 34 modèles). N2 à N5 : 25 modèles par
 
 ## 6. Plan de travail proposé
 
-1. **Validation de ce document** par Amor (N2 à N5, et les questions ci-dessous).
+1. **Validation de ce document** par Amor : faite le 16 décembre 2026.
 2. **Lot N2** : 11 compétences, au moins 3 modèles chacune (environ 20 repris de l'existant, environ 13 nouveaux) ; écarts E1 à E4 et E6. Tests, audit, test Streamlit, fusion avec accord.
 3. **Lot N3 à N5** (petit) : écart E5 et contrôle de la règle « une difficulté de plus » sur chaque modèle.
 4. **Statistique de maîtrise par compétence** (N1 et N2) et conseils : lot séparé, déjà prévu.
 
 Les anciennes séries ne sont pas recalculées.
 
-## 7. Questions ouvertes
+## 7. Décisions d'Amor du 16 décembre 2026
 
-1. N2 par compétence, comme N1 ? (recommandé)
-2. N3 à N5 : garder les exercices par partie avec questions mélangées ? (recommandé)
-3. Priorités : accepter la règle « au moins une opération de plus que les autres parties » ? (c'est déjà le cas dans le code)
-4. Anciens modèles N1 et les 3 modèles faciles de Distributivité N5 : les reprendre en N2 quand ils ont un piège, sinon les retirer ? (recommandé)
+Les 4 questions posées ont reçu la réponse « oui » :
+
+1. **N2 : une seule opération par exercice, comme en N1, avec plus de difficulté** (précision d'Amor). Un exercice N2 = une compétence, 4 questions de cette compétence.
+2. N3 à N5 : exercices par partie, questions mélangées entre ses opérations (règle du 5/12 inchangée).
+3. Priorités : toujours au moins une opération de plus que les autres parties.
+4. Anciens modèles N1 et les 3 modèles faciles de Distributivité N5 : repris en N2 quand ils ont un piège, sinon retirés.

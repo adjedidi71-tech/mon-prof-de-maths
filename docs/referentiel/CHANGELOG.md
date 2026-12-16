@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-16 — Objectifs N2 à N5 validés
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 4 et § 7.
+- Règle ou décision : N2 à N5 validés tels que proposés plus bas (même jour). Réponse « oui » aux 4 questions : N2 = une seule opération par exercice comme en N1, avec plus de difficulté ; N3 à N5 par partie, questions mélangées ; Priorités avec au moins une opération de plus ; anciens N1 et 3 modèles faciles de Distributivité N5 repris en N2 s'ils ont un piège, sinon retirés.
+- Ancienne formulation : entrée « Objectifs des niveaux N1 à N5 » ci-dessous (N2 à N5 proposés).
+- Nouvelle formulation : N2 à N5 validés.
+- Raison : réponse d'Amor.
+- Validation : Amor, le 16/12/2026, par message dans le projet (« En N2, une seule opération par exercice, comme en N1 >> avec + de difficulté. oui pour les 4 questions »).
+- Conséquences code et tests : lot N2 (écarts E1 à E4 et E6), puis petit lot N3 à N5 (E5).
+- Mise en œuvre : à faire
+
 ### 2026-12-16 — Objectifs des niveaux N1 à N5 (N1 validé, N2 à N5 proposés)
 - Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) (nouveau).
 - Règle ou décision : N1 = une compétence par exercice (10 compétences), au plus 2 opérations du même type (Priorités : 2 différentes), entiers < 100 et décimaux à 1 chiffre, pas de Distributivité, une courte méthode dans chaque correction (« chaque chiffre se décale de N rangs », « on divise sans la virgule »). Proposé : N2 = la même compétence avec un piège ; N3 = deux opérations différentes ; N4 = calcul composé court ; N5 = calcul composé long avec crochets ; Priorités toujours au moins une opération de plus ; statistique par compétence en N1 et N2, par partie de N3 à N5.
