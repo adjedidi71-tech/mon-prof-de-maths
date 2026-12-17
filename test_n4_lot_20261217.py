@@ -1,8 +1,9 @@
 """Lot N4 (plan validé par Amor le 17/12/2026, styles plus difficiles).
 
-- Chaque exercice de calcul : 2 questions « Calcule » + 2 questions de styles
-  différents parmi A (trou), B (erreur à corriger), C (comparer) ;
-  A et B ont au moins 3 opérations (« ajoute une opération ou une difficulté »).
+- Chaque exercice de calcul : 2 questions « Calcule », 1 question à trou
+  (programme de calcul de 4 étapes, testée dans test_trous_20261217.py) et
+  1 question B (erreur à corriger) ou C (comparer) ;
+- Hors trou, 3 ou 4 opérations par question (Amor, 17/12/2026).
 - Division euclidienne : raisonner à l'envers, 4 modèles par exercice.
 - Division par un décimal : 3 ou 4 opérations dans les nouveaux calculs.
 - Distributivité : un seul modèle à facteur commun.
@@ -67,6 +68,14 @@ def oracle(expr, valeur):
     m = re.fullmatch(r"Division euclidienne de (" + NOMBRE + r") par (\d+)", expr)
     if m:
         return divmod(int(lire(m[1])), int(m[2]))
+    m = re.fullmatch(r"Sachant que (\d+) × (\d) = (\d+), \d+ × (\d) = (\d+) et \d+ × (\d) = (\d+), "
+                     r"calcule \d+ × (\d+)", expr)
+    if m:
+        k = int(m[1])
+        for i in (2, 4, 6):
+            assert k * int(m[i]) == int(m[i + 1]), expr
+        assert sorted(m[8]) == sorted(m[2] + m[4] + m[6]), expr
+        return k * int(m[8])
     if "…" in expr:
         calcul = expr.split("alors ")[-1]
         gauche, droite = calcul.split(" = ")
@@ -74,6 +83,19 @@ def oracle(expr, valeur):
         assert abs(evaluer(gauche.replace("…", v)) - evaluer(droite.replace("…", v))) < 1e-9, expr
         return valeur
     return evaluer(expr)
+
+
+def calculs_affiches(expr):
+    """Le ou les calculs écrits dans la question (sans la phrase autour)."""
+    m = re.fullmatch(r".* a calculé (.*) et a trouvé .*", expr)
+    if m:
+        return [m[1]]
+    m = re.fullmatch(r"Écris le plus grand résultat : (.*) ou (.*)", expr)
+    if m:
+        return [m[1], m[2]]
+    if re.search(r"[a-zé]{3}", expr):  # Division euclidienne : phrase, pas un calcul
+        return []
+    return [expr]
 
 
 class TestModeles(unittest.TestCase):
@@ -94,9 +116,10 @@ class TestModeles(unittest.TestCase):
                         self.assertGreater(valeur, 0)
                         self.assertEqual((Fraction(str(valeur)) * 100).denominator, 1)
                         self.assertIn(b._fr(valeur), correction)
-                        if ident.endswith("-A"):
-                            calcul = expr.split(" = ")[0] if expr.count("…") else expr
-                            self.assertGreaterEqual(operations(expr.split("alors ")[-1]), 3, expr)
+                        if ident != "N4-DIS-G11":
+                            # 3 ou 4 opérations hors trou (Amor, 17/12/2026)
+                            for calcul in calculs_affiches(expr):
+                                self.assertIn(operations(calcul), (3, 4), expr)
 
     def test_division_par_decimal_3_ou_4_operations(self):
         entree = n4.registre()[b.PARTIE_DIVISION_DECIMAL]
@@ -118,7 +141,7 @@ class TestModeles(unittest.TestCase):
 
 
 class TestExercices(unittest.TestCase):
-    def test_deux_calculs_deux_styles(self):
+    def test_deux_calculs_un_trou_un_style(self):
         for partie, entree in n4.registre().items():
             with self.subTest(partie=partie):
                 sac = {}
@@ -131,8 +154,9 @@ class TestExercices(unittest.TestCase):
                     self.assertEqual(len(set(gabs)), 4)
                     verifier_texte(self, ex["enonce"] + "\n" + ex["correction"])
                     if entree["styles"]:
-                        self.assertEqual(sum(g in entree["styles"] for g in gabs), 2)
+                        self.assertEqual(sum(g in entree["styles"] for g in gabs), 1)
                         self.assertEqual(sum(g in entree["directs"] for g in gabs), 2)
+                        self.assertEqual(sum(g == entree["trou"][0] for g in gabs), 1)
 
     def test_tour_de_role(self):
         for partie, entree in n4.registre().items():

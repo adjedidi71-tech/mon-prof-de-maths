@@ -73,140 +73,8 @@ def _chaine(*etapes):
     return " = ".join(etapes)
 
 
-# ---------------------------------------------------------------------------
-# Style A : calcul à trou (3 opérations), on remonte le calcul
-# ---------------------------------------------------------------------------
-
-def _trou(expr_x, x, valeur_x, remontee):
-    """expr_x : texte avec « … » ; remontee : étapes « donc … »."""
-    resultat = evaluer(expr_x.replace("…", _fr(x)))
-    question = f"{expr_x} = {_fr(resultat)}"
-    correction = (f"On remonte le calcul en faisant les opérations inverses : "
-                  f"{remontee(resultat)}. Vérification : {expr_x.replace('…', _fr(x))} = "
-                  f"{_fr(resultat)}.")
-    return question, _num(valeur_x), correction
-
-
-def trou_dec(rang):
-    while True:
-        x = _d(random.randint(11, 99) * 10)
-        a = _d(random.randint(101, 999))
-        k = random.randint(2, 9)
-        c = _d(random.randint(11, 99) * 10)
-        if random.random() < 0.5:
-            expr = f"(… + {_fr(a)}) × {k} {MOINS} {_fr(c)}"
-            r = (x + a) * k - c
-            if not _ok(r):
-                continue
-
-            def remontee(r, a=a, k=k, c=c):
-                s1 = r + c
-                return (f"(… + {_fr(a)}) × {k} = {_fr(r)} + {_fr(c)} = {_fr(s1)}, donc "
-                        f"… + {_fr(a)} = {_fr(s1)} ÷ {k} = {_fr(s1 / k)}, donc "
-                        f"… = {_fr(s1 / k)} {MOINS} {_fr(a)} = {_fr(s1 / k - a)}")
-        else:
-            x = x + a + _d(random.randint(1, 9) * 10)  # x > a
-            expr = f"{k} × (… {MOINS} {_fr(a)}) + {_fr(c)}"
-            r = k * (x - a) + c
-            if not _ok(r, x):
-                continue
-
-            def remontee(r, a=a, k=k, c=c):
-                s1 = r - c
-                return (f"{k} × (… {MOINS} {_fr(a)}) = {_fr(r)} {MOINS} {_fr(c)} = {_fr(s1)}, donc "
-                        f"… {MOINS} {_fr(a)} = {_fr(s1)} ÷ {k} = {_fr(s1 / k)}, donc "
-                        f"… = {_fr(s1 / k)} + {_fr(a)} = {_fr(s1 / k + a)}")
-        if _ok(x):
-            return _trou(expr, x, x, remontee)
-
-
 _DIVISEURS = (Fraction(2, 10), Fraction(4, 10), Fraction(5, 10), Fraction(8, 10),
               Fraction(12, 10), Fraction(15, 10), Fraction(25, 10))
-
-
-def trou_div(rang):
-    while True:
-        d = random.choice(_DIVISEURS)
-        q = Fraction(random.randint(11, 99), 10) if random.random() < 0.5 else random.randint(3, 30)
-        c = _d(random.randint(11, 99) * 10)
-        if random.random() < 0.5:
-            x = q * d
-            k = random.randint(2, 5)
-            expr = f"(… ÷ {_fr(d)} + {_fr(c)}) × {k}"
-
-            def remontee(r, d=d, c=c, k=k):
-                s1 = r / k
-                s2 = s1 - c
-                return (f"… ÷ {_fr(d)} + {_fr(c)} = {_fr(r)} ÷ {k} = {_fr(s1)}, donc "
-                        f"… ÷ {_fr(d)} = {_fr(s1)} {MOINS} {_fr(c)} = {_fr(s2)}, donc "
-                        f"… = {_fr(s2)} × {_fr(d)} = {_fr(s2 * d)}")
-        else:
-            s = q * d
-            a = _d(random.randint(1, 9) * 10)
-            x = s - a
-            expr = f"(… + {_fr(a)}) ÷ {_fr(d)} {MOINS} {_fr(c)}"
-            if q <= c:
-                continue
-
-            def remontee(r, d=d, c=c, a=a):
-                s1 = r + c
-                return (f"(… + {_fr(a)}) ÷ {_fr(d)} = {_fr(r)} + {_fr(c)} = {_fr(s1)}, donc "
-                        f"… + {_fr(a)} = {_fr(s1)} × {_fr(d)} = {_fr(s1 * d)}, donc "
-                        f"… = {_fr(s1 * d)} {MOINS} {_fr(a)} = {_fr(s1 * d - a)}")
-        if _ok(x, q) and _ok(evaluer(expr.replace("…", _fr(x)))):
-            return _trou(expr, x, x, remontee)
-
-
-def trou_pri(rang):
-    while True:
-        x = random.randint(3, 15)
-        if random.random() < 0.5:
-            a, c = random.randint(3, 9), random.randint(2, 6)
-            b = c * random.randint(2, 9)
-            expr = f"{a} × … {MOINS} {b} ÷ {c}"
-
-            def remontee(r, a=a, b=b, c=c):
-                s1 = r + b // c
-                return (f"{b} ÷ {c} = {b // c}, donc {a} × … = {_fr(r)} + {b // c} = {s1}, "
-                        f"donc … = {s1} ÷ {a} = {s1 // a}")
-        else:
-            b, c = random.randint(2, 9), random.randint(2, 6)
-            d, e = random.randint(2, 9), random.randint(2, 9)
-            expr = f"(… + {b}) × {c} {MOINS} {d} × {e}"
-
-            def remontee(r, b=b, c=c, d=d, e=e):
-                s1 = r + d * e
-                return (f"{d} × {e} = {d * e}, donc (… + {b}) × {c} = {_fr(r)} + {d * e} = {s1}, "
-                        f"donc … + {b} = {s1} ÷ {c} = {s1 // c}, donc … = {s1 // c} {MOINS} {b} "
-                        f"= {s1 // c - b}")
-        if _ok(evaluer(expr.replace("…", str(x)))):
-            return _trou(expr, x, x, remontee)
-
-
-def trou_dis(rang):
-    if random.random() < 0.5:
-        # k × … + k × b = R  (développer à l'envers), k décimal
-        while True:
-            k = random.choice((Fraction(25, 10), Fraction(15, 10), Fraction(5, 10), Fraction(12, 10)))
-            x = random.randint(3, 20)
-            b = _d(random.randint(1, 9) * 10)
-            r = k * x + k * b
-            if _ok(r, k * b):
-                break
-        expr = f"{_fr(k)} × … + {_fr(k)} × {_fr(b)}"
-        q = f"{expr} = {_fr(r)}"
-        return q, x, (f"{expr} = {_fr(k)} × (… + {_fr(b)}). Donc … + {_fr(b)} = {_fr(r)} ÷ {_fr(k)} "
-                      f"= {_fr(r / k)}, et … = {_fr(r / k)} {MOINS} {_fr(b)} = {x}. "
-                      f"Vérification : {_fr(k)} × {x} + {_fr(k)} × {_fr(b)} = {_fr(r)}.")
-    # d × 98 = d × 100 − …  ou  d × 102 = d × 100 + …
-    d = _d(random.randint(101, 999))
-    n = random.choice((98, 102, 97, 103))
-    ecart = abs(100 - n)
-    signe = MOINS if n < 100 else "+"
-    q = f"{_fr(d)} × {n} = {_fr(d)} × 100 {signe} …"
-    return q, _num(d * ecart), (f"{n} = 100 {signe} {ecart}, donc {_fr(d)} × {n} = {_fr(d)} × 100 "
-                                f"{signe} {_fr(d)} × {ecart}. Le nombre manquant est "
-                                f"{_fr(d)} × {ecart} = {_fr(d * ecart)}.")
 
 
 # ---------------------------------------------------------------------------
@@ -276,18 +144,17 @@ def erreur_pri(rang):
     while True:
         a, b = random.randint(10, 40), random.randint(2, 9)
         c, d = random.randint(6, 12), random.randint(1, 5)
-        f = random.randint(2, 5)
-        e = f * random.randint(2, 9)
-        expr = f"{a} + {b} × ({c} {MOINS} {d}) {MOINS} {e} ÷ {f}"
-        bon = a + b * (c - d) - e // f
-        faux, etapes = _gauche_droite([a, b, c - d, e, f], ["+", "×", MOINS, "÷"])
-        if bon > 0 and faux != bon and faux.denominator == 1 and all(x > 0 for x in etapes):
+        e = random.randint(2, 30)
+        expr = f"{a} + {b} × ({c} {MOINS} {d}) {MOINS} {e}"
+        bon = a + b * (c - d) - e
+        faux, etapes = _gauche_droite([a, b, c - d, e], ["+", "×", MOINS])
+        if bon > 0 and faux != bon and all(x > 0 for x in etapes):
             break
     return _erreur(prenom, expr, faux,
                    f"{prenom} a bien calculé la parenthèse, puis a calculé de gauche à droite, "
-                   f"sans faire la multiplication et la division d'abord.",
-                   _chaine(expr, f"{a} + {b} × {c - d} {MOINS} {e} ÷ {f}",
-                           f"{a} + {b * (c - d)} {MOINS} {e // f}", _fr(bon)),
+                   f"sans faire la multiplication d'abord.",
+                   _chaine(expr, f"{a} + {b} × {c - d} {MOINS} {e}",
+                           f"{a} + {b * (c - d)} {MOINS} {e}", _fr(bon)),
                    bon)
 
 
@@ -372,14 +239,15 @@ def comparer_dis(rang):
         k = random.choice((Fraction(5, 10), Fraction(25, 10), Fraction(15, 10), 3, 4))
         a = random.randint(4, 20)
         b = _d(random.randint(1, 9) * 10)
-        e1 = f"{_fr(k)} × ({a} + {_fr(b)})"
-        e2 = f"{_fr(k)} × {a} + {_fr(b)}"
+        c = random.randint(1, 5)
+        e1 = f"{_fr(k)} × ({a} + {_fr(b)}) {MOINS} {c}"
+        e2 = f"{_fr(k)} × {a} + {_fr(b)} {MOINS} {c}"
         v1, v2 = evaluer(e1), evaluer(e2)
-        if _ok(v1, v2) and v1 != v2:
+        if _ok(v1, v2, k * a + b) and v1 != v2:
             return _comparer(e1, e2,
-                             _chaine(e1, f"{_fr(k)} × {a} + {_fr(k)} × {_fr(b)}",
-                                     f"{_fr(k * a)} + {_fr(k * b)}", _fr(v1)),
-                             _chaine(e2, f"{_fr(k * a)} + {_fr(b)}", _fr(v2)))
+                             _chaine(e1, f"{_fr(k)} × {a} + {_fr(k)} × {_fr(b)} {MOINS} {c}",
+                                     f"{_fr(k * a)} + {_fr(k * b)} {MOINS} {c}", _fr(v1)),
+                             _chaine(e2, f"{_fr(k * a)} + {_fr(b)} {MOINS} {c}", _fr(v2)))
 
 
 # ---------------------------------------------------------------------------
@@ -453,31 +321,88 @@ def dis_developper(rang):
                 f"{_fr(k * a)} {signe} {_fr(k * b)} + {_fr(c)}", _fr(v))
 
 
+def _decomposer(a, facteur):
+    """a × 9,9 = a × 10 − a × 0,1, etc. Renvoie (étape décomposée, étape calculée)."""
+    base, ecart, signe = {
+        Fraction(99, 10): (10, Fraction(1, 10), MOINS),
+        Fraction(101, 10): (10, Fraction(1, 10), "+"),
+        Fraction(99, 100): (1, Fraction(1, 100), MOINS),
+        Fraction(101, 100): (1, Fraction(1, 100), "+"),
+    }[facteur]
+    return (f"{a} × {base} {signe} {a} × {_fr(ecart)}",
+            f"{_fr(a * base)} {signe} {_fr(a * ecart)}")
+
+
 def dis_decomposer(rang):
-    """décomposer 98, 102, 99 ou 101 avec un décimal à 2 chiffres, puis − c"""
+    """a × 9,9 + b × 1,01 (ou 10,1, 0,99) : décomposer un facteur décimal,
+    3 opérations (test d'Amor du 17/12 : « 8,28 × 102 − 50 » trop simple)."""
     while True:
-        d = _d(random.randint(101, 999))
-        n = random.choice((98, 102, 99, 101))
-        ecart = abs(100 - n)
-        signe = MOINS if n < 100 else "+"
-        c = random.randint(1, 50)
-        v = d * n - c
-        if _ok(v):
-            expr = f"{_fr(d)} × {n} {MOINS} {c}"
-            return expr, _num(v), _chaine(
-                expr, f"{_fr(d)} × 100 {signe} {_fr(d)} × {ecart} {MOINS} {c}",
-                f"{_fr(d * 100)} {signe} {_fr(d * ecart)} {MOINS} {c}", _fr(v))
+        f1, f2 = random.sample((Fraction(99, 10), Fraction(101, 10),
+                                Fraction(99, 100), Fraction(101, 100)), 2)
+        a, b = random.randint(12, 89), random.randint(12, 89)
+        v = a * f1 + b * f2
+        if _ok(v) and a != b:
+            break
+    expr = f"{a} × {_fr(f1)} + {b} × {_fr(f2)}"
+    d1, c1 = _decomposer(a, f1)
+    d2, c2 = _decomposer(b, f2)
+    return expr, _num(v), (f"On décompose chaque facteur décimal : "
+                           f"{_chaine(expr, f'{d1} + {d2}', f'{c1} + {c2}', f'{_fr(a * f1)} + {_fr(b * f2)}', _fr(v))}.")
 
 
-def dis_regrouper(rang):
-    """regrouper pour simplifier : 2,5 × n × 4, 0,5 × n × 20, 1,25 × n × 8"""
-    k, m = random.choice(((Fraction(25, 10), 4), (Fraction(5, 10), 20),
-                          (Fraction(125, 100), 8), (Fraction(25, 100), 40)))
-    n = random.randint(13, 99)
-    expr = f"{_fr(k)} × {n} × {m}"
-    v = k * n * m
-    return expr, _num(v), (f"On regroupe {_fr(k)} × {m} = {_fr(k * m)} : "
-                           f"{_chaine(expr, f'{_fr(k * m)} × {n}', _fr(v))}.")
+def dis_sachant_trois(rang):
+    """Sachant k × a, k × b, k × c, calculer k × abc (manuel Nathan, ex. 84 p. 27)."""
+    k = random.choice([v for v in range(12, 50) if v % 10])
+    a, b, c = random.sample(range(1, 10), 3)
+    n = 100 * a + 10 * b + c
+    donnes = sorted((a, b, c))
+    expr = (f"Sachant que {', '.join(f'{k} × {x} = {k * x}' for x in donnes[:2])} et "
+            f"{k} × {donnes[2]} = {k * donnes[2]}, calcule {k} × {n}")
+    v = k * n
+    return expr, v, (f"{n} = {100 * a} + {10 * b} + {c}, donc {k} × {n} = {k} × {a} × 100 + "
+                     f"{k} × {b} × 10 + {k} × {c} = {_fr(k * a * 100)} + {_fr(k * b * 10)} + "
+                     f"{k * c} = {_fr(v)}.")
+
+
+def dis_facteur_commun(rang):
+    """k × a + k × b − c avec a + b = 100 (4 opérations ; remplace
+    « 42 × 48 + 42 × 60 − 42 × 8 », qui en avait 5)."""
+    while True:
+        k = random.randint(12, 99)
+        a = random.randint(11, 89)
+        b = 100 - a
+        c = random.randint(10, 99)
+        if a != b:
+            break
+    expr = f"{k} × {a} + {k} × {b} {MOINS} {c}"
+    v = k * 100 - c
+    return expr, v, ("On met " + str(k) + " en facteur : "
+                     + _chaine(expr, f"{k} × ({a} + {b}) {MOINS} {c}", f"{k} × 100 {MOINS} {c}",
+                               f"{_fr(k * 100)} {MOINS} {c}", _fr(v)) + ".")
+
+
+def pri_direct_1(rang):
+    """a − b × (c + d) + e (4 opérations ; remplace N4-PRI-G1, qui en avait 5)."""
+    while True:
+        b, c, d = random.randint(2, 9), random.randint(3, 9), random.randint(2, 8)
+        p = b * (c + d)
+        a = p + random.randint(5, 40)
+        e = random.randint(2, 30)
+        v = a - p + e
+        expr = f"{a} {MOINS} {b} × ({c} + {d}) + {e}"
+        return expr, v, _chaine(expr, f"{a} {MOINS} {b} × {c + d} + {e}",
+                                f"{a} {MOINS} {p} + {e}", f"{a - p} + {e}", _fr(v))
+
+
+def pri_direct_2(rang):
+    """N ÷ (a + b) + c × d (4 opérations ; remplace N4-PRI-G2, qui en avait 6)."""
+    a, b = random.randint(2, 9), random.randint(2, 9)
+    q = random.randint(2, 9)
+    n = (a + b) * q
+    c, d = random.randint(2, 9), random.randint(2, 12)
+    v = q + c * d
+    expr = f"{n} ÷ ({a} + {b}) + {c} × {d}"
+    return expr, v, _chaine(expr, f"{n} ÷ {a + b} + {c} × {d}", f"{q} + {c * d}", _fr(v))
 
 
 # ---------------------------------------------------------------------------
@@ -577,14 +502,23 @@ def _directs_anciens(nom_dico, idents):
     return {i: dico[i] for i in idents}
 
 
-def registre():
-    """Parties du N4 : modèles « Calcule » (directs) et autres styles."""
+def _anciens_sauf(nom_dico, exclus):
     import banque_n1_n6 as b
+    return {i: g for i, g in getattr(b, nom_dico)[4].items() if i not in exclus}
+
+
+def registre():
+    """Parties du N4 : modèles « Calcule » (directs), question à trou et
+    autres styles (B : erreur à corriger, C : comparer)."""
+    import banque_n1_n6 as b
+    import banque_trous
+    trous = banque_trous.trous_par_partie(4)
     return {
         b.PARTIE_DECIMAUX: {
             "code": "DEC",
             "directs": dict(b.GABARITS_CALCUL_DECIMAUX[4]),
-            "styles": {"N4-DEC-A": trou_dec, "N4-DEC-B": erreur_dec, "N4-DEC-C": comparer_dec},
+            "trou": trous[b.PARTIE_DECIMAUX],
+            "styles": {"N4-DEC-B": erreur_dec, "N4-DEC-C": comparer_dec},
         },
         b.PARTIE_DIVISION_DECIMAL: {
             "code": "DIV",
@@ -592,34 +526,40 @@ def registre():
                                            ("N4-DIV-G1", "N4-DIV-G4")),
                         "N4-DIV-G6": div_direct_1, "N4-DIV-G7": div_direct_2,
                         "N4-DIV-G8": div_direct_3},
-            "styles": {"N4-DIV-A": trou_div, "N4-DIV-B": erreur_div, "N4-DIV-C": comparer_div},
+            "trou": trous[b.PARTIE_DIVISION_DECIMAL],
+            "styles": {"N4-DIV-B": erreur_div, "N4-DIV-C": comparer_div},
         },
         b.PARTIE_PRIORITES: {
             "code": "PRI",
-            "directs": dict(b.GABARITS_CALCUL_PRIORITES[4]),
-            "styles": {"N4-PRI-A": trou_pri, "N4-PRI-B": erreur_pri, "N4-PRI-C": comparer_pri},
+            # N4-PRI-G1 (5 opérations) et N4-PRI-G2 (6) remplacés : 3 ou 4
+            # opérations en N4 (Amor, 17/12/2026).
+            "directs": {**_anciens_sauf("GABARITS_CALCUL_PRIORITES", ("N4-PRI-G1", "N4-PRI-G2")),
+                        "N4-PRI-G6": pri_direct_1, "N4-PRI-G7": pri_direct_2},
+            "trou": trous[b.PARTIE_PRIORITES],
+            "styles": {"N4-PRI-B": erreur_pri, "N4-PRI-C": comparer_pri},
         },
         b.PARTIE_DISTRIBUTIVITE: {
             "code": "DIS",
-            "directs": {**_directs_anciens("GABARITS_CALCUL_DISTRIBUTIVITE",
-                                           ("N4-DIS-G1", "N4-DIS-G5")),
-                        "N4-DIS-G6": dis_developper, "N4-DIS-G7": dis_decomposer,
-                        "N4-DIS-G8": dis_regrouper},
-            "styles": {"N4-DIS-A": trou_dis, "N4-DIS-B": erreur_dis, "N4-DIS-C": comparer_dis},
+            "directs": {"N4-DIS-G6": dis_developper, "N4-DIS-G9": dis_facteur_commun,
+                        "N4-DIS-G10": dis_decomposer, "N4-DIS-G11": dis_sachant_trois},
+            "trou": trous[b.PARTIE_DISTRIBUTIVITE],
+            "styles": {"N4-DIS-B": erreur_dis, "N4-DIS-C": comparer_dis},
         },
         b.PARTIE_DIVISION_EUCLIDIENNE: {
             "code": "EUC",
             "directs": {"N4-EUC-G6": euc_diviseur, "N4-EUC-G7": euc_reste_max,
                         "N4-EUC-G8": euc_reste_impose, "N4-EUC-G9": euc_trois_criteres,
                         "N4-EUC-G10": euc_grande_division},
+            "trou": None,
             "styles": {},
         },
     }
 
 
 def generer_partie(partie, sac=None):
-    """Exercice N4 de 4 questions. Parties de calcul : 2 « Calcule » + 2 autres
-    styles (tirés à tour de rôle) ; Division euclidienne : 4 modèles."""
+    """Exercice N4 de 4 questions. Parties de calcul : 2 « Calcule », 1 question
+    à trou (programme de calcul de 4 étapes) et 1 autre style (erreur ou
+    comparaison), tirés à tour de rôle ; Division euclidienne : 4 modèles."""
     import banque_n1_n6 as b
     from banque_n2_competences import SAC_PAR_DEFAUT
     sac = SAC_PAR_DEFAUT if sac is None else sac
@@ -630,13 +570,13 @@ def generer_partie(partie, sac=None):
     directs, styles = entree["directs"], entree["styles"]
     if styles:
         choix = (b.piocher(sac, f"N4 directs {code}", list(directs), 2)
-                 + b.piocher(sac, f"N4 styles {code}", list(styles), 2))
+                 + b.piocher(sac, f"N4 styles {code}", list(styles), 1))
         gabarits = {i: directs.get(i) or styles[i] for i in choix}
         consigne = CONSIGNE_STYLES
     else:
         choix = b.piocher(sac, f"N4 directs {code}", list(directs), 4)
         gabarits = {i: directs[i] for i in choix}
         consigne = b.CONSIGNE_EUCLIDIENNE
-    exercice = b._exercice_calcul(4, gabarits, consigne, f"N4-{code}")
+    exercice = b._exercice_calcul(4, gabarits, consigne, f"N4-{code}", trou=entree["trou"])
     exercice["mathicap_partie"] = partie
     return exercice

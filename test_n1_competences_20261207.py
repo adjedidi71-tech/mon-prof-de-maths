@@ -15,6 +15,8 @@ import random
 import re
 import unittest
 
+import banque_trous
+
 import banque_n1_competences as n1
 import banque_n1_n6 as b
 from test_lot1_n1_n6_priorites_20261202 import evaluer, fonctions_app, verifier_texte
@@ -154,11 +156,15 @@ class TestExercices(unittest.TestCase):
                     questions = {c["question"] for c in ex["champs_reponse"]}
                     self.assertEqual(questions, {1, 2, 3, 4})
                     self.assertTrue(all(c["competence"] == code for c in ex["champs_reponse"]))
-                    self.assertTrue(all(c["gabarit"] in competence["gabarits"]
-                                        for c in ex["champs_reponse"]))
+                    # Une question à trou dans les exercices de calcul (Amor, 17/12/2026).
+                    trou = banque_trous.TROUS_N1.get(code)
+                    permis = set(competence["gabarits"]) | ({trou[0]} if trou else set())
+                    self.assertTrue(all(c["gabarit"] in permis for c in ex["champs_reponse"]))
+                    self.assertEqual(sum(g == (trou or ("",))[0] for g in ex["mathicap_gabarits"]),
+                                     1 if trou else 0)
                     lignes = [l for l in ex["enonce"].split("\n\n")[1:]]
                     self.assertEqual(len(set(lignes)), 4, "pas de question en double")
-                    attendus = min(4, len(competence["gabarits"]))
+                    attendus = min(4, len(competence["gabarits"]) + (1 if trou else 0))
                     self.assertEqual(len(set(ex["mathicap_gabarits"])), attendus)
                     verifier_texte(self, ex["enonce"] + "\n" + ex["correction"])
 
