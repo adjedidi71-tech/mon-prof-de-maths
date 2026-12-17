@@ -445,7 +445,7 @@ Document de référence : « Référentiel N1 à N9 — Chapitre 1 Opérations �
 
 - N2 par compétence (16/12/2026) : 11 compétences, 41 modèles (25 nouveaux, 16 repris de l'ancien N2 et du N3), étiquette par question, séries sans compétence en double. Reclassement : « a + b × c − d » passe de N2 à N3 (`N3-PRI-G6`) ; le chiffre manquant pour 3 ou 9 quitte le N3 (`N3-EUC-G2`, `N3-EUC-G4`) pour la compétence N2-DVB. Les anciens dictionnaires N2 ne sont plus tirés. Audit : `docs/production/audits/n2_competences_20261216/`.
 
-- Lot N3 (17/12/2026, plan validé par Amor) : Division euclidienne N3 remplacée (`banque_n3_euclidienne.py`, 5 modèles) : division par 11 à 40 (dividende à 3 chiffres), chiffre manquant pour deux critères à la fois (2 et 3 ; 2 et 9, 5 et 9, 3 et 5, 4 et 9, 3 et 4), toujours une seule réponse et jamais 0, multiples de 26 à 50 par la division euclidienne. Règle du cours rappelée dans chaque correction. Tirage à tour de rôle étendu de N3 à N5 (sac de l'élève). Audit : `docs/production/audits/n3_lot_20261217/`.
+- Lot N3 (17/12/2026, plan validé par Amor) : Division euclidienne N3 remplacée (`banque_n3_euclidienne.py`, 5 modèles) : division par 11 à 40 (dividende à 3 chiffres), chiffre manquant pour deux critères à la fois (2 et 9, 4 et 9, 5 et 9, 3 et 4), toujours une seule réponse et jamais 0 ; 2 et 3 (et 3 et 5) écartés car une seule réponse y donne toujours 4 (ou 5), multiples de 26 à 50 par la division euclidienne. Règle du cours rappelée dans chaque correction. Tirage à tour de rôle étendu de N3 à N5 (sac de l'élève). Audit : `docs/production/audits/n3_lot_20261217/`.
 
 Modèles en place à la fin du lot 5 (97 au total) :
 

@@ -96,3 +96,13 @@ class TestRotationN3N5(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestReponsesVariees(unittest.TestCase):
+    def test_chiffre_manquant_pas_toujours_le_meme(self):
+        for gab in (n3.chiffre_pair_et_9, n3.chiffre_deux_criteres):
+            reponses = set()
+            for i in range(300):
+                random.seed(i)
+                reponses.add(gab(0)[1])
+            self.assertGreaterEqual(len(reponses), 5, gab.__name__)

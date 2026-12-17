@@ -6,7 +6,8 @@ une difficulté de plus que le N2. Ici, la nouveauté est d'utiliser deux règle
 à la fois, ou des nombres plus grands :
 - division euclidienne par un nombre à 2 chiffres, dividende à 3 chiffres ;
 - le chiffre manquant pour être divisible par deux nombres à la fois
-  (2 et 3, 5 et 9…), avec toujours une seule réponse (demande d'Amor) ;
+  (2 et 9, 4 et 9, 5 et 9, 3 et 4), avec toujours une seule réponse
+  (demande d'Amor) ;
 - plus grand ou plus petit multiple d'un nombre de 26 à 50 (le N2 va de 11 à
   25), trouvé par la division euclidienne.
 Chaque correction rappelle la règle du cours.
@@ -15,7 +16,13 @@ Remplace les anciens N3-EUC-G1, G3 et G5 (G3 et G5 refaisaient le N2).
 """
 import random
 
-from banque_n1_n6 import _division, _fr
+from mathicap_format import nombre_fr as _fr
+
+
+def _division(n, d):
+    # Import tardif : banque_n1_n6 importe ce module pendant son chargement.
+    from banque_n1_n6 import _division as division
+    return division(n, d)
 
 _REGLES = {
     2: "le chiffre des unités doit être 0, 2, 4, 6 ou 8",
@@ -24,9 +31,12 @@ _REGLES = {
     5: "le chiffre des unités doit être 0 ou 5",
     9: "la somme des chiffres doit être divisible par 9",
 }
-# Paires de critères (Amor : « divisible par 2 et 3 au même temps »).
-PAIRES_23 = ((2, 3),)
-PAIRES_AUTRES = ((2, 9), (5, 9), (3, 5), (4, 9), (3, 4))
+# Paires de critères (Amor : « divisible par 2 et 3 au même temps », une seule
+# réponse). Avec 2 et 3, une seule réponse n'arrive que si c'est 4 (et avec
+# 3 et 5, que si c'est 5) : l'élève devinerait. On garde donc les paires où
+# la réponse unique varie.
+PAIRES_PAIR = ((2, 9), (4, 9))
+PAIRES_AUTRES = ((5, 9), (3, 4))
 
 
 def division_deux_chiffres(rang):
@@ -77,15 +87,15 @@ def _correction_chiffre(a, b, x, n):
             f"par {a} et par {b}. Réponse : {x}.")
 
 
-def chiffre_2_et_3(rang):
-    """chiffre manquant pour être divisible par 2 et par 3 à la fois (une seule réponse)"""
-    a, b, affiche, _place, x, n = _chiffre_manquant(PAIRES_23)
+def chiffre_pair_et_9(rang):
+    """chiffre manquant pour être divisible par 2 et 9, ou 4 et 9 (une seule réponse)"""
+    a, b, affiche, _place, x, n = _chiffre_manquant(PAIRES_PAIR)
     expr = f"Le chiffre à écrire à la place de ■ pour que {affiche} soit divisible par {a} et par {b}"
     return expr, x, _correction_chiffre(a, b, x, n)
 
 
 def chiffre_deux_criteres(rang):
-    """chiffre manquant pour deux autres critères (2 et 9, 5 et 9, 3 et 5…), une seule réponse"""
+    """chiffre manquant pour être divisible par 5 et 9, ou 3 et 4 (une seule réponse)"""
     a, b, affiche, _place, x, n = _chiffre_manquant(PAIRES_AUTRES)
     expr = f"Le chiffre à écrire à la place de ■ pour que {affiche} soit divisible par {a} et par {b}"
     return expr, x, _correction_chiffre(a, b, x, n)
@@ -121,7 +131,7 @@ def plus_petit_multiple(rang):
 
 GABARITS_N3 = {
     "N3-EUC-G1": division_deux_chiffres,
-    "N3-EUC-G2": chiffre_2_et_3,
+    "N3-EUC-G2": chiffre_pair_et_9,
     "N3-EUC-G3": chiffre_deux_criteres,
     "N3-EUC-G4": plus_grand_multiple,
     "N3-EUC-G5": plus_petit_multiple,
