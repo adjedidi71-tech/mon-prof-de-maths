@@ -7477,7 +7477,8 @@ def generer_exercice(chapitre, partie, difficulte, type_exercice):
     # § 11). Les anciens générateurs N1-N6 du chapitre 1 sont retirés.
     if chapitre == "1. Opérations" and type_exercice in ("Mes automatismes", "Je m'entraîne"):
         niveau_referentiel = difficulte + (3 if type_exercice == "Je m'entraîne" else 0)
-        exercice_referentiel = _mc_banque_n1_n6.generer(partie, niveau_referentiel)
+        exercice_referentiel = _mc_banque_n1_n6.generer(
+            partie, niveau_referentiel, _mc_sac_tirage())
         if exercice_referentiel is not None:
             return exercice_referentiel
 

@@ -39,7 +39,8 @@ def evaluer(expression):
 def fonctions_app(*noms):
     arbre = ast.parse(APP)
     espace = {"_mc_banque_n1_n6": b, "random": random,
-              "_mc_groupes_questions": ms.groupes_questions}
+              "_mc_groupes_questions": ms.groupes_questions,
+              "_mc_sac_tirage": lambda: {}}
     for noeud in arbre.body:
         if isinstance(noeud, ast.FunctionDef) and noeud.name in noms:
             exec(compile(ast.Module([noeud], []), "app.py", "exec"), espace)

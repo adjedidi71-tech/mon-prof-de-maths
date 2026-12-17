@@ -87,6 +87,15 @@ def oracle_euclidienne(expr):
         trouves = [x for x in range(debut, fin + 1) if x % a == 0 and x % c == 0]
         assert len(trouves) == 1, (expr, trouves)
         return trouves[0]
+    # Lot N3 (17/12/2026) : chiffre manquant pour deux critères, une seule réponse.
+    m = re.fullmatch(r"Le chiffre à écrire à la place de ■ pour que (\d*■\d*) "
+                     r"soit divisible par (\d) et par (\d)", expr)
+    if m:
+        a, c = int(m[2]), int(m[3])
+        ok = [x for x in range(10) if not (m[1].startswith("■") and x == 0)
+              and int(m[1].replace("■", str(x))) % (a * c // __import__("math").gcd(a, c)) == 0]
+        assert len(ok) == 1, expr
+        return ok[0]
     raise AssertionError(f"Texte non reconnu : {expr!r}")
 
 
