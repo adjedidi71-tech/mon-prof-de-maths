@@ -2166,6 +2166,10 @@ def generer(partie, niveau, sac=None):
         # comme en N1, avec plus de difficulté. Voir banque_n2_competences.py.
         import banque_n2_competences
         return banque_n2_competences.generer_partie(partie, sac=sac)
+    if niveau == 4:
+        # Lot N4 (plan validé par Amor le 17/12/2026) : voir banque_n4.py.
+        import banque_n4
+        return banque_n4.generer_partie(partie, sac)
     generateur = GENERATEURS_PAR_PARTIE.get(partie)
     return generateur(niveau, sac) if generateur else None
 
