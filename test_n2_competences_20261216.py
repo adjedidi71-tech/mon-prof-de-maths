@@ -301,3 +301,24 @@ class TestRotation(unittest.TestCase):
         for _ in range(100):
             tirage = b.piocher(sac, "x", "abcde", 4)
             self.assertEqual(len(set(tirage)), 4)
+
+
+class TestReglesDivisibilite(unittest.TestCase):
+    """Test d'Amor du 17/12/2026 : chaque essai rappelle la règle du cours, et
+    on s'arrête au premier diviseur trouvé."""
+
+    def test_regle_et_arret(self):
+        import banque_n1_competences as n1
+        for gab in (n2.dvs_g2, n2.dvs_g3, n1.dvs_g2, n1.dvs_g3):
+            for i in range(500):
+                random.seed(i)
+                expr, valeur, correction = gab(i % 4)
+                n = int(re.search(r"de (\d+)", expr)[1])
+                p = min(d for d in range(2, n) if n % d == 0)
+                with self.subTest(gabarit=gab.__name__, expr=expr):
+                    self.assertIn("chiffre des unités", correction)
+                    if p > 3:
+                        self.assertIn("pas divisible par 3", correction)
+                    self.assertIn(f"donc {n} est divisible par {p}", correction)
+                    self.assertEqual(correction.count(f"donc {n} est divisible"), 1)
+                    self.assertNotIn(f"divisible par {p + 1}", correction.split(f"divisible par {p}")[-1])

@@ -21,6 +21,7 @@ import random
 
 import banque_n1_n6 as b
 import banque_n1_n6_enrichissement as e
+from banque_n1_competences import essais_diviseurs
 from banque_n1_n6 import MOINS, _c, _division, _fr, _t
 
 PARTIE_DECIMAUX = b.PARTIE_DECIMAUX
@@ -443,19 +444,8 @@ def mlt_g3(rang):
 # ---------------------------------------------------------------------------
 # 8. Diviseurs d'un nombre à 3 chiffres
 # ---------------------------------------------------------------------------
-_PREMIERS = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31)
-
-
 def _plus_petit_diviseur(n):
     return next(d for d in range(2, n + 1) if n % d == 0)
-
-
-def _pas_divisible(n, p):
-    """« 221 n'est divisible ni par 2, ni par 3, ni par 5, ni par 7, ni par 11. »"""
-    avant = [x for x in _PREMIERS if x < p]
-    if len(avant) == 1:
-        return f"{n} n'est pas divisible par {avant[0]}."
-    return f"{n} n'est divisible " + ", ".join(f"ni par {x}" for x in avant) + "."
 
 
 def dvs_g1(rang):
@@ -475,10 +465,10 @@ def dvs_g2(rang):
         p = _plus_petit_diviseur(n)
         if p < n and (p > 2 or random.random() < 0.3) and p <= 13:
             break
-    debut = _pas_divisible(n, p) + " " if p > 2 else ""
+    _p_, essais = essais_diviseurs(n)
     expr = f"Le plus grand diviseur de {n} autre que {n}"
-    return expr, n // p, (f"{debut}On divise {n} par son plus petit diviseur autre que 1 : "
-                          f"{n} = {p} × {n // p}. Réponse : {n // p}.")
+    return expr, n // p, (f"On cherche le plus petit diviseur de {n} autre que 1 : {essais}. "
+                          f"Alors {n} = {p} × {n // p}. Réponse : {n // p}.")
 
 
 def dvs_g3(rang):
@@ -486,11 +476,12 @@ def dvs_g3(rang):
     while True:
         n = random.randint(101, 999)
         p = _plus_petit_diviseur(n)
-        if n % 2 and p < n and (p >= 7 or random.random() < 0.4):
+        if n % 2 and p < n <= 999 and p <= 13 and (p >= 7 or random.random() < 0.4):
             break
+    _p_, essais = essais_diviseurs(n)
     expr = f"Le plus petit diviseur de {n} plus grand que 1"
-    return expr, p, (f"On essaie 2, 3, 5, 7… dans l'ordre. {_pas_divisible(n, p)} "
-                     f"Il est divisible par {p} : {n} = {p} × {n // p}. Réponse : {p}.")
+    return expr, p, (f"On essaie 2, 3, 5, 7… dans l'ordre et on s'arrête au premier diviseur : "
+                     f"{essais}. Réponse : {p}.")
 
 
 # ---------------------------------------------------------------------------
