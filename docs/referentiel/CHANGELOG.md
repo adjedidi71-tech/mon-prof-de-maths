@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-17 — Questions à trou de N1 à N4 et nombre d'opérations
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 8.
+- Règle ou décision : une question à trou par exercice de calcul (1 opération en N1, 2 en N2, programme de calcul de 3 étapes en N3, de 4 étapes en N4) ; hors trou, 3 ou 4 opérations en N4, 5 ou 6 en N5.
+- Ancienne formulation : « N1 à N3 inchangés, nouveaux styles en N4 et N5 » (même jour, plus tôt).
+- Nouvelle formulation : voir § 8 ; les compétences de N1 à N3 restent, une question à trou s'y ajoute.
+- Raison : test du N4 par Amor (trous jugés hors programme sous forme d'égalité, nombre d'opérations de 3 à 6).
+- Validation : Amor, le 17/12/2026, par messages dans le projet (« ajoute trou a une opération par exercice dans le n1, 2 opérations en n2… », « Nombre d'opérations ; 3,4 en n4 et 5, 6 et plus en n5 », « je suis ta recommandation », programme de calcul).
+- Conséquences code et tests : `banque_trous.py`, `banque_n4.py`, `test_trous_20261217.py` (PR #19).
+- Mise en œuvre : en test (PR #19, branche de test), N5 à faire
+
 ### 2026-12-16 — Objectifs N2 à N5 validés
 - Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 4 et § 7.
 - Règle ou décision : N2 à N5 validés tels que proposés plus bas (même jour). Réponse « oui » aux 4 questions : N2 = une seule opération par exercice comme en N1, avec plus de difficulté ; N3 à N5 par partie, questions mélangées ; Priorités avec au moins une opération de plus ; anciens N1 et 3 modèles faciles de Distributivité N5 repris en N2 s'ils ont un piège, sinon retirés.

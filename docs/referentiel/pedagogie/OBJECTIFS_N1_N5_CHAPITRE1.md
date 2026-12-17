@@ -3,8 +3,8 @@
 | Champ | Valeur |
 |---|---|
 | Statut | **Validé** : N1 par Amor les 7 et 16 décembre 2026 ; N2 à N5 et les 4 questions de la section 7 par Amor le 16 décembre 2026 · **en cours de mise en œuvre** (N1 fait ; lot N2 en cours) |
-| Version | 1.1 |
-| Date | 16 décembre 2026 |
+| Version | 1.2 |
+| Date | 17 décembre 2026 (§ 8 ajouté) |
 | Rôle | Fixe, pour chaque niveau de N1 à N5, l'objectif, les opérations, ce qui le rend plus difficile que le niveau précédent, et des exemples. Sert de cahier des charges aux prochains lots d'exercices. Ne contient aucun code. |
 | Liens | [Référentiel N1 à N9](REFERENTIEL_N1_N9_CHAPITRE1.md) (règles communes, N6 à N9) · [Guide maître V2 § 11 à 13](../../production/MathiCap_Kit_V2/MATHICAP_GUIDE_MAITRE_CREATION_VALIDATION_CHAPITRES_V2.md) · [CHANGELOG](../CHANGELOG.md) |
 
@@ -134,3 +134,11 @@ Les 4 questions posées ont reçu la réponse « oui » :
 2. N3 à N5 : exercices par partie, questions mélangées entre ses opérations (règle du 5/12 inchangée).
 3. Priorités : toujours au moins une opération de plus que les autres parties.
 4. Anciens modèles N1 et les 3 modèles faciles de Distributivité N5 : repris en N2 quand ils ont un piège, sinon retirés.
+
+## 8. Décisions d'Amor du 17 décembre 2026 (test du N4)
+
+1. **N1 à N3 gardent leurs compétences ; les nouveaux styles vont en N4 et N5.** Le N4 doit être nettement plus difficile ; « combien de multiples de 7 entre … et … » est trop facile pour le N4.
+2. **Une question à trou par exercice de calcul**, avec un nombre d'opérations qui augmente : 1 en N1 (« … + 3,4 = 7,1 »), 2 en N2 (« … + 4,75 + 12,6 = 30 »), 3 en N3, 4 en N4. En N3 et N4, la question prend la forme d'un **programme de calcul à remonter** (manuel Nathan, ex. 90 p. 26), choix d'Amor. Pas de trou en Division euclidienne (le chiffre manquant y joue ce rôle) ni en Priorités N1.
+3. **Nombre d'opérations hors trou** : 3 ou 4 en N4 ; 5 ou 6 en N5 (6 au plus, réserve acceptée). Cette règle ne concerne pas les questions à trou.
+4. Programme officiel vérifié : en 5e, les opérations à trou se résolvent par l'opération inverse (une seule opération) ; les trous à plusieurs opérations s'appuient sur le manuel (ex. 71, 84 et 90).
+
