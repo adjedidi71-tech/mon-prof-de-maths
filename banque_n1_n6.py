@@ -516,12 +516,12 @@ GABARITS_PROBLEMES_PRIORITES = {
 }
 
 
-def generer_priorites(niveau):
+def generer_priorites(niveau, sac=None):
     """Un exercice de 4 questions de la partie Priorités, niveau 1 à 6."""
     if niveau in GABARITS_CALCUL_PRIORITES:
         return _exercice_calcul(
             niveau, GABARITS_CALCUL_PRIORITES[niveau], CONSIGNE_PRIORITES,
-            f"N{niveau}-PRI",
+            f"N{niveau}-PRI", sac,
         )
     if niveau == 6:
         ident = random.choice(list(GABARITS_PROBLEMES_PRIORITES))
@@ -1216,22 +1216,22 @@ def _exercice_probleme(gabarits):
     })
 
 
-def generer_decimaux(niveau):
+def generer_decimaux(niveau, sac=None):
     """Un exercice de 4 questions de la partie Décimaux, niveau 1 à 6."""
     if niveau in GABARITS_CALCUL_DECIMAUX:
         return _exercice_calcul(
-            niveau, GABARITS_CALCUL_DECIMAUX[niveau], CONSIGNE_CALCUL, f"N{niveau}-DEC")
+            niveau, GABARITS_CALCUL_DECIMAUX[niveau], CONSIGNE_CALCUL, f"N{niveau}-DEC", sac)
     if niveau == 6:
         return _exercice_probleme(GABARITS_PROBLEMES_DECIMAUX)
     raise ValueError(f"Niveau hors N1-N6 : {niveau}")
 
 
-def generer_division_decimal(niveau):
+def generer_division_decimal(niveau, sac=None):
     """Un exercice de 4 questions de la partie Division par un décimal."""
     if niveau in GABARITS_CALCUL_DIVISION_DECIMAL:
         consigne = CONSIGNE_DIVISION_N2 if niveau == 2 else CONSIGNE_CALCUL
         return _exercice_calcul(
-            niveau, GABARITS_CALCUL_DIVISION_DECIMAL[niveau], consigne, f"N{niveau}-DIV")
+            niveau, GABARITS_CALCUL_DIVISION_DECIMAL[niveau], consigne, f"N{niveau}-DIV", sac)
     if niveau == 6:
         return _exercice_probleme(GABARITS_PROBLEMES_DIVISION_DECIMAL)
     raise ValueError(f"Niveau hors N1-N6 : {niveau}")
@@ -1722,11 +1722,11 @@ GABARITS_PROBLEMES_EUCLIDIENNE = {
 }
 
 
-def generer_division_euclidienne(niveau):
+def generer_division_euclidienne(niveau, sac=None):
     """Un exercice de 4 questions : division euclidienne, multiples et diviseurs."""
     if niveau in GABARITS_CALCUL_EUCLIDIENNE:
         return _exercice_calcul(niveau, GABARITS_CALCUL_EUCLIDIENNE[niveau],
-                                CONSIGNE_EUCLIDIENNE, f"N{niveau}-EUC")
+                                CONSIGNE_EUCLIDIENNE, f"N{niveau}-EUC", sac)
     if niveau == 6:
         return _exercice_probleme(GABARITS_PROBLEMES_EUCLIDIENNE)
     raise ValueError(f"Niveau hors N1-N6 : {niveau}")
@@ -2128,12 +2128,12 @@ GABARITS_PROBLEMES_DISTRIBUTIVITE = {
 CONSIGNES_DISTRIBUTIVITE = {4: CONSIGNE_DISTRIBUTIVITE_N4, 5: CONSIGNE_DISTRIBUTIVITE_N5}
 
 
-def generer_distributivite(niveau):
+def generer_distributivite(niveau, sac=None):
     """Un exercice de 4 questions de la partie Distributivité simple."""
     if niveau in GABARITS_CALCUL_DISTRIBUTIVITE:
         consigne = CONSIGNES_DISTRIBUTIVITE.get(niveau, CONSIGNE_DISTRIBUTIVITE)
         return _exercice_calcul(niveau, GABARITS_CALCUL_DISTRIBUTIVITE[niveau],
-                                consigne, f"N{niveau}-DIS")
+                                consigne, f"N{niveau}-DIS", sac)
     if niveau == 6:
         return _exercice_probleme(GABARITS_PROBLEMES_DISTRIBUTIVITE)
     raise ValueError(f"Niveau hors N1-N6 : {niveau}")
@@ -2149,23 +2149,25 @@ GENERATEURS_PAR_PARTIE = {
 }
 
 
-def generer(partie, niveau):
+def generer(partie, niveau, sac=None):
     """Exercice au format du référentiel, ou None si la partie n'est pas encore migrée.
 
     N1 (décisions d'Amor du 7/12/2026) : un exercice = une compétence, voir
     banque_n1_competences.py ; pas de Distributivité en N1 (None).
     N2 (décision d'Amor du 16/12/2026) : idem, voir banque_n2_competences.py.
+    `sac` : sac de tirage de l'élève ; de N1 à N5, les modèles sortent alors à
+    tour de rôle (test d'Amor du 16/12/2026, voir piocher).
     """
     if niveau == 1:
         import banque_n1_competences
-        return banque_n1_competences.generer_partie(partie)
+        return banque_n1_competences.generer_partie(partie, sac=sac)
     if niveau == 2:
         # N2 (décision d'Amor du 16/12/2026) : une compétence par exercice,
         # comme en N1, avec plus de difficulté. Voir banque_n2_competences.py.
         import banque_n2_competences
-        return banque_n2_competences.generer_partie(partie)
+        return banque_n2_competences.generer_partie(partie, sac=sac)
     generateur = GENERATEURS_PAR_PARTIE.get(partie)
-    return generateur(niveau) if generateur else None
+    return generateur(niveau, sac) if generateur else None
 
 
 # ---------------------------------------------------------------------------
@@ -2201,8 +2203,12 @@ def _reclasser_n2_n3():
       il quitte le N3 et devient la compétence N2-DVB (banque_n2_competences).
     Le N2 n'est plus tiré dans ces dictionnaires (voir generer)."""
     GABARITS_CALCUL_PRIORITES[3]["N3-PRI-G6"] = GABARITS_CALCUL_PRIORITES[2].pop("N2-PRI-G5")
-    for ident in ("N3-EUC-G2", "N3-EUC-G4"):
-        del GABARITS_CALCUL_EUCLIDIENNE[3][ident]
+    # Lot N3 (plan validé par Amor le 17/12/2026) : la partie Division
+    # euclidienne du N3 est remplacée (deux règles à la fois, multiples de 26
+    # à 50) ; voir banque_n3_euclidienne.py.
+    import banque_n3_euclidienne
+    GABARITS_CALCUL_EUCLIDIENNE[3].clear()
+    GABARITS_CALCUL_EUCLIDIENNE[3].update(banque_n3_euclidienne.GABARITS_N3)
 
 
 import banque_n1_n6_enrichissement  # noqa: E402,F401  (branche les nouveaux modèles)

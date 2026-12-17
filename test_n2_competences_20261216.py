@@ -234,12 +234,14 @@ class TestReclassement(unittest.TestCase):
             self.assertEqual(len(re.findall(r"[+−×÷]", expr)), 3, expr)
 
     def test_divisibilite_quitte_le_n3(self):
-        self.assertEqual(sorted(b.GABARITS_CALCUL_EUCLIDIENNE[3]),
-                         ["N3-EUC-G1", "N3-EUC-G3", "N3-EUC-G5"])
+        # Lot N3 (17/12/2026) : le N3 n'a plus de critère seul ; il combine deux
+        # critères (banque_n3_euclidienne.py).
+        import banque_n3_euclidienne as n3
+        self.assertEqual(b.GABARITS_CALCUL_EUCLIDIENNE[3], n3.GABARITS_N3)
         for i in range(100):
             random.seed(i)
             enonce = b.generer(b.PARTIE_DIVISION_EUCLIDIENNE, 3)["enonce"]
-            self.assertNotIn("■", enonce)
+            self.assertNotRegex(enonce, r"soit divisible par \d\n|soit divisible par \d$")
 
 
 class TestRaccordement(unittest.TestCase):

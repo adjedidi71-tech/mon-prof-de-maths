@@ -64,7 +64,11 @@ class TestNombreDeModeles(unittest.TestCase):
         # (N3-PRI-G6) ; N3-EUC-G2 et N3-EUC-G4 deviennent la compétence N2-DVB
         # (banque_n2_competences.py). Le N2 est tiré par compétence.
         deplaces = {"N2-PRI-G5": (3, "N3-PRI-G6")}
-        attendus = {1: 25, 2: 24, 3: 24, 4: 25, 5: 25}
+        # Lot N3 (17/12/2026) : la Division euclidienne N3 est remplacée par les
+        # 5 modèles de banque_n3_euclidienne.py.
+        import banque_n3_euclidienne as n3
+        self.assertEqual(b.GABARITS_CALCUL_EUCLIDIENNE[3], n3.GABARITS_N3)
+        attendus = {1: 25, 2: 24, 3: 26, 4: 25, 5: 25}
         for niveau in range(1, 6):
             total = 0
             for partie, (calculs, _) in ANCIENS.items():
@@ -74,8 +78,8 @@ class TestNombreDeModeles(unittest.TestCase):
                     if ident in deplaces:
                         niv, nouvel = deplaces[ident]
                         self.assertIs(calculs[niv][nouvel], gabarit)
-                    elif ident == "N3-EUC-G4":
-                        self.assertNotIn(ident, calculs[niveau])
+                    elif ident.startswith("N3-EUC"):
+                        self.assertIs(calculs[niveau][ident], n3.GABARITS_N3[ident])
                     else:
                         self.assertIs(calculs[niveau][ident], gabarit)
                 total += len(calculs[niveau])
