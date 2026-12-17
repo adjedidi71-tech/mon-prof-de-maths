@@ -298,14 +298,44 @@ GABARITS_CALCUL_PRIORITES = {
 CONSIGNE_PRIORITES = "Calcule en respectant les priorités opératoires :"
 
 
-def _exercice_calcul(niveau, gabarits, consigne, identifiant):
+def piocher(sac, cle, elements, nombre):
+    """Tirage « en rotation » (test d'Amor du 16/12/2026 : tirage déséquilibré).
+
+    Les éléments sont mis dans un sac, mélangés, puis tirés sans remise ; le sac
+    est rempli de nouveau seulement quand il est vide. Sur une suite de tirages,
+    chaque élément sort donc autant de fois que les autres (à 1 près), au lieu
+    de dépendre du hasard. Dans un même tirage, pas de doublon tant que
+    `elements` en contient assez. `sac` : dictionnaire gardé d'une série à
+    l'autre (session de l'élève dans l'appli).
+    """
+    elements = list(elements)
+    choisis = []
+    while len(choisis) < nombre:
+        reserve = sac.get(cle) or []
+        if not reserve:
+            reserve = elements[:]
+            random.shuffle(reserve)
+        libres = [x for x in reserve if x not in choisis]
+        if not libres:  # moins d'éléments que de tirages : doublon permis
+            libres = reserve
+        choix = libres[0]
+        reserve.remove(choix)
+        sac[cle] = reserve
+        choisis.append(choix)
+    return choisis
+
+
+def _exercice_calcul(niveau, gabarits, consigne, identifiant, sac=None):
     """4 calculs distincts ; chaque gabarit de la case apparaît (jusqu'à 4).
 
-    Les nombres grandissent avec le rang : la question 4 est la plus difficile.
+    Avec `sac` (N1 et N2 par compétence), les gabarits sont tirés en rotation
+    d'un exercice à l'autre (voir piocher).
     """
     ordre = list(gabarits)
     random.shuffle(ordre)
-    if len(ordre) >= NOMBRE_QUESTIONS:
+    if sac is not None:
+        ordre = piocher(sac, f"gabarits {identifiant}", ordre, NOMBRE_QUESTIONS)
+    elif len(ordre) >= NOMBRE_QUESTIONS:
         ordre = ordre[:NOMBRE_QUESTIONS]
     else:
         ordre.append(random.choice(ordre))
@@ -2124,10 +2154,16 @@ def generer(partie, niveau):
 
     N1 (décisions d'Amor du 7/12/2026) : un exercice = une compétence, voir
     banque_n1_competences.py ; pas de Distributivité en N1 (None).
+    N2 (décision d'Amor du 16/12/2026) : idem, voir banque_n2_competences.py.
     """
     if niveau == 1:
         import banque_n1_competences
         return banque_n1_competences.generer_partie(partie)
+    if niveau == 2:
+        # N2 (décision d'Amor du 16/12/2026) : une compétence par exercice,
+        # comme en N1, avec plus de difficulté. Voir banque_n2_competences.py.
+        import banque_n2_competences
+        return banque_n2_competences.generer_partie(partie)
     generateur = GENERATEURS_PAR_PARTIE.get(partie)
     return generateur(niveau) if generateur else None
 
@@ -2155,6 +2191,18 @@ def _brancher_enrichissement(module):
             calculs[partie][niveau].update(gabarits)
     for partie, gabarits in module.NOUVEAUX_PROBLEMES.items():
         problemes[partie].update(gabarits)
+    _reclasser_n2_n3()
+
+
+def _reclasser_n2_n3():
+    """Objectifs N1-N5 validés par Amor le 16/12/2026 (écarts E3 et E4) :
+    - « a + b × c − d » a 3 opérations : il passe de N2 à N3 (N3-PRI-G6) ;
+    - le chiffre manquant pour 3 ou 9 refait le N1 avec un chiffre de plus :
+      il quitte le N3 et devient la compétence N2-DVB (banque_n2_competences).
+    Le N2 n'est plus tiré dans ces dictionnaires (voir generer)."""
+    GABARITS_CALCUL_PRIORITES[3]["N3-PRI-G6"] = GABARITS_CALCUL_PRIORITES[2].pop("N2-PRI-G5")
+    for ident in ("N3-EUC-G2", "N3-EUC-G4"):
+        del GABARITS_CALCUL_EUCLIDIENNE[3][ident]
 
 
 import banque_n1_n6_enrichissement  # noqa: E402,F401  (branche les nouveaux modèles)

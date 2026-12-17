@@ -421,6 +421,39 @@ def mlt_g3(rang):
 # 9. Diviseurs
 # ---------------------------------------------------------------------------
 
+def _essai(n, p):
+    """Un essai de division de n par le nombre premier p, avec la règle du cours
+    (test d'Amor du 17/12/2026) : « 207 : chiffre des unités 7, impair, donc pas
+    divisible par 2 » ; « 2 + 0 + 7 = 9, donc 207 est divisible par 3 »."""
+    chiffres = [int(c) for c in str(n)]
+    unite = chiffres[-1]
+    ok = n % p == 0
+    if p == 2:
+        return (f"chiffre des unités {unite}, pair, donc {n} est divisible par 2" if ok else
+                f"chiffre des unités {unite}, impair, donc {n} n'est pas divisible par 2")
+    if p == 3:
+        somme = sum(chiffres)
+        calcul = f"{' + '.join(map(str, chiffres))} = {somme}"
+        return (f"{calcul}, divisible par 3, donc {n} est divisible par 3" if ok else
+                f"{calcul}, pas divisible par 3, donc {n} n'est pas divisible par 3")
+    if p == 5:
+        return (f"chiffre des unités {unite}, donc {n} est divisible par 5" if ok else
+                f"chiffre des unités {unite} (ni 0 ni 5), donc {n} n'est pas divisible par 5")
+    q, r = divmod(n, p)
+    return (f"{n} = {p} × {q}, donc {n} est divisible par {p}" if ok else
+            f"{n} = {p} × {q} + {r}, donc {n} n'est pas divisible par {p}")
+
+
+def essais_diviseurs(n):
+    """Essais par 2, 3, 5, 7… jusqu'au premier diviseur trouvé (on s'arrête là)."""
+    lignes = []
+    for p in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31):
+        lignes.append(_essai(n, p))
+        if n % p == 0:
+            return p, " ; ".join(lignes)
+    raise ValueError(n)
+
+
 def _plus_petit_diviseur(n):
     return next(d for d in range(2, n + 1) if n % d == 0)
 
@@ -442,9 +475,10 @@ def dvs_g2(rang):
         p = _plus_petit_diviseur(n)
         if p < n and n // p > 3:
             break
+    _p_, essais = essais_diviseurs(n)
     expr = f"Le plus grand diviseur de {n} autre que {n}"
-    return expr, n // p, (f"On divise {n} par le plus petit diviseur possible (autre que 1) : "
-                          f"{n} = {p} × {n // p}. Réponse : {n // p}.")
+    return expr, n // p, (f"On cherche le plus petit diviseur de {n} autre que 1 : {essais}. "
+                          f"Alors {n} = {p} × {n // p}. Réponse : {n // p}.")
 
 
 def dvs_g3(rang):
@@ -454,10 +488,10 @@ def dvs_g3(rang):
         p = _plus_petit_diviseur(n)
         if n % 2 and p < n:
             break
-    essais = ", ".join(str(d) for d in range(2, p))
+    _p_, essais = essais_diviseurs(n)
     expr = f"Le plus petit diviseur de {n} plus grand que 1"
-    return expr, p, (f"{n} n'est pas divisible par {essais} ; il est divisible par {p} : "
-                     f"{n} = {p} × {n // p}. Réponse : {p}.")
+    return expr, p, (f"On essaie 2, 3, 5, 7… dans l'ordre et on s'arrête au premier diviseur : "
+                     f"{essais}. Réponse : {p}.")
 
 
 # ---------------------------------------------------------------------------
@@ -553,14 +587,23 @@ COMPETENCES_N1 = {
 PARTIES_N1 = (PARTIE_DECIMAUX, PARTIE_EUCLIDIENNE, PARTIE_DIVISION_DECIMAL, PARTIE_PRIORITES)
 
 
+# Sac de tirage par défaut (tests, appels hors appli). L'appli passe le sien,
+# gardé dans la session de l'élève (test d'Amor du 16/12/2026).
+SAC_PAR_DEFAUT = {}
+
+
 def competences_de(partie):
     return [code for code, c in COMPETENCES_N1.items() if c["partie"] == partie]
 
 
-def generer_competence(code):
-    """Un exercice N1 de 4 questions, toutes de la compétence `code`."""
+def generer_competence(code, sac=None):
+    """Un exercice N1 de 4 questions, toutes de la compétence `code`.
+
+    Les modèles de la compétence sont tirés en rotation (banque_n1_n6.piocher).
+    """
+    sac = SAC_PAR_DEFAUT if sac is None else sac
     competence = COMPETENCES_N1[code]
-    exercice = b._exercice_calcul(1, competence["gabarits"], competence["consigne"], code)
+    exercice = b._exercice_calcul(1, competence["gabarits"], competence["consigne"], code, sac)
     for champ in exercice["champs_reponse"]:
         champ["competence"] = code
     exercice["mathicap_competence"] = code
@@ -568,20 +611,22 @@ def generer_competence(code):
     return exercice
 
 
-def generer_partie(partie, exclure=()):
-    """Exercice N1 d'une partie : une compétence de cette partie, tirée au hasard.
-
-    Retourne None pour une partie sans N1 (Distributivité, décision du 7/12/2026).
-    """
+def generer_partie(partie, exclure=(), sac=None):
+    """Exercice N1 d'une partie : une compétence de cette partie, en rotation."""
+    sac = SAC_PAR_DEFAUT if sac is None else sac
     codes = competences_de(partie)
     if not codes:
         return None
     libres = [c for c in codes if c not in exclure] or codes
-    return generer_competence(random.choice(libres))
+    return generer_competence(b.piocher(sac, f"partie {partie}", libres, 1)[0], sac)
 
 
-def generer_serie(nombre):
-    """Série N1 : `nombre` exercices de compétences toutes différentes."""
-    codes = list(COMPETENCES_N1)
-    random.shuffle(codes)
-    return [generer_competence(code) for code in codes[:nombre]]
+def generer_serie(nombre, sac=None):
+    """Série N1 : `nombre` exercices de compétences toutes différentes.
+
+    Les compétences sont tirées en rotation d'une série à l'autre : toutes
+    sortent une fois avant qu'une même compétence revienne.
+    """
+    sac = SAC_PAR_DEFAUT if sac is None else sac
+    codes = b.piocher(sac, "competences", list(COMPETENCES_N1), nombre)
+    return [generer_competence(code, sac) for code in codes]

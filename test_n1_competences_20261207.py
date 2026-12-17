@@ -213,7 +213,7 @@ class TestRaccordement(unittest.TestCase):
 
     def test_app_serie_et_similaire(self):
         app = (b.__file__ and open("app.py", encoding="utf-8").read())
-        self.assertIn("_mc_banque_n1_competences.generer_serie(nombre)", app)
+        self.assertIn("_mc_banque_n1_competences.generer_serie(\n                    nombre, _mc_sac_tirage())", app)
         self.assertIn('exercice.get("mathicap_competence") in _mc_banque_n1_competences.COMPETENCES_N1',
                       app)
 
