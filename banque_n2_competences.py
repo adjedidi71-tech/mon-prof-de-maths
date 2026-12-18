@@ -574,7 +574,11 @@ def generer_competence(code, sac=None):
     """
     sac = SAC_PAR_DEFAUT if sac is None else sac
     competence = COMPETENCES_N2[code]
-    exercice = b._exercice_calcul(2, competence["gabarits"], competence["consigne"], code, sac)
+    # Une question à trou dans les exercices de calcul (Amor, 17/12/2026).
+    import banque_trous
+    trou = banque_trous.TROUS_N2.get(code)
+    consigne = banque_trous.consigne_avec_trou(competence["consigne"]) if trou else competence["consigne"]
+    exercice = b._exercice_calcul(2, competence["gabarits"], consigne, code, sac, trou=trou)
     for champ in exercice["champs_reponse"]:
         champ["competence"] = code
     exercice["mathicap_competence"] = code

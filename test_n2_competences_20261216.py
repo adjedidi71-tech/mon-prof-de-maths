@@ -16,6 +16,8 @@ import random
 import re
 import unittest
 
+import banque_trous
+
 import banque_n1_n6 as b
 import banque_n2_competences as n2
 from test_lot1_n1_n6_priorites_20261202 import evaluer, fonctions_app, verifier_texte
@@ -188,12 +190,16 @@ class TestExercices(unittest.TestCase):
                     self.assertEqual(ex["mathicap_partie"], competence["partie"])
                     self.assertEqual({c["question"] for c in ex["champs_reponse"]}, {1, 2, 3, 4})
                     self.assertTrue(all(c["competence"] == code for c in ex["champs_reponse"]))
-                    self.assertTrue(all(c["gabarit"] in competence["gabarits"]
-                                        for c in ex["champs_reponse"]))
+                    # Une question à trou dans les exercices de calcul (Amor, 17/12/2026).
+                    trou = banque_trous.TROUS_N2.get(code)
+                    permis = set(competence["gabarits"]) | ({trou[0]} if trou else set())
+                    self.assertTrue(all(c["gabarit"] in permis for c in ex["champs_reponse"]))
+                    self.assertEqual(sum(g == (trou or ("",))[0] for g in ex["mathicap_gabarits"]),
+                                     1 if trou else 0)
                     lignes = ex["enonce"].split("\n\n")[1:]
                     self.assertEqual(len(set(lignes)), 4, "pas de question en double")
                     self.assertEqual(len(set(ex["mathicap_gabarits"])),
-                                     min(4, len(competence["gabarits"])))
+                                     min(4, len(competence["gabarits"]) + (1 if trou else 0)))
                     verifier_texte(self, ex["enonce"] + "\n" + ex["correction"])
 
     def test_serie_sans_doublon(self):
@@ -294,9 +300,11 @@ class TestRotation(unittest.TestCase):
             sac = {}
             vus = []
             n = len(competence["gabarits"])
-            for _ in range(n):  # n exercices = 4n questions : chaque modèle 4 fois
+            # Avec une question à trou, 3 questions par exercice viennent des modèles.
+            par_exercice = 3 if code in banque_trous.TROUS_N2 else 4
+            for _ in range(n):  # n exercices : chaque modèle `par_exercice` fois
                 vus += n2.generer_competence(code, sac)["mathicap_gabarits"]
-            self.assertEqual(set(vus.count(g) for g in competence["gabarits"]), {4}, code)
+            self.assertEqual(set(vus.count(g) for g in competence["gabarits"]), {par_exercice}, code)
 
     def test_piocher_sans_doublon(self):
         sac = {}

@@ -74,7 +74,8 @@ class TestRotationN3N5(unittest.TestCase):
         dicos = (b.GABARITS_CALCUL_PRIORITES, b.GABARITS_CALCUL_DECIMAUX,
                  b.GABARITS_CALCUL_DIVISION_DECIMAL, b.GABARITS_CALCUL_EUCLIDIENNE,
                  b.GABARITS_CALCUL_DISTRIBUTIVITE)
-        for niveau in (3, 4, 5):
+        # N4 : banque_n4.py (2 calculs + 2 styles), testé dans test_n4_lot_20261217.py.
+        for niveau in (3, 5):
             for partie, dico in zip(parties, dicos):
                 with self.subTest(niveau=niveau, partie=partie):
                     random.seed(niveau)
@@ -83,7 +84,9 @@ class TestRotationN3N5(unittest.TestCase):
                     vus = []
                     for _ in range(n):
                         vus += b.generer(partie, niveau, sac)["mathicap_gabarits"]
-                    self.assertEqual({vus.count(g) for g in dico[niveau]}, {4})
+                    # N3 : une question à trou dans les parties de calcul (Amor, 17/12/2026).
+                    avec_trou = niveau == 3 and partie != b.PARTIE_DIVISION_EUCLIDIENNE
+                    self.assertEqual({vus.count(g) for g in dico[niveau]}, {3 if avec_trou else 4})
 
     def test_app_passe_le_sac(self):
         with open("app.py", encoding="utf-8") as f:

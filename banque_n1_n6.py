@@ -325,20 +325,27 @@ def piocher(sac, cle, elements, nombre):
     return choisis
 
 
-def _exercice_calcul(niveau, gabarits, consigne, identifiant, sac=None):
+def _exercice_calcul(niveau, gabarits, consigne, identifiant, sac=None, trou=None):
     """4 calculs distincts ; chaque gabarit de la case apparaît (jusqu'à 4).
 
     Avec `sac` (N1 et N2 par compétence), les gabarits sont tirés en rotation
     d'un exercice à l'autre (voir piocher).
+    `trou` : (identifiant, gabarit) d'une question à trou ; elle prend une des
+    4 places, au hasard (décision d'Amor du 17/12/2026, voir banque_trous.py).
     """
     ordre = list(gabarits)
     random.shuffle(ordre)
+    nombre = NOMBRE_QUESTIONS - (1 if trou else 0)
     if sac is not None:
-        ordre = piocher(sac, f"gabarits {identifiant}", ordre, NOMBRE_QUESTIONS)
-    elif len(ordre) >= NOMBRE_QUESTIONS:
-        ordre = ordre[:NOMBRE_QUESTIONS]
+        ordre = piocher(sac, f"gabarits {identifiant}", ordre, nombre)
+    elif len(ordre) >= nombre:
+        ordre = ordre[:nombre]
     else:
         ordre.append(random.choice(ordre))
+    if trou:
+        ident_trou, gabarit_trou = trou
+        ordre.insert(random.randint(0, len(ordre)), ident_trou)
+        gabarits = {**gabarits, ident_trou: gabarit_trou}
     questions, corrections, champs, vus = [], [], [], set()
     for rang, ident in enumerate(ordre):
         for _ in range(50):
@@ -2149,6 +2156,33 @@ GENERATEURS_PAR_PARTIE = {
 }
 
 
+# Questions à trou (décision d'Amor du 17/12/2026) : une par exercice de calcul
+# en N3 (programme de calcul de 3 étapes). Voir banque_trous.py.
+CONSIGNES_AVEC_TROU = {
+    PARTIE_PRIORITES: "Calcule en respectant les priorités opératoires, ou réponds :",
+    PARTIE_DECIMAUX: "Calcule, ou réponds :",
+    PARTIE_DIVISION_DECIMAL: "Calcule, ou réponds :",
+    PARTIE_DISTRIBUTIVITE: "Calcule astucieusement, ou complète :",
+}
+
+
+def _generer_n3_avec_trou(partie, sac=None):
+    import banque_trous
+    trous = banque_trous.trous_par_partie(3, sac)
+    if partie not in trous:
+        return None
+    dictionnaires = {
+        PARTIE_PRIORITES: GABARITS_CALCUL_PRIORITES,
+        PARTIE_DECIMAUX: GABARITS_CALCUL_DECIMAUX,
+        PARTIE_DIVISION_DECIMAL: GABARITS_CALCUL_DIVISION_DECIMAL,
+        PARTIE_DISTRIBUTIVITE: GABARITS_CALCUL_DISTRIBUTIVITE,
+    }
+    codes = {PARTIE_PRIORITES: "PRI", PARTIE_DECIMAUX: "DEC",
+             PARTIE_DIVISION_DECIMAL: "DIV", PARTIE_DISTRIBUTIVITE: "DIS"}
+    return _exercice_calcul(3, dictionnaires[partie][3], CONSIGNES_AVEC_TROU[partie],
+                            f"N3-{codes[partie]}", sac, trou=trous[partie])
+
+
 def generer(partie, niveau, sac=None):
     """Exercice au format du référentiel, ou None si la partie n'est pas encore migrée.
 
@@ -2166,6 +2200,14 @@ def generer(partie, niveau, sac=None):
         # comme en N1, avec plus de difficulté. Voir banque_n2_competences.py.
         import banque_n2_competences
         return banque_n2_competences.generer_partie(partie, sac=sac)
+    if niveau == 4:
+        # Lot N4 (plan validé par Amor le 17/12/2026) : voir banque_n4.py.
+        import banque_n4
+        return banque_n4.generer_partie(partie, sac)
+    if niveau == 3:
+        exercice = _generer_n3_avec_trou(partie, sac)
+        if exercice is not None:
+            return exercice
     generateur = GENERATEURS_PAR_PARTIE.get(partie)
     return generateur(niveau, sac) if generateur else None
 
