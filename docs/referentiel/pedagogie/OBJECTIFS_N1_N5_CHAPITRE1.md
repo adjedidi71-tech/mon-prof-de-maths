@@ -3,8 +3,8 @@
 | Champ | Valeur |
 |---|---|
 | Statut | **Validé** : N1 par Amor les 7 et 16 décembre 2026 ; N2 à N5 et les 4 questions de la section 7 par Amor le 16 décembre 2026 · **en cours de mise en œuvre** (N1 fait ; lot N2 en cours) |
-| Version | 1.2 |
-| Date | 17 décembre 2026 (§ 8 ajouté) |
+| Version | 1.3 |
+| Date | 18 décembre 2026 (§ 9 ajouté) |
 | Rôle | Fixe, pour chaque niveau de N1 à N5, l'objectif, les opérations, ce qui le rend plus difficile que le niveau précédent, et des exemples. Sert de cahier des charges aux prochains lots d'exercices. Ne contient aucun code. |
 | Liens | [Référentiel N1 à N9](REFERENTIEL_N1_N9_CHAPITRE1.md) (règles communes, N6 à N9) · [Guide maître V2 § 11 à 13](../../production/MathiCap_Kit_V2/MATHICAP_GUIDE_MAITRE_CREATION_VALIDATION_CHAPITRES_V2.md) · [CHANGELOG](../CHANGELOG.md) |
 
@@ -141,4 +141,11 @@ Les 4 questions posées ont reçu la réponse « oui » :
 2. **Une question à trou par exercice de calcul**, avec un nombre d'opérations qui augmente : 1 en N1 (« … + 3,4 = 7,1 »), 2 en N2 (« … + 4,75 + 12,6 = 30 »), 3 en N3, 4 en N4. En N3 et N4, la question prend la forme d'un **programme de calcul à remonter** (manuel Nathan, ex. 90 p. 26), choix d'Amor. Pas de trou en Division euclidienne (le chiffre manquant y joue ce rôle) ni en Priorités N1.
 3. **Nombre d'opérations hors trou** : 3 ou 4 en N4 ; 5 ou 6 en N5 (6 au plus, réserve acceptée). Cette règle ne concerne pas les questions à trou.
 4. Programme officiel vérifié : en 5e, les opérations à trou se résolvent par l'opération inverse (une seule opération) ; les trous à plusieurs opérations s'appuient sur le manuel (ex. 71, 84 et 90).
+
+## 9. Décisions d'Amor du 18 décembre 2026 (test N1-N4)
+
+1. **Forme du trou en N3-N4** : trois formes tirées à tour de rôle (programme de calcul, « X pense à un nombre », égalité à trou), pour que le programme de calcul ne revienne pas à chaque exercice (option A).
+2. **Nouveaux types au N4, tirés du manuel** : diviseur commun (ex. 72) et multiple commun autre que 0 (ex. 73), sans les mots PGCD et PPCM, qui restent hors programme ; frise et reste (ex. 78-79) ; quotient donné « 612 ÷ 34 = 18, calcule 6,12 ÷ 0,34 » (ex. 35 et 40). Validés (« 1, 2, 3 ok »).
+3. **Phrase à traduire et enchaînement d'opérations** (ex. 54, 111, 39, 98) : à juger par Amor sur les exercices (« ont l'air simple »).
+4. **« Divisible par 3, 4 et 5 »** : ne pas se limiter au plus grand nombre à trois chiffres (bornes variées).
 

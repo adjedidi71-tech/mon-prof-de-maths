@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-18 — Trou sous 3 formes en N3-N4, nouveaux types au N4
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 9.
+- Règle ou décision : en N3-N4, le trou prend 3 formes à tour de rôle ; N4 : diviseur commun, multiple commun, frise, quotient donné, « trois critères » à bornes variées ; phrase à traduire et enchaînement d'opérations à juger sur exemples.
+- Ancienne formulation : programme de calcul seul en N3-N4 (17/12).
+- Nouvelle formulation : voir § 9.
+- Raison : test d'Amor du 18/12 (programme trop fréquent, doublons et manque de variété en Division euclidienne N4) et comparaison avec le manuel Nathan.
+- Validation : Amor, le 18/12/2026 (« A », « 1, 2, 3 ok », « 4 et 5 … il faut voir les exercices », « ne pas se limiter au plus grand nombre à 3 chiffres »).
+- Conséquences code et tests : `banque_trous.py`, `banque_n4.py`, tests trous et N4 (PR #19).
+- Mise en œuvre : en test (PR #19)
+
 ### 2026-12-17 — Questions à trou de N1 à N4 et nombre d'opérations
 - Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 8.
 - Règle ou décision : une question à trou par exercice de calcul (1 opération en N1, 2 en N2, programme de calcul de 3 étapes en N3, de 4 étapes en N4) ; hors trou, 3 ou 4 opérations en N4, 5 ou 6 en N5.
