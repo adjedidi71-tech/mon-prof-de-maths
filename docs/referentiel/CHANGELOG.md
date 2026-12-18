@@ -33,6 +33,66 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-18 — Reste imposé difficile au N5
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 10, point 6.
+- Règle ou décision : la version facile du reste imposé (3 et 5, reste 2) est au N4 ; le N5 reçoit une version difficile : deux diviseurs à 2 chiffres ayant un diviseur commun, nombres plus grands, bornes variées.
+- Ancienne formulation : N5-EUC-G8 (petits nombres) au N5.
+- Nouvelle formulation : N4-EUC-G14 (facile) au N4, N5-EUC-G12 (difficile) au N5.
+- Raison : test d'Amor du 18/12 (« l'exercice de ce type mais plus difficile n'apparaît pas en N5 »).
+- Validation : Amor, le 18/12/2026, par message dans le projet.
+- Conséquences code et tests : `banque_n5.py` (`euc5_reste_commun_grand`), `test_n5_lot_20261218.py` (PR #20).
+- Mise en œuvre : en test (PR #20)
+
+### 2026-12-18 — Plan du N5 et « trois critères » liés au N4
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 10.
+- Règle ou décision : N5 = 2 calculs + 1 trou à 5 opérations + 1 erreur/comparer ; 5 ou 6 opérations hors trou, crochets ; Distributivité sans N5-DIS-G1 à G3 ; Division euclidienne : diviseur commun, trois nombres dont deux liés, reste imposé ; N4 : trois nombres parfois liés.
+- Ancienne formulation : N5 inchangé depuis le lot 5 (anciens modèles).
+- Nouvelle formulation : voir § 10.
+- Raison : progression N4 → N5 et remarque d'Amor sur les nombres divisibles par trois nombres.
+- Validation : Amor, le 18/12/2026 (« prépare le N5 … », « ok, je verrai les exercices de test »).
+- Conséquences code et tests : `banque_n5.py`, `banque_trous.py`, `banque_n4.py`, `test_n5_lot_20261218.py` (PR #20).
+- Mise en œuvre : en test (PR #20)
+
+### 2026-12-18 — Trou sous 3 formes en N3-N4, nouveaux types au N4
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 9.
+- Règle ou décision : en N3-N4, le trou prend 3 formes à tour de rôle ; N4 : diviseur commun, multiple commun, frise, quotient donné, « trois critères » à bornes variées ; phrase à traduire et enchaînement d'opérations à juger sur exemples.
+- Ancienne formulation : programme de calcul seul en N3-N4 (17/12).
+- Nouvelle formulation : voir § 9.
+- Raison : test d'Amor du 18/12 (programme trop fréquent, doublons et manque de variété en Division euclidienne N4) et comparaison avec le manuel Nathan.
+- Validation : Amor, le 18/12/2026 (« A », « 1, 2, 3 ok », « 4 et 5 … il faut voir les exercices », « ne pas se limiter au plus grand nombre à 3 chiffres »).
+- Conséquences code et tests : `banque_trous.py`, `banque_n4.py`, tests trous et N4 (PR #19).
+- Mise en œuvre : en test (PR #19)
+
+### 2026-12-17 — Questions à trou de N1 à N4 et nombre d'opérations
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 8.
+- Règle ou décision : une question à trou par exercice de calcul (1 opération en N1, 2 en N2, programme de calcul de 3 étapes en N3, de 4 étapes en N4) ; hors trou, 3 ou 4 opérations en N4, 5 ou 6 en N5.
+- Ancienne formulation : « N1 à N3 inchangés, nouveaux styles en N4 et N5 » (même jour, plus tôt).
+- Nouvelle formulation : voir § 8 ; les compétences de N1 à N3 restent, une question à trou s'y ajoute.
+- Raison : test du N4 par Amor (trous jugés hors programme sous forme d'égalité, nombre d'opérations de 3 à 6).
+- Validation : Amor, le 17/12/2026, par messages dans le projet (« ajoute trou a une opération par exercice dans le n1, 2 opérations en n2… », « Nombre d'opérations ; 3,4 en n4 et 5, 6 et plus en n5 », « je suis ta recommandation », programme de calcul).
+- Conséquences code et tests : `banque_trous.py`, `banque_n4.py`, `test_trous_20261217.py` (PR #19).
+- Mise en œuvre : en test (PR #19, branche de test), N5 à faire
+
+### 2026-12-16 — Objectifs N2 à N5 validés
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 4 et § 7.
+- Règle ou décision : N2 à N5 validés tels que proposés plus bas (même jour). Réponse « oui » aux 4 questions : N2 = une seule opération par exercice comme en N1, avec plus de difficulté ; N3 à N5 par partie, questions mélangées ; Priorités avec au moins une opération de plus ; anciens N1 et 3 modèles faciles de Distributivité N5 repris en N2 s'ils ont un piège, sinon retirés.
+- Ancienne formulation : entrée « Objectifs des niveaux N1 à N5 » ci-dessous (N2 à N5 proposés).
+- Nouvelle formulation : N2 à N5 validés.
+- Raison : réponse d'Amor.
+- Validation : Amor, le 16/12/2026, par message dans le projet (« En N2, une seule opération par exercice, comme en N1 >> avec + de difficulté. oui pour les 4 questions »).
+- Conséquences code et tests : lot N2 (écarts E1 à E4 et E6), puis petit lot N3 à N5 (E5).
+- Mise en œuvre : à faire
+
+### 2026-12-16 — Objectifs des niveaux N1 à N5 (N1 validé, N2 à N5 proposés)
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) (nouveau).
+- Règle ou décision : N1 = une compétence par exercice (10 compétences), au plus 2 opérations du même type (Priorités : 2 différentes), entiers < 100 et décimaux à 1 chiffre, pas de Distributivité, une courte méthode dans chaque correction (« chaque chiffre se décale de N rangs », « on divise sans la virgule »). Proposé : N2 = la même compétence avec un piège ; N3 = deux opérations différentes ; N4 = calcul composé court ; N5 = calcul composé long avec crochets ; Priorités toujours au moins une opération de plus ; statistique par compétence en N1 et N2, par partie de N3 à N5.
+- Ancienne formulation : référentiel N1 à N9 § 2 (grille) et règle du 5/12 (questions mélangées de N1 à N5).
+- Nouvelle formulation : voir le document ; la grille du 2/12 est conservée et précisée, la règle du 5/12 reste valable de N3 à N5.
+- Raison : demande d'Amor du 16/12 (fixer les objectifs pour planifier le travail et garder une progression nette entre niveaux).
+- Validation : N1 validé par Amor les 7/12 et 16/12/2026 (test Streamlit) ; N2 à N5 **non validés**.
+- Conséquences code et tests : écarts E1 à E6 listés dans le document ; lot N2 puis petit lot N3 à N5, après validation.
+- Mise en œuvre : N1 faite (PR #13, `main` 6a40ef1) · N2 à N5 à faire
+
 ### 2026-12-03 — Pondération : principe confirmé, formule à proposer
 - Document : [règles de progression](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 5.4 ; [points ouverts](POINTS_OUVERTS.md) D5.
 - Règle ou décision : le principe (×1 sur les 20 premières questions, coefficient croissant jusqu'à ×2 dans une fenêtre de 80, fenêtre glissante, historique conservé) est confirmé ; la formule exacte n'est pas validée.
