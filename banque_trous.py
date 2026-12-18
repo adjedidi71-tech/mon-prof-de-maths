@@ -100,8 +100,10 @@ def n1_p10(rang):
         r = a * p
         x = p
         expr = f"{_fr(a)} × …"
-        expl = (f"{_fr(r)} ÷ {_fr(a)} = {_fr(p)} : chaque chiffre de {_fr(a)} s'est décalé "
-                f"de {len(str(p)) - 1} rang(s) vers la gauche. ")
+        rangs = len(str(p)) - 1
+        expl = (f"Pour passer de {_fr(a)} à {_fr(r)}, chaque chiffre s'est décalé de {rangs} "
+                f"rang{'s' if rangs > 1 else ''} vers la gauche, donc {_fr(a)} a été multiplié "
+                f"par {_fr(p)}. ")
     return f"{expr} = {_fr(r)}", _num(x), expl + _verif(expr.replace("…", _fr(x)), r)
 
 
