@@ -28,3 +28,10 @@
 - N5-EUC-G4 (ancien « plus petit multiple commun ») reste sur de petits nombres (ex. 8 et 14) ; c'est lui qui se répète le plus. À remplacer si Amor le trouve trop simple.
 
 Aperçu : `APERCU_N5.md`.
+
+## Retour du test d'Amor (18/12/2026, soir)
+
+- « Divisible par trois nombres » sortait dans presque chaque série, avec des triplets proches (6, 8, 5). Désormais, deux nombres liés sortent une fois sur deux (« parfois ») ; 18 triplets liés et 10 sans diviseur commun.
+- « Plus petit multiple commun à 15 et 20 » ressemblait au N4 : N5-EUC-G4 remplacé par N5-EUC-G9 (deux nombres liés, le plus grand au-delà de 20, donc jamais une paire du N4 ; ex. 18 et 48 → 144).
+- Deux nouveaux modèles : N5-EUC-G10 (plus grand diviseur commun à trois nombres, ex. 48, 80 et 96) et N5-EUC-G11 (nombre d'un intervalle divisible par a, avec un reste imposé par b ; une seule réponse). 7 modèles : chacun sort dans 4 exercices sur 7.
+- Simulation de 30 séries : « trois nombres » dans 17 séries sur 30 (au lieu de 24), 13 triplets différents sur 17 tirages ; 187 tests OK.

@@ -57,6 +57,21 @@ def oracle(expr, valeur):
         r0, a, c, r = (int(x) for x in m.groups())
         assert r0 == r and r < a and r < c, expr
         return next(x for x in range(r + 1, 10 ** 5) if x % a == r and x % c == r)
+    m = re.fullmatch(r"Le plus grand diviseur commun à (\d+), (\d+) et (\d+)", expr)
+    if m:
+        a, c, d = (int(x) for x in m.groups())
+        return max(x for x in range(1, a + 1) if a % x == 0 and c % x == 0 and d % x == 0)
+    m = re.fullmatch(r"Un nombre compris entre (" + NOMBRE + r") et (" + NOMBRE + r") est divisible "
+                     r"par (\d+) ; divisé par (\d+), il donne un reste de (\d+)\. Quel est ce nombre \?",
+                     expr)
+    if m:
+        bas, haut, a, c, r = int(lire(m[1])), int(lire(m[2])), int(m[3]), int(m[4]), int(m[5])
+        ok = [x for x in range(bas + 1, haut) if x % a == 0 and x % c == r]
+        assert len(ok) == 1, expr
+        return ok[0]
+    m = re.fullmatch(r"Le plus petit multiple commun à (\d+) et (\d+), autre que 0", expr)
+    if m:
+        assert int(m[2]) > 20, "jamais une paire du N4 (nombres de 4 à 20)"
     return oracle_n4(expr, valeur)
 
 
@@ -112,18 +127,21 @@ class TestModeles(unittest.TestCase):
         for ident in ("N5-DIS-G1", "N5-DIS-G2", "N5-DIS-G3"):
             self.assertNotIn(ident, directs)
 
-    def test_trois_lies_formes_et_nombres(self):
+    def test_trois_nombres_parfois_lies(self):
+        """Test d'Amor du 18/12/2026 : deux nombres liés « parfois » (une fois sur deux)."""
         formes = set()
+        lies = 0
         for i in range(TIRAGES):
             random.seed(i)
             expr, valeur, correction = n5.euc5_trois_lies(0)
             nombres = [int(x) for x in re.findall(r"par (\d+)", expr)]
             self.assertEqual(len(nombres), 3)
-            self.assertTrue(any(gcd(x, y) > 1 for x in nombres for y in nombres if x != y), expr)
+            lies += any(gcd(x, y) > 1 for x in nombres for y in nombres if x != y)
             self.assertTrue(divisible(valeur, nombres))
             self.assertIn("diviseur commun", correction)
             formes.add(re.match(r"Le (plus \w+ nombre \w+|nombre compris)", expr)[0])
         self.assertEqual(len(formes), 5, formes)
+        self.assertTrue(400 < lies < 600, lies)
 
     def test_diviseur_commun_grands_nombres(self):
         for i in range(TIRAGES):

@@ -414,7 +414,12 @@ def euc5_diviseur_commun(rang):
 # Triplets dont deux nombres ont un diviseur commun (demande d'Amor du
 # 18/12/2026 : on ne peut pas multiplier les trois nombres).
 TRIPLETS_LIES = ((4, 6, 9), (4, 6, 5), (6, 8, 9), (6, 9, 10), (8, 12, 5), (6, 8, 5),
-                 (9, 12, 8), (10, 15, 4), (6, 15, 4), (4, 10, 9))
+                 (9, 12, 8), (10, 15, 4), (6, 15, 4), (4, 10, 9), (12, 18, 5), (10, 12, 7),
+                 (14, 21, 4), (6, 10, 7), (9, 15, 4), (8, 10, 3), (12, 15, 7), (6, 14, 5))
+# Trois nombres sans diviseur commun deux à deux (test d'Amor du 18/12/2026 :
+# les nombres liés ne sortent que « parfois », une fois sur deux).
+TRIPLETS_PREMIERS = ((4, 5, 9), (3, 7, 8), (5, 8, 9), (4, 7, 9), (5, 7, 8), (3, 5, 11),
+                     (4, 9, 11), (2, 9, 13), (5, 7, 9), (3, 8, 13))
 
 
 def _plus_petit_commun(nombres):
@@ -465,9 +470,9 @@ def explication_multiple_commun(nombres):
 
 
 def euc5_trois_lies(rang):
-    """nombre divisible par trois nombres dont deux ont un diviseur commun,
-    bornes variées (plus petit, plus grand, entre deux nombres)"""
-    nombres = list(random.choice(TRIPLETS_LIES))
+    """nombre divisible par trois nombres, dont parfois deux ont un diviseur
+    commun ; bornes variées (plus petit, plus grand, entre deux nombres)"""
+    nombres = list(random.choice(TRIPLETS_LIES if random.random() < 0.5 else TRIPLETS_PREMIERS))
     random.shuffle(nombres)
     a, b, c = nombres
     m, rappel = explication_multiple_commun(nombres)
@@ -533,6 +538,59 @@ def euc5_reste_commun(rang):
              f"Réponse : {_fr(n)}."))
 
 
+def euc5_multiple_commun(rang):
+    """plus petit multiple commun à deux nombres de 2 chiffres qui ont un
+    diviseur commun ; le plus grand dépasse 20, donc jamais une paire du N4
+    (test d'Amor du 18/12/2026 : « 15 et 20 » déjà vu en N4)"""
+    while True:
+        a, b = sorted(random.sample(range(12, 61), 2))
+        p = a * b // gcd(a, b)
+        if gcd(a, b) > 1 and b % a and b > 20 and p <= 400 and 3 <= p // b <= 8:
+            break
+    _, texte = _multiple_commun_deux(a, b)
+    return (f"Le plus petit multiple commun à {a} et {b}, autre que 0", p,
+            f"{a} et {b} ont {gcd(a, b)} comme diviseur commun : {a} × {b} ne convient pas. "
+            f"On cherche parmi les {texte}. Vérification : {_fr(p)} = {a} × {p // a} = "
+            f"{b} × {p // b}. Réponse : {_fr(p)}.")
+
+
+def euc5_diviseur_trois(rang):
+    """plus grand diviseur commun à trois nombres (sans le mot PGCD)"""
+    while True:
+        g = random.randint(3, 20)
+        m = sorted(random.sample(range(2, 10), 3))
+        nombres = [g * k for k in m]
+        if gcd(gcd(*m[:2]), m[2]) == 1 and nombres[0] >= 12 and nombres[2] <= 200:
+            break
+    a, b, c = nombres
+    da = _diviseurs(a)
+    communs = [d for d in da if b % d == 0 and c % d == 0]
+    return (f"Le plus grand diviseur commun à {a}, {b} et {c}", g,
+            f"Diviseurs de {a}, le plus petit des trois : {', '.join(map(str, da))}. Ceux qui "
+            f"divisent aussi {b} et {c} : {', '.join(map(str, communs))}. Le plus grand est {g}. "
+            f"Réponse : {g}.")
+
+
+def euc5_devinette(rang):
+    """nombre d'un intervalle, divisible par a, avec un reste imposé par b"""
+    while True:
+        a = random.randint(6, 15)
+        b = random.choice([k for k in range(4, 13) if k != a])
+        r = random.randint(1, b - 1)
+        bas = random.randint(10, 80) * 10
+        haut = bas + random.randint(4, 10) * 10
+        multiples = [x for x in range(bas + 1, haut) if x % a == 0]
+        ok = [x for x in multiples if x % b == r]
+        if len(ok) == 1 and 3 <= len(multiples) <= 12:
+            break
+    n = ok[0]
+    return ((f"Un nombre compris entre {_fr(bas)} et {_fr(haut)} est divisible par {a} ; divisé "
+             f"par {b}, il donne un reste de {r}. Quel est ce nombre ?"), n,
+            (f"Multiples de {a} compris entre {_fr(bas)} et {_fr(haut)} : "
+             f"{', '.join(_fr(x) for x in multiples)}. On divise chacun par {b} : seul {_fr(n)} "
+             f"donne un reste de {r} ({_fr(n)} = {b} × {n // b} + {r}). Réponse : {_fr(n)}."))
+
+
 # ---------------------------------------------------------------------------
 # Registre N5 et tirage
 # ---------------------------------------------------------------------------
@@ -582,9 +640,12 @@ def registre(sac=None):
         },
         b.PARTIE_DIVISION_EUCLIDIENNE: {
             "code": "EUC",
-            "directs": {**_anciens("GABARITS_CALCUL_EUCLIDIENNE", ("N5-EUC-G3", "N5-EUC-G4")),
+            # N5-EUC-G4 (petits nombres, comme au N4) remplacé par G9 (test
+            # d'Amor du 18/12/2026) ; 7 modèles pour que chacun revienne moins souvent.
+            "directs": {**_anciens("GABARITS_CALCUL_EUCLIDIENNE", ("N5-EUC-G3",)),
                         "N5-EUC-G6": euc5_diviseur_commun, "N5-EUC-G7": euc5_trois_lies,
-                        "N5-EUC-G8": euc5_reste_commun},
+                        "N5-EUC-G8": euc5_reste_commun, "N5-EUC-G9": euc5_multiple_commun,
+                        "N5-EUC-G10": euc5_diviseur_trois, "N5-EUC-G11": euc5_devinette},
             "trou": None,
             "styles": {},
         },
