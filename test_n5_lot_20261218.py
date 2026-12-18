@@ -57,6 +57,20 @@ def oracle(expr, valeur):
         r0, a, c, r = (int(x) for x in m.groups())
         assert r0 == r and r < a and r < c, expr
         return next(x for x in range(r + 1, 10 ** 5) if x % a == r and x % c == r)
+    m = re.fullmatch(r"Le plus (petit|grand) nombre (à trois chiffres|inférieur à (" + NOMBRE + r")|"
+                     r"supérieur à (" + NOMBRE + r")) qui, divisé par (\d+) et par (\d+), donne "
+                     r"chaque fois un reste de (\d+)", expr)
+    if m:
+        a, c, r = int(m[5]), int(m[6]), int(m[7])
+        assert 10 <= a < c <= 99 and gcd(a, c) > 1 and r < a, expr
+        ok = [x for x in range(1, 3000) if x % a == r and x % c == r]
+        if m[3]:
+            ok = [x for x in ok if x < int(lire(m[3]))]
+        elif m[4]:
+            ok = [x for x in ok if x > int(lire(m[4]))]
+        else:
+            ok = [x for x in ok if 100 <= x <= 999]
+        return min(ok) if m[1] == "petit" else max(ok)
     m = re.fullmatch(r"Le plus grand diviseur commun à (\d+), (\d+) et (\d+)", expr)
     if m:
         a, c, d = (int(x) for x in m.groups())
@@ -142,6 +156,33 @@ class TestModeles(unittest.TestCase):
             formes.add(re.match(r"Le (plus \w+ nombre \w+|nombre compris)", expr)[0])
         self.assertEqual(len(formes), 5, formes)
         self.assertTrue(400 < lies < 600, lies)
+
+    def test_reste_commun_difficile(self):
+        """Demande d'Amor du 18/12/2026 : version N5 du reste imposé (deux
+        diviseurs à 2 chiffres ayant un diviseur commun, bornes variées)."""
+        self.assertIn("N5-EUC-G12", n5.registre()[b.PARTIE_DIVISION_EUCLIDIENNE]["directs"])
+        formes = set()
+        for i in range(TIRAGES):
+            random.seed(i)
+            expr, valeur, correction = n5.euc5_reste_commun_grand(0)
+            a, c, r = (int(x) for x in re.search(
+                r"par (\d+) et par (\d+), donne chaque fois un reste de (\d+)$", expr).groups())
+            self.assertTrue(10 <= a < c <= 99 and gcd(a, c) > 1 and c % a, expr)
+            self.assertTrue(1 <= r < a, expr)
+            ok = [x for x in range(1, 2000) if x % a == r and x % c == r]
+            if "à trois chiffres" in expr:
+                ok = [x for x in ok if 100 <= x <= 999]
+            else:
+                borne = int(re.sub(r"\D", "", re.search(r"à (.+?) qui", expr)[1]))
+                ok = [x for x in ok if (x < borne if "inférieur" in expr else x > borne)]
+            attendu = min(ok) if "plus petit" in expr else max(ok)
+            self.assertEqual(valeur, attendu, expr)
+            self.assertGreaterEqual(valeur, 100, expr)
+            self.assertIn(f"Le nombre cherché est ", correction)
+            self.assertIn(f"+ {r} = {n5._fr(valeur)}.", correction)
+            verifier_texte(self, expr + "\n" + correction)
+            formes.add(re.match(r"Le plus \w+ nombre (à trois|inférieur|supérieur)", expr)[0])
+        self.assertEqual(len(formes), 4, formes)
 
     def test_diviseur_commun_grands_nombres(self):
         for i in range(TIRAGES):

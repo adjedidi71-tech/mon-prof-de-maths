@@ -9,7 +9,8 @@ Sur le modèle du N4, plus difficile :
   retirés ; développer deux produits, factoriser, décomposer ;
 - Division euclidienne : diviseur commun de nombres plus grands, nombre
   divisible par trois nombres dont deux ont un diviseur commun (bornes
-  variées), reste imposé par deux diviseurs, grande division.
+  variées), reste imposé par deux diviseurs à 2 chiffres ayant un diviseur
+  commun (bornes variées), grande division.
 Les corrections des nouveaux calculs se font une opération à la fois, dans
 l'ordre des priorités (crochets et parenthèses, puis × et ÷, puis + et −).
 """
@@ -540,6 +541,51 @@ def euc5_reste_commun(rang):
              f"Réponse : {_fr(n)}."))
 
 
+def euc5_reste_commun_grand(rang):
+    """reste imposé par deux diviseurs à 2 chiffres ayant un diviseur commun,
+    nombres plus grands, bornes variées (demande d'Amor du 18/12/2026 : la
+    version facile est passée au N4, celle-ci est sa version N5)"""
+    forme = random.randint(0, 3)  # tirée d'abord : les 4 bornes sortent autant
+    while True:
+        a, b = sorted(random.sample(range(10, 41), 2))
+        m = a * b // gcd(a, b)
+        if not (gcd(a, b) > 1 and b % a and 30 <= m <= 180 and m // b <= 6):
+            continue
+        r = random.randint(2, a - 1)
+        if forme == 0:
+            borne, cible = 100, 100 - r
+            expr = "Le plus petit nombre à trois chiffres"
+            condition = f"au moins égal à 100 − {r} = {cible}"
+        elif forme == 1:
+            borne, cible = 999, 999 - r
+            expr = "Le plus grand nombre à trois chiffres"
+            condition = f"au plus égal à 999 − {r} = {_fr(cible)}"
+        elif forme == 2:
+            borne = random.randrange(200, 1001, 50)
+            cible = borne - r
+            expr = f"Le plus grand nombre inférieur à {_fr(borne)}"
+            condition = f"inférieur à {_fr(borne)} − {r} = {_fr(cible)}"
+        else:
+            borne = random.randrange(150, 951, 50)
+            cible = borne - r
+            expr = f"Le plus petit nombre supérieur à {_fr(borne)}"
+            condition = f"supérieur à {_fr(borne)} − {r} = {_fr(cible)}"
+        q, s = divmod(cible, m)
+        k = q if forme in (1, 2) else q + 1
+        if s and k >= 2:
+            break
+    n = m * k + r
+    _, rappel = explication_multiple_commun([a, b])
+    return ((f"{expr} qui, divisé par {a} et par {b}, donne chaque fois un reste de {r}"), n,
+            (f"Si on enlève {r} au nombre cherché, on trouve un nombre divisible par {a} et par "
+             f"{b}. {rappel}Le nombre cherché moins {r} est donc un multiple de {_fr(m)} "
+             f"{condition}. "
+             f"{_fr(cible)} = {_fr(m)} × {q} + {s}, donc on prend {_fr(m)} × {k} = {_fr(m * k)}. "
+             f"Le nombre cherché est {_fr(m)} × {k} + {r} = {_fr(n)}. Vérification : "
+             f"{_fr(n)} = {a} × {n // a} + {r} et {_fr(n)} = {b} × {n // b} + {r}. "
+             f"Réponse : {_fr(n)}."))
+
+
 def euc5_multiple_commun(rang):
     """plus petit multiple commun à deux nombres de 2 chiffres qui ont un
     diviseur commun ; le plus grand dépasse 20, donc jamais une paire du N4
@@ -649,7 +695,9 @@ def registre(sac=None):
                         # N4 (N4-EUC-G14, demande d'Amor du 18/12/2026).
                         "N5-EUC-G6": euc5_diviseur_commun, "N5-EUC-G7": euc5_trois_lies,
                         "N5-EUC-G9": euc5_multiple_commun,
-                        "N5-EUC-G10": euc5_diviseur_trois, "N5-EUC-G11": euc5_devinette},
+                        "N5-EUC-G10": euc5_diviseur_trois, "N5-EUC-G11": euc5_devinette,
+                        # version N5 du reste imposé (demande d'Amor du 18/12/2026)
+                        "N5-EUC-G12": euc5_reste_commun_grand},
             "trou": None,
             "styles": {},
         },
