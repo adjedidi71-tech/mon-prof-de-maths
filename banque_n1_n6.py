@@ -2204,6 +2204,10 @@ def generer(partie, niveau, sac=None):
         # Lot N4 (plan validé par Amor le 17/12/2026) : voir banque_n4.py.
         import banque_n4
         return banque_n4.generer_partie(partie, sac)
+    if niveau == 5:
+        # Lot N5 (plan validé par Amor le 18/12/2026) : voir banque_n5.py.
+        import banque_n5
+        return banque_n5.generer_partie(partie, sac)
     if niveau == 3:
         exercice = _generer_n3_avec_trou(partie, sac)
         if exercice is not None:

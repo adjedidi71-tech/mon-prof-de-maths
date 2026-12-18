@@ -458,13 +458,21 @@ _TRIPLES = ((2, 3, 5), (2, 5, 9), (3, 4, 5), (4, 5, 9), (2, 3, 7), (3, 5, 7),
             (2, 5, 7), (3, 4, 7), (2, 7, 9))
 
 
+# Triples dont deux nombres ont un diviseur commun (demande d'Amor du
+# 18/12/2026 : « fais parfois que x et y soient divisibles entre eux »).
+_TRIPLES_LIES = ((2, 4, 5), (2, 4, 9), (3, 6, 5), (3, 6, 7), (4, 6, 5), (6, 9, 5),
+                 (4, 10, 3), (2, 6, 7), (6, 4, 7), (10, 4, 9))
+
+
 def euc_trois_criteres(rang):
     """nombre divisible par 3 nombres, avec 4 bornes possibles (test d'Amor du
-    18/12/2026 : ne pas se limiter au plus grand nombre à trois chiffres)."""
-    a, b, c = random.choice(_TRIPLES)
-    m = a * b * c
-    rappel = (f"{a}, {b} et {c} n'ont aucun diviseur commun autre que 1 : un nombre "
-              f"divisible par les trois est un multiple de {a} × {b} × {c} = {m}. ")
+    18/12/2026 : ne pas se limiter au plus grand nombre à trois chiffres) ;
+    une fois sur deux, deux des trois nombres ont un diviseur commun."""
+    from banque_n5 import explication_multiple_commun
+    nombres = list(random.choice(_TRIPLES if random.random() < 0.5 else _TRIPLES_LIES))
+    random.shuffle(nombres)
+    a, b, c = nombres
+    m, rappel = explication_multiple_commun(nombres)
     forme = random.randint(0, 3)
     if forme == 0:
         borne, sens = 1000, "petit"
@@ -474,7 +482,7 @@ def euc_trois_criteres(rang):
         expr = f"Le plus grand nombre à trois chiffres divisible à la fois par {a}, par {b} et par {c}"
     else:
         while True:
-            borne = random.randint(150, 950)
+            borne = random.randint(max(150, 2 * m), 950)
             if borne % m:
                 break
         sens = "petit" if forme == 2 else "grand"
@@ -484,14 +492,14 @@ def euc_trois_criteres(rang):
     q, r = divmod(borne, m)
     if sens == "grand":
         n = q * m
-        fin = f"donc le nombre cherché est {m} × {q} = {_fr(n)}."
+        fin = f"donc le nombre cherché est {_fr(m)} × {q} = {_fr(n)}."
     elif forme == 0 and r == 0:
         n = borne
         fin = f"donc le nombre cherché est {_fr(n)}."
     else:
         n = (q + 1) * m
-        fin = f"donc le nombre cherché est {m} × {q + 1} = {_fr(n)}."
-    return expr, n, (f"{rappel}{_fr(borne)} = {m} × {q} + {r}, {fin} Réponse : {_fr(n)}.")
+        fin = f"donc le nombre cherché est {_fr(m)} × {q + 1} = {_fr(n)}."
+    return expr, n, (f"{rappel}{_fr(borne)} = {_fr(m)} × {q} + {r}, {fin} Réponse : {_fr(n)}.")
 
 
 def _diviseurs(n):
