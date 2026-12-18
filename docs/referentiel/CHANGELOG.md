@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-18 — Reste imposé difficile au N5
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 10, point 6.
+- Règle ou décision : la version facile du reste imposé (3 et 5, reste 2) est au N4 ; le N5 reçoit une version difficile : deux diviseurs à 2 chiffres ayant un diviseur commun, nombres plus grands, bornes variées.
+- Ancienne formulation : N5-EUC-G8 (petits nombres) au N5.
+- Nouvelle formulation : N4-EUC-G14 (facile) au N4, N5-EUC-G12 (difficile) au N5.
+- Raison : test d'Amor du 18/12 (« l'exercice de ce type mais plus difficile n'apparaît pas en N5 »).
+- Validation : Amor, le 18/12/2026, par message dans le projet.
+- Conséquences code et tests : `banque_n5.py` (`euc5_reste_commun_grand`), `test_n5_lot_20261218.py` (PR #20).
+- Mise en œuvre : en test (PR #20)
+
 ### 2026-12-18 — Plan du N5 et « trois critères » liés au N4
 - Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 10.
 - Règle ou décision : N5 = 2 calculs + 1 trou à 5 opérations + 1 erreur/comparer ; 5 ou 6 opérations hors trou, crochets ; Distributivité sans N5-DIS-G1 à G3 ; Division euclidienne : diviseur commun, trois nombres dont deux liés, reste imposé ; N4 : trois nombres parfois liés.
