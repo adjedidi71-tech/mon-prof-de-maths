@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-18 — Plan du N5 et « trois critères » liés au N4
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 10.
+- Règle ou décision : N5 = 2 calculs + 1 trou à 5 opérations + 1 erreur/comparer ; 5 ou 6 opérations hors trou, crochets ; Distributivité sans N5-DIS-G1 à G3 ; Division euclidienne : diviseur commun, trois nombres dont deux liés, reste imposé ; N4 : trois nombres parfois liés.
+- Ancienne formulation : N5 inchangé depuis le lot 5 (anciens modèles).
+- Nouvelle formulation : voir § 10.
+- Raison : progression N4 → N5 et remarque d'Amor sur les nombres divisibles par trois nombres.
+- Validation : Amor, le 18/12/2026 (« prépare le N5 … », « ok, je verrai les exercices de test »).
+- Conséquences code et tests : `banque_n5.py`, `banque_trous.py`, `banque_n4.py`, `test_n5_lot_20261218.py` (PR #20).
+- Mise en œuvre : en test (PR #20)
+
 ### 2026-12-18 — Trou sous 3 formes en N3-N4, nouveaux types au N4
 - Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 9.
 - Règle ou décision : en N3-N4, le trou prend 3 formes à tour de rôle ; N4 : diviseur commun, multiple commun, frise, quotient donné, « trois critères » à bornes variées ; phrase à traduire et enchaînement d'opérations à juger sur exemples.

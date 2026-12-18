@@ -149,3 +149,11 @@ Les 4 questions posées ont reçu la réponse « oui » :
 3. **Phrase à traduire et enchaînement d'opérations** (ex. 54, 111, 39, 98) : à juger par Amor sur les exercices (« ont l'air simple »).
 4. **« Divisible par 3, 4 et 5 »** : ne pas se limiter au plus grand nombre à trois chiffres (bornes variées).
 
+
+## 10. Plan du N5 validé par Amor le 18 décembre 2026
+
+1. **Exercice de calcul N5** : 2 calculs + 1 question à trou (5 opérations, 3 formes à tour de rôle comme au N4) + 1 question « erreur à corriger » ou « comparer ».
+2. **Hors trou** : 5 ou 6 opérations par calcul, avec des crochets dans au moins une question de chaque exercice (Décimaux, Division par un décimal, Priorités).
+3. **Distributivité** : les 3 modèles plus faciles que le N3 sont retirés (écart E5) ; développer deux produits, factoriser, décomposer (9,9 ; 10,1 ; 0,99).
+4. **Division euclidienne** : diviseur commun de plus grands nombres (40 à 200), nombre divisible par trois nombres dont deux ont un diviseur commun (ex. 4, 6 et 9), avec des bornes variées (plus petit ou plus grand à N chiffres, supérieur à, inférieur à, compris entre), reste imposé par deux diviseurs, grande division. Toujours sans les mots PGCD et PPCM.
+5. **N4** : « divisible à la fois par trois nombres » tire aussi, une fois sur deux, deux nombres liés (demande d'Amor : « fais parfois que x et y soient divisibles »).
