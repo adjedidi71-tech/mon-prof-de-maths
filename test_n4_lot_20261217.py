@@ -70,6 +70,7 @@ def oracle(expr, valeur):
     m = re.fullmatch(r"Le plus grand diviseur commun à (\d+) et (\d+)", expr)
     if m:
         a, c = int(m[1]), int(m[2])
+        assert a >= 10 and c >= 10, "deux nombres d'au moins 2 chiffres"
         return max(x for x in range(1, a + 1) if a % x == 0 and c % x == 0)
     m = re.fullmatch(r"Le plus petit multiple commun à (\d+) et (\d+), autre que 0", expr)
     if m:

@@ -505,7 +505,8 @@ def euc_diviseur_commun(rang):
         g = random.randint(2, 15)
         m, k = random.sample(range(2, 8), 2)
         a, b = sorted((g * m, g * k))
-        if gcd(m, k) == 1 and b <= 100 and a != g:
+        # Deux nombres d'au moins 2 chiffres (test d'Amor du 18/12/2026 : « 6 et 10 » trop simple)
+        if gcd(m, k) == 1 and b <= 100 and a >= 12 and a != g:
             break
     communs = [d for d in _diviseurs(a) if b % d == 0]
     expr = f"Le plus grand diviseur commun à {a} et {b}"
