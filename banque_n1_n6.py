@@ -2168,7 +2168,7 @@ CONSIGNES_AVEC_TROU = {
 
 def _generer_n3_avec_trou(partie, sac=None):
     import banque_trous
-    trous = banque_trous.trous_par_partie(3)
+    trous = banque_trous.trous_par_partie(3, sac)
     if partie not in trous:
         return None
     dictionnaires = {

@@ -299,25 +299,68 @@ def _programme_valide(x, etapes):
     return valeurs if _ok(*valeurs) else None
 
 
-def _programme(x, etapes, valeurs):
+_GERONDIFS_PREMIER = {"+": "Si on lui ajoute {}", MOINS: "Si on lui soustrait {}",
+                      "×": "Si on le multiplie par {}", "÷": "Si on le divise par {}"}
+_GERONDIFS = {"+": "qu'on ajoute {}", MOINS: "qu'on soustrait {}",
+              "×": "qu'on multiplie par {}", "÷": "qu'on divise par {}"}
+
+
+def _remontee(etapes, valeurs):
+    return " ; ".join(f"{_fr(avant)} {_INVERSE[op]} {_fr(n)} = {_fr(apres)}"
+                      for (op, n), avant, apres in zip(reversed(etapes), reversed(valeurs[1:]),
+                                                       reversed(valeurs[:-1])))
+
+
+def _egalite(etapes):
+    """Écriture en ligne du calcul, avec les parenthèses nécessaires : (… + 2,5) × 3 − 1."""
+    expr, additif = "…", False
+    for op, n in etapes:
+        if op in "×÷" and additif:
+            expr = f"({expr})"
+        expr = f"{expr} {op} {_fr(n)}"
+        additif = op in ("+", MOINS)
+    return expr
+
+
+def _programme(x, etapes, valeurs, forme="programme"):
+    """Question à trou en N3-N4, sous 3 formes (choix d'Amor du 18/12/2026) :
+    programme de calcul, « X pense à un nombre », égalité à trou."""
+    resultat = valeurs[-1]
+    if forme == "egalite":
+        expr = _egalite(etapes)
+        question = f"{expr} = {_fr(resultat)}"
+        correction = (f"On remonte le calcul, de la dernière opération à la première, avec les "
+                      f"opérations inverses : {_remontee(etapes, valeurs)}. Donc … = {_fr(x)}. "
+                      f"Vérification : {expr.replace('…', _fr(x))} = {_fr(resultat)}.")
+        return question, _num(x), correction
+    verification = " ; ".join(f"{_fr(a)} {op} {_fr(n)} = {_fr(b)}"
+                              for (op, n), a, b in zip(etapes, valeurs, valeurs[1:]))
+    if forme == "pense":
+        from banque_n4 import _PRENOMS
+        prenom = random.choice(_PRENOMS)
+        (op0, n0), *milieu, (opf, nf) = etapes
+        morceaux = [_GERONDIFS_PREMIER[op0].format(_fr(n0))]
+        morceaux += [_GERONDIFS[op].format(_fr(n)) for op, n in milieu]
+        texte = ", ".join(morceaux) + f", puis {_GERONDIFS[opf].format(_fr(nf))}"
+        question = (f"{prenom} pense à un nombre. {texte}, on obtient {_fr(resultat)}. "
+                    f"Quel est ce nombre ?")
+        correction = (f"On part du résultat et on fait les opérations inverses, dans l'ordre "
+                      f"inverse : {_remontee(etapes, valeurs)}. Le nombre est {_fr(x)}. "
+                      f"Vérification : {verification}.")
+        return question, _num(x), correction
     texte = ", ".join(_VERBES[op].format(_fr(n)) for op, n in etapes[:-1])
     op, n = etapes[-1]
     texte = f"choisir un nombre, {texte}, puis {_VERBES[op].format(_fr(n))}"
-    resultat = valeurs[-1]
     question = (f"Programme de calcul : {texte}. Le résultat est {_fr(resultat)}. "
                 f"Quel est le nombre choisi ?")
-    remontee = []
-    for (op, n), avant, apres in zip(reversed(etapes), reversed(valeurs[1:]), reversed(valeurs[:-1])):
-        remontee.append(f"{_fr(avant)} {_INVERSE[op]} {_fr(n)} = {_fr(apres)}")
-    verification = " ; ".join(f"{_fr(a)} {op} {_fr(n)} = {_fr(b)}"
-                              for (op, n), a, b in zip(etapes, valeurs, valeurs[1:]))
     correction = (f"On remonte le programme en partant de la fin, avec les opérations "
-                  f"inverses : {' ; '.join(remontee)}. Le nombre choisi est {_fr(x)}. "
+                  f"inverses : {_remontee(etapes, valeurs)}. Le nombre choisi est {_fr(x)}. "
                   f"Vérification : {verification}.")
     return question, _num(x), correction
 
 
-def _tirer_programme(nombre_etapes, depart, operations, obligatoire, entiers=False):
+def _tirer_programme(nombre_etapes, depart, operations, obligatoire, entiers=False,
+                     forme="programme"):
     """Tire un programme : pas deux fois de suite la même opération ;
     `obligatoire` doit apparaître au moins une fois."""
     while True:
@@ -332,11 +375,14 @@ def _tirer_programme(nombre_etapes, depart, operations, obligatoire, entiers=Fal
             continue
         x = depart()
         etapes = [(op, operations[op]()) for op in ops]
+        # Pas d'étape annulée par la suivante (« × 4 » puis « ÷ 4 »).
+        if any(n1 == n2 and o2 == _INVERSE[o1] for (o1, n1), (o2, n2) in zip(etapes, etapes[1:])):
+            continue
         valeurs = _programme_valide(x, etapes)
         if entiers and valeurs and any(v.denominator != 1 for v in valeurs):
             continue
         if valeurs and valeurs[-1] != x:
-            return _programme(x, etapes, valeurs)
+            return _programme(x, etapes, valeurs, forme)
 
 
 def _ajout(centiemes_max, pas):
@@ -363,21 +409,23 @@ def _operations_pri():
             "×": lambda: random.randint(2, 9), "÷": lambda: random.randint(2, 6)}
 
 
-def programme_dec(niveau):
+def programme_dec(niveau, forme="programme"):
     depart = ((lambda: Fraction(random.randint(11, 99), 10)) if niveau == 3
               else (lambda: _d(random.randint(101, 1999))))
-    return lambda rang: _tirer_programme(niveau, depart, _operations_dec(niveau), "×")
+    return lambda rang: _tirer_programme(niveau, depart, _operations_dec(niveau), "×",
+                                         forme=forme)
 
 
-def programme_div(niveau):
+def programme_div(niveau, forme="programme"):
     depart = ((lambda: Fraction(random.randint(11, 99), 10)) if niveau == 3
               else (lambda: _d(random.randint(101, 1999))))
-    return lambda rang: _tirer_programme(niveau, depart, _operations_div(niveau), "÷")
+    return lambda rang: _tirer_programme(niveau, depart, _operations_div(niveau), "÷",
+                                         forme=forme)
 
 
-def programme_pri(niveau):
+def programme_pri(niveau, forme="programme"):
     return lambda rang: _tirer_programme(niveau, lambda: Fraction(random.randint(2, 30)),
-                                         _operations_pri(), "×", entiers=True)
+                                         _operations_pri(), "×", entiers=True, forme=forme)
 
 
 def dis_n3(rang):
@@ -412,16 +460,28 @@ def dis_n4(rang):
             + _verif(expr.replace("…", str(x)), r))
 
 
-def trous_par_partie(niveau):
-    """{partie: (identifiant, gabarit)} pour N3 et N4."""
+# Formes du trou en N3-N4 (choix d'Amor du 18/12/2026 : le programme de calcul
+# revenait trop souvent) : T1 programme de calcul, T2 « X pense à un nombre »,
+# T3 égalité à trou. Elles sortent à tour de rôle (sac de l'élève).
+FORMES = {"T1": "programme", "T2": "pense", "T3": "egalite"}
+SAC_PAR_DEFAUT = {}
+
+
+def trous_par_partie(niveau, sac=None):
+    """{partie: (identifiant, gabarit)} pour N3 et N4 ; la forme du trou des
+    Décimaux, de la Division par un décimal et des Priorités est tirée à tour
+    de rôle. Distributivité : égalité à trou (factorisation)."""
     import banque_n1_n6 as b
+    sac = SAC_PAR_DEFAUT if sac is None else sac
     n = f"N{niveau}"
-    return {
-        b.PARTIE_DECIMAUX: (f"{n}-DEC-T", programme_dec(niveau)),
-        b.PARTIE_DIVISION_DECIMAL: (f"{n}-DIV-T", programme_div(niveau)),
-        b.PARTIE_PRIORITES: (f"{n}-PRI-T", programme_pri(niveau)),
-        b.PARTIE_DISTRIBUTIVITE: (f"{n}-DIS-T", dis_n3 if niveau == 3 else dis_n4),
-    }
+    trous = {}
+    for partie, code, fabrique in ((b.PARTIE_DECIMAUX, "DEC", programme_dec),
+                                   (b.PARTIE_DIVISION_DECIMAL, "DIV", programme_div),
+                                   (b.PARTIE_PRIORITES, "PRI", programme_pri)):
+        suffixe = b.piocher(sac, f"forme trou {n} {code}", list(FORMES), 1)[0]
+        trous[partie] = (f"{n}-{code}-{suffixe}", fabrique(niveau, FORMES[suffixe]))
+    trous[b.PARTIE_DISTRIBUTIVITE] = (f"{n}-DIS-T", dis_n3 if niveau == 3 else dis_n4)
+    return trous
 
 
 def consigne_avec_trou(consigne):

@@ -22,3 +22,11 @@ Suite au test du N4 par Amor (17/12) et à ses décisions du même jour.
 - `test_n4_lot_20261217.py` : 3 ou 4 opérations hors trou (sauf « Sachant que… calcule 34 × 936 »).
 - Anciens tests N1, N2, N3 adaptés (3 questions sur 4 viennent des modèles quand il y a un trou).
 - Suite complète : 177 tests, 0 échec.
+
+## Ajouts du 18 décembre 2026 (test d'Amor)
+- Correction N1 « 3,9 × … = 390 » : « Pour passer de 3,9 à 390, chaque chiffre s'est décalé de 2 rangs vers la gauche, donc 3,9 a été multiplié par 100. »
+- Simulation de 30 séries par niveau (mêmes fonctions de tirage que l'appli, sac de rotation) : tirage équilibré ; en N4, Division euclidienne trop pauvre (5 modèles), « trois critères » limité à 12 versions ; programme de calcul = 15 % des questions en N3-N4.
+- Choix d'Amor (A) : le trou de N3-N4 (Décimaux, Division par un décimal, Priorités) prend 3 formes tirées à tour de rôle : programme de calcul (T1), « X pense à un nombre » (T2), égalité à trou (T3). Programmes : plus d'étape annulée par la suivante (« × 4 » puis « ÷ 4 »).
+- Nouveaux modèles N4 tirés du manuel Nathan : diviseur commun (G11, ex. 72) et multiple commun autre que 0 (G12, ex. 73), sans les mots PGCD et PPCM ; frise et reste (G13, ex. 78-79) ; quotient donné « 612 ÷ 34 = 18, calcule 6,12 ÷ 0,34 » (DIV-G9, ex. 35 et 40) ; phrase à traduire, 3 opérations avec un décimal (PRI-G8, ex. 54 et 111) ; enchaînement de 4 opérations à l'endroit (DEC-G6, ex. 39 et 98). « Trois critères » : 9 triplets et 4 bornes (plus petit à 4 chiffres, plus grand à 3 chiffres, supérieur ou inférieur à un nombre).
+- Après ajouts (30 séries) : N4, 2 questions répétées au lieu de 17 ; programme de calcul 5 % des questions au lieu de 15 % ; Division euclidienne N4 : 8 modèles, 15 fois chacun en 30 exercices.
+- Suite complète : 178 tests, 0 échec.

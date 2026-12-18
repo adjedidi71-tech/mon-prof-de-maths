@@ -30,8 +30,21 @@ def operations(texte):
     return len(re.findall(r"[+−×÷]", texte))
 
 
+_OPS_PENSE = {"ajoute": "+", "soustrait": "-", "multiplie par": "*", "divise par": "/"}
+
+
 def programme(question):
-    """(étapes, résultat) lus dans la phrase du programme de calcul."""
+    """(étapes, résultat) lus dans la phrase du programme de calcul
+    ou de « X pense à un nombre »."""
+    m = re.fullmatch(r"\w+ pense à un nombre\. Si on (?:lui|le) (.*), on obtient (" + NOMBRE
+                     + r")\. Quel est ce nombre \?", question)
+    if m:
+        etapes = []
+        for morceau in re.split(r", (?:puis )?qu'on ", m[1]):
+            verbe, nombre = re.fullmatch(r"(ajoute|soustrait|multiplie par|divise par) (" + NOMBRE + ")",
+                                         morceau).groups()
+            etapes.append((_OPS_PENSE[verbe], lire(nombre)))
+        return etapes, lire(m[2])
     m = re.fullmatch(r"Programme de calcul : choisir un nombre, (.*)\. Le résultat est (" + NOMBRE
                      + r")\. Quel est le nombre choisi \?", question)
     assert m, question
@@ -58,8 +71,12 @@ def tous_les_trous():
     for ident, gab in t.TROUS_N2.values():
         yield 2, ident, gab
     for niveau in (3, 4):
-        for ident, gab in t.trous_par_partie(niveau).values():
-            yield niveau, ident, gab
+        for partie, fabrique in ((b.PARTIE_DECIMAUX, t.programme_dec),
+                                 (b.PARTIE_DIVISION_DECIMAL, t.programme_div),
+                                 (b.PARTIE_PRIORITES, t.programme_pri)):
+            for suffixe, forme in t.FORMES.items():
+                yield niveau, f"N{niveau}-{partie[:3]}-{suffixe}", fabrique(niveau, forme)
+        yield niveau, f"N{niveau}-DIS-T", t.dis_n3 if niveau == 3 else t.dis_n4
 
 
 class TestModeles(unittest.TestCase):
@@ -76,7 +93,7 @@ class TestModeles(unittest.TestCase):
                     self.assertIn(b._fr(valeur), correction)
                     if ident != "N2-DIS-T":  # la décomposition se lit directement
                         self.assertIn("Vérification", correction)
-                    if question.startswith("Programme de calcul"):
+                    if question.startswith("Programme de calcul") or "pense à un nombre" in question:
                         etapes, resultat = programme(question)
                         self.assertEqual(len(etapes), niveau, question)
                         self.assertEqual(appliquer(x, etapes), resultat, question)
@@ -97,12 +114,12 @@ class TestModeles(unittest.TestCase):
                     elif niveau == 2:
                         # « 45 × 98 = 45 × 100 − … » : décomposition, 3 signes écrits
                         self.assertEqual(total, 3 if ident == "N2-DIS-T" else 2, question)
-                    else:  # Distributivité N3 et N4
+                    else:  # égalité à trou ou Distributivité, N3 et N4
                         self.assertEqual(operations(gauche), niveau, question)
 
     def test_programmes_tous_differents_du_depart(self):
-        for niveau in (3, 4):
-            for ident, gab in t.trous_par_partie(niveau).values():
+        for niveau, ident, gab in tous_les_trous():
+            if niveau in (3, 4):
                 for i in range(200):
                     random.seed(i)
                     question, valeur, _ = gab(0)
@@ -122,7 +139,7 @@ class TestExercices(unittest.TestCase):
                 for i in range(50):
                     random.seed(i)
                     ex = mod.generer_competence(code, {})
-                    nombre = sum(g.endswith("-T") for g in ex["mathicap_gabarits"])
+                    nombre = sum(bool(re.search(r"-T\d?$", g)) for g in ex["mathicap_gabarits"])
                     self.assertEqual(nombre, 1 if code in trous else 0, code)
                     if code in trous:
                         self.assertIn("complète", ex["enonce"].split("\n")[0])
@@ -136,7 +153,7 @@ class TestExercices(unittest.TestCase):
                 for i in range(50):
                     random.seed(i)
                     ex = b.generer(partie, niveau, sac)
-                    nombre = sum(g.endswith("-T") for g in ex["mathicap_gabarits"])
+                    nombre = sum(bool(re.search(r"-T\d?$", g)) for g in ex["mathicap_gabarits"])
                     attendu = 0 if partie == b.PARTIE_DIVISION_EUCLIDIENNE else 1
                     self.assertEqual(nombre, attendu, (niveau, partie))
                     self.assertEqual(len({c["question"] for c in ex["champs_reponse"]}), 4)
@@ -145,7 +162,21 @@ class TestExercices(unittest.TestCase):
         for partie in b.GENERATEURS_PAR_PARTIE:
             random.seed(0)
             ex = b.generer(partie, 5, {})
-            self.assertFalse(any(g.endswith("-T") for g in ex["mathicap_gabarits"]))
+            self.assertFalse(any(re.search(r"-T\d?$", g) for g in ex["mathicap_gabarits"]))
+
+
+class TestFormes(unittest.TestCase):
+    def test_formes_a_tour_de_role(self):
+        """Choix d'Amor du 18/12/2026 : le programme de calcul ne revient pas
+        à chaque exercice ; les 3 formes sortent à tour de rôle."""
+        for niveau in (3, 4):
+            sac = {}
+            vues = []
+            for i in range(30):
+                random.seed(i)
+                vues += [g[-2:] for g in b.generer(b.PARTIE_DECIMAUX, niveau, sac)["mathicap_gabarits"]
+                         if re.search(r"-T\d$", g)]
+            self.assertEqual({vues.count(f) for f in t.FORMES}, {10})
 
 
 if __name__ == "__main__":

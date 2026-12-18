@@ -454,28 +454,190 @@ def euc_reste_impose(rang):
     return expr, n, f"{detail} Réponse : {n}."
 
 
-_TRIPLES = ((2, 3, 5), (2, 5, 9), (3, 4, 5), (4, 5, 9), (2, 3, 7), (3, 5, 7))
+_TRIPLES = ((2, 3, 5), (2, 5, 9), (3, 4, 5), (4, 5, 9), (2, 3, 7), (3, 5, 7),
+            (2, 5, 7), (3, 4, 7), (2, 7, 9))
 
 
 def euc_trois_criteres(rang):
-    """plus petit nombre à 4 chiffres (ou plus grand à 3 chiffres) divisible par 3 nombres"""
+    """nombre divisible par 3 nombres, avec 4 bornes possibles (test d'Amor du
+    18/12/2026 : ne pas se limiter au plus grand nombre à trois chiffres)."""
     a, b, c = random.choice(_TRIPLES)
     m = a * b * c
-    if random.random() < 0.5:
-        q, r = divmod(1000, m)
-        n = 1000 if r == 0 else (q + 1) * m
+    rappel = (f"{a}, {b} et {c} n'ont aucun diviseur commun autre que 1 : un nombre "
+              f"divisible par les trois est un multiple de {a} × {b} × {c} = {m}. ")
+    forme = random.randint(0, 3)
+    if forme == 0:
+        borne, sens = 1000, "petit"
         expr = f"Le plus petit nombre à quatre chiffres divisible à la fois par {a}, par {b} et par {c}"
-        return expr, n, (f"{a}, {b} et {c} n'ont aucun diviseur commun autre que 1 : un nombre "
-                         f"divisible par les trois est un multiple de {a} × {b} × {c} = {m}. "
-                         f"1 000 = {m} × {q} + {r}, donc le premier multiple de {m} à quatre "
-                         f"chiffres est {m} × {q + 1} = {_fr(n)}. Réponse : {_fr(n)}.")
-    q, r = divmod(999, m)
-    n = q * m
-    expr = f"Le plus grand nombre à trois chiffres divisible à la fois par {a}, par {b} et par {c}"
-    return expr, n, (f"{a}, {b} et {c} n'ont aucun diviseur commun autre que 1 : un nombre "
-                     f"divisible par les trois est un multiple de {a} × {b} × {c} = {m}. "
-                     f"999 = {m} × {q} + {r}, donc le nombre cherché est {m} × {q} = {n}. "
-                     f"Réponse : {n}.")
+    elif forme == 1:
+        borne, sens = 999, "grand"
+        expr = f"Le plus grand nombre à trois chiffres divisible à la fois par {a}, par {b} et par {c}"
+    else:
+        while True:
+            borne = random.randint(150, 950)
+            if borne % m:
+                break
+        sens = "petit" if forme == 2 else "grand"
+        mot = "supérieur à" if sens == "petit" else "inférieur à"
+        expr = (f"Le plus {sens} nombre {mot} {borne} divisible à la fois par {a}, par {b} "
+                f"et par {c}")
+    q, r = divmod(borne, m)
+    if sens == "grand":
+        n = q * m
+        fin = f"donc le nombre cherché est {m} × {q} = {_fr(n)}."
+    elif forme == 0 and r == 0:
+        n = borne
+        fin = f"donc le nombre cherché est {_fr(n)}."
+    else:
+        n = (q + 1) * m
+        fin = f"donc le nombre cherché est {m} × {q + 1} = {_fr(n)}."
+    return expr, n, (f"{rappel}{_fr(borne)} = {m} × {q} + {r}, {fin} Réponse : {_fr(n)}.")
+
+
+def _diviseurs(n):
+    return [d for d in range(1, n + 1) if n % d == 0]
+
+
+def euc_diviseur_commun(rang):
+    """plus grand diviseur commun à deux nombres (manuel, ex. 72 ; sans le mot PGCD)"""
+    from math import gcd
+    while True:
+        g = random.randint(2, 15)
+        m, k = random.sample(range(2, 8), 2)
+        a, b = sorted((g * m, g * k))
+        if gcd(m, k) == 1 and b <= 100 and a != g:
+            break
+    communs = [d for d in _diviseurs(a) if b % d == 0]
+    expr = f"Le plus grand diviseur commun à {a} et {b}"
+    return expr, g, (f"Diviseurs de {a} : {', '.join(map(str, _diviseurs(a)))}. Parmi eux, ceux "
+                     f"qui divisent aussi {b} : {', '.join(map(str, communs))}. Le plus grand est "
+                     f"{g}. Réponse : {g}.")
+
+
+def euc_multiple_commun(rang):
+    """plus petit multiple commun à deux nombres, autre que 0 (manuel, ex. 73 ;
+    sans le mot PPCM)"""
+    from math import gcd
+    while True:
+        a, b = sorted(random.sample(range(4, 21), 2))
+        p = a * b // gcd(a, b)
+        if b % a and p <= 8 * b:  # pas un multiple de l'autre, liste courte
+            break
+    multiples = [str(b * i) for i in range(1, p // b + 1)]
+    expr = f"Le plus petit multiple commun à {a} et {b}, autre que 0"
+    return expr, p, (f"On écrit les multiples de {b} : {', '.join(multiples)}. Le premier qui est "
+                     f"aussi un multiple de {a} est {_fr(p)} ({_fr(p)} = {a} × {p // a}). "
+                     f"Réponse : {_fr(p)}.")
+
+
+def euc_frise(rang):
+    """place dans un motif qui se répète, grâce au reste (manuel, ex. 78-79)"""
+    k = random.randint(4, 9)
+    while True:
+        n = random.randint(40, 250)
+        q, r = divmod(n, k)
+        if r:
+            break
+    objet = random.choice(("perles", "carrés", "drapeaux", "tuiles"))
+    expr = (f"Un motif de {k} {objet} se répète sans fin. À quelle place du motif (de 1 à {k}) "
+            f"se trouve le {n}e élément ?")
+    return expr, r, (f"{n} = {k} × {q} + {r} : on a {q} motifs complets, puis le {n}e élément "
+                     f"est le {r}e du motif suivant. Réponse : {r}.")
+
+
+def div_quotient_donne(rang):
+    """« On donne 612 ÷ 34 = 18. Calcule 6,12 ÷ 0,34 » (manuel, ex. 35 et 40)"""
+    while True:
+        q, d = random.randint(12, 60), random.randint(12, 60)
+        n = q * d
+        if d % 10 == 0 or n % 10 == 0:
+            continue
+        i, j = random.choice(((-2, -2), (-1, -1), (-1, -2), (-2, -1), (0, -1), (-1, 0)))
+        a, b = Fraction(n) * Fraction(10) ** i, Fraction(d) * Fraction(10) ** j
+        v = a / b
+        if _ok(a, b, v):
+            break
+    puissance = 10 ** (-j)
+    a2 = a * puissance
+    expr = f"On donne {_fr(n)} ÷ {d} = {q}. Calcule {_fr(a)} ÷ {_fr(b)}"
+    if a2 == n:
+        detail = f"donc le quotient est {q}"
+    elif a2 < n:
+        rapport = n / a2
+        detail = (f"{_fr(a2)} est {_fr(rapport)} fois plus petit que {_fr(n)}, donc le quotient "
+                  f"aussi : {q} ÷ {_fr(rapport)} = {_fr(v)}")
+    else:
+        rapport = a2 / n
+        detail = (f"{_fr(a2)} est {_fr(rapport)} fois plus grand que {_fr(n)}, donc le quotient "
+                  f"aussi : {q} × {_fr(rapport)} = {_fr(v)}")
+    debut = ("Le diviseur est déjà entier. " if puissance == 1 else
+             f"On rend le diviseur entier : on multiplie les deux nombres par {_fr(puissance)}. "
+             f"{_fr(a)} ÷ {_fr(b)} = {_fr(a2)} ÷ {d}, ")
+    if puissance == 1:
+        detail = detail[0].upper() + detail[1:]
+    return expr, _num(v), f"{debut}{detail}. Réponse : {_fr(v)}."
+
+
+def pri_phrase(rang):
+    """traduire une phrase en calcul, 3 opérations, avec un décimal
+    (manuel, ex. 54 et 111)"""
+    while True:
+        a = Fraction(random.randint(11, 99), 10)
+        b, c, d = (random.randint(2, 15) for _ in range(3))
+        forme = random.randint(0, 3)
+        if forme == 0:
+            phrase = f"le produit de la somme de {_fr(a)} et {b} par la différence de {c} et {d}"
+            expr = f"({_fr(a)} + {b}) × ({c} {MOINS} {d})"
+            etape = f"{_fr(a + b)} × {c - d}"
+        elif forme == 1:
+            c = d * random.randint(2, 9)
+            phrase = f"la somme du produit de {_fr(a)} par {b} et du quotient de {c} par {d}"
+            expr = f"{_fr(a)} × {b} + {c} ÷ {d}"
+            etape = f"{_fr(a * b)} + {c // d}"
+        elif forme == 2:
+            phrase = (f"la différence entre le produit de {_fr(a)} par {b} et la somme de "
+                      f"{c} et {d}")
+            expr = f"{_fr(a)} × {b} {MOINS} ({c} + {d})"
+            etape = f"{_fr(a * b)} {MOINS} {c + d}"
+        else:
+            q = random.randint(2, 9)
+            n = (b + c) * q
+            phrase = (f"le quotient de {n} par la somme de {b} et {c}, auquel on ajoute le "
+                      f"produit de {_fr(a)} par {d}")
+            expr = f"{n} ÷ ({b} + {c}) + {_fr(a)} × {d}"
+            etape = f"{q} + {_fr(a * d)}"
+        v = evaluer(expr)
+        if _ok(v) and not (forme == 0 and c - d < 2):
+            break
+    return (f"Calcule {phrase}", _num(v),
+            f"On traduit la phrase en calcul : {expr}. Puis on calcule : "
+            f"{_chaine(expr, etape, _fr(v))}. Réponse : {_fr(v)}.")
+
+
+def dec_enchainement(rang):
+    """enchaîner 4 opérations dans l'ordre (programme à l'endroit, manuel ex. 39 et 98)"""
+    import banque_trous as t
+    while True:
+        x = Fraction(random.randint(11, 99), 10)
+        ops = random.sample(["+", MOINS, "×", "÷"], 4)
+        valeurs_op = {"+": _d(random.randint(11, 999)), MOINS: _d(random.randint(11, 499)),
+                      "×": random.choice((2, 3, 4, 5, Fraction(15, 10), Fraction(25, 10))),
+                      "÷": random.choice((2, 4, 5, Fraction(5, 10), Fraction(2, 10)))}
+        etapes = [(op, valeurs_op[op]) for op in ops]
+        if any(n1 == n2 and {o1, o2} == {"×", "÷"} for (o1, n1), (o2, n2) in zip(etapes, etapes[1:])):
+            continue
+        valeurs = t._programme_valide(x, etapes)
+        if valeurs:
+            break
+    verbes = {"+": "on ajoute {}", MOINS: "on soustrait {}", "×": "on multiplie par {}",
+              "÷": "on divise par {}"}
+    texte = ", ".join(verbes[op].format(_fr(n)) for op, n in etapes[:-1])
+    texte += f", puis {verbes[etapes[-1][0]].format(_fr(etapes[-1][1]))}"
+    expr = f"On choisit {_fr(x)} : {texte}. Quel nombre obtient-on ?"
+    detail = " ; ".join(f"{_fr(a)} {op} {_fr(n)} = {_fr(b)}"
+                        for (op, n), a, b in zip(etapes, valeurs, valeurs[1:]))
+    return expr, _num(valeurs[-1]), (f"On fait les opérations dans l'ordre donné : {detail}. "
+                                     f"Réponse : {_fr(valeurs[-1])}.")
 
 
 def euc_grande_division(rang):
@@ -507,16 +669,16 @@ def _anciens_sauf(nom_dico, exclus):
     return {i: g for i, g in getattr(b, nom_dico)[4].items() if i not in exclus}
 
 
-def registre():
+def registre(sac=None):
     """Parties du N4 : modèles « Calcule » (directs), question à trou et
     autres styles (B : erreur à corriger, C : comparer)."""
     import banque_n1_n6 as b
     import banque_trous
-    trous = banque_trous.trous_par_partie(4)
+    trous = banque_trous.trous_par_partie(4, sac)
     return {
         b.PARTIE_DECIMAUX: {
             "code": "DEC",
-            "directs": dict(b.GABARITS_CALCUL_DECIMAUX[4]),
+            "directs": {**b.GABARITS_CALCUL_DECIMAUX[4], "N4-DEC-G6": dec_enchainement},
             "trou": trous[b.PARTIE_DECIMAUX],
             "styles": {"N4-DEC-B": erreur_dec, "N4-DEC-C": comparer_dec},
         },
@@ -525,7 +687,7 @@ def registre():
             "directs": {**_directs_anciens("GABARITS_CALCUL_DIVISION_DECIMAL",
                                            ("N4-DIV-G1", "N4-DIV-G4")),
                         "N4-DIV-G6": div_direct_1, "N4-DIV-G7": div_direct_2,
-                        "N4-DIV-G8": div_direct_3},
+                        "N4-DIV-G8": div_direct_3, "N4-DIV-G9": div_quotient_donne},
             "trou": trous[b.PARTIE_DIVISION_DECIMAL],
             "styles": {"N4-DIV-B": erreur_div, "N4-DIV-C": comparer_div},
         },
@@ -534,7 +696,8 @@ def registre():
             # N4-PRI-G1 (5 opérations) et N4-PRI-G2 (6) remplacés : 3 ou 4
             # opérations en N4 (Amor, 17/12/2026).
             "directs": {**_anciens_sauf("GABARITS_CALCUL_PRIORITES", ("N4-PRI-G1", "N4-PRI-G2")),
-                        "N4-PRI-G6": pri_direct_1, "N4-PRI-G7": pri_direct_2},
+                        "N4-PRI-G6": pri_direct_1, "N4-PRI-G7": pri_direct_2,
+                        "N4-PRI-G8": pri_phrase},
             "trou": trous[b.PARTIE_PRIORITES],
             "styles": {"N4-PRI-B": erreur_pri, "N4-PRI-C": comparer_pri},
         },
@@ -549,7 +712,8 @@ def registre():
             "code": "EUC",
             "directs": {"N4-EUC-G6": euc_diviseur, "N4-EUC-G7": euc_reste_max,
                         "N4-EUC-G8": euc_reste_impose, "N4-EUC-G9": euc_trois_criteres,
-                        "N4-EUC-G10": euc_grande_division},
+                        "N4-EUC-G10": euc_grande_division, "N4-EUC-G11": euc_diviseur_commun,
+                        "N4-EUC-G12": euc_multiple_commun, "N4-EUC-G13": euc_frise},
             "trou": None,
             "styles": {},
         },
@@ -563,7 +727,7 @@ def generer_partie(partie, sac=None):
     import banque_n1_n6 as b
     from banque_n2_competences import SAC_PAR_DEFAUT
     sac = SAC_PAR_DEFAUT if sac is None else sac
-    entree = registre().get(partie)
+    entree = registre(sac).get(partie)
     if entree is None:
         return None
     code = entree["code"]
