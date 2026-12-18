@@ -539,6 +539,13 @@ def euc_multiple_commun(rang):
                      f"Réponse : {_fr(p)}.")
 
 
+def euc_reste_commun(rang):
+    """plus petit nombre qui, divisé par a et par b, donne le même reste
+    (modèle du N5 déplacé tel quel en N4 : demande d'Amor du 18/12/2026)"""
+    from banque_n5 import euc5_reste_commun
+    return euc5_reste_commun(rang)
+
+
 def euc_frise(rang):
     """place dans un motif qui se répète, grâce au reste (manuel, ex. 78-79)"""
     k = random.randint(4, 9)
@@ -722,7 +729,9 @@ def registre(sac=None):
             "directs": {"N4-EUC-G6": euc_diviseur, "N4-EUC-G7": euc_reste_max,
                         "N4-EUC-G8": euc_reste_impose, "N4-EUC-G9": euc_trois_criteres,
                         "N4-EUC-G10": euc_grande_division, "N4-EUC-G11": euc_diviseur_commun,
-                        "N4-EUC-G12": euc_multiple_commun, "N4-EUC-G13": euc_frise},
+                        "N4-EUC-G12": euc_multiple_commun, "N4-EUC-G13": euc_frise,
+                        # reste imposé par deux diviseurs, venu du N5 tel quel (Amor, 18/12/2026)
+                        "N4-EUC-G14": euc_reste_commun},
             "trou": None,
             "styles": {},
         },

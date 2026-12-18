@@ -483,7 +483,9 @@ def euc5_trois_lies(rang):
         q, r = divmod(borne, m)
         n = borne if r == 0 else (q + 1) * m
         expr = f"Le plus petit nombre à quatre chiffres divisible {par}"
-        fin = f"{_fr(borne)} = {_fr(m)} × {q} + {r}, donc le nombre cherché est {_fr(n)}."
+        # « 280 × 4 = 1 120 » écrit en entier (test d'Amor du 18/12/2026)
+        produit = f"{_fr(m)} × {q + 1} = " if r else ""
+        fin = f"{_fr(borne)} = {_fr(m)} × {q} + {r}, donc le nombre cherché est {produit}{_fr(n)}."
     elif forme == 1:
         borne = random.choice((999, 9999))
         q, r = divmod(borne, m)
@@ -643,8 +645,10 @@ def registre(sac=None):
             # N5-EUC-G4 (petits nombres, comme au N4) remplacé par G9 (test
             # d'Amor du 18/12/2026) ; 7 modèles pour que chacun revienne moins souvent.
             "directs": {**_anciens("GABARITS_CALCUL_EUCLIDIENNE", ("N5-EUC-G3",)),
+                        # N5-EUC-G8 (reste imposé, petits nombres) déplacé tel quel en
+                        # N4 (N4-EUC-G14, demande d'Amor du 18/12/2026).
                         "N5-EUC-G6": euc5_diviseur_commun, "N5-EUC-G7": euc5_trois_lies,
-                        "N5-EUC-G8": euc5_reste_commun, "N5-EUC-G9": euc5_multiple_commun,
+                        "N5-EUC-G9": euc5_multiple_commun,
                         "N5-EUC-G10": euc5_diviseur_trois, "N5-EUC-G11": euc5_devinette},
             "trou": None,
             "styles": {},

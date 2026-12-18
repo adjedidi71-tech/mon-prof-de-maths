@@ -67,6 +67,12 @@ def oracle(expr, valeur):
         if m[2] == "supérieur":
             return next(x for x in range(borne + 1, 10 ** 5) if ok(x))
         return next(x for x in range(borne - 1, 0, -1) if ok(x))
+    m = re.fullmatch(r"Le plus petit nombre plus grand que (\d+) qui, divisé par (\d+) et par (\d+), "
+                     r"donne chaque fois un reste de (\d+)", expr)
+    if m:
+        r0, a, c, r = (int(x) for x in m.groups())
+        assert r0 == r and r < a and r < c, expr
+        return next(x for x in range(r + 1, 10 ** 5) if x % a == r and x % c == r)
     m = re.fullmatch(r"Le plus grand diviseur commun à (\d+) et (\d+)", expr)
     if m:
         a, c = int(m[1]), int(m[2])
