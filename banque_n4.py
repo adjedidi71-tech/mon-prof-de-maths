@@ -582,7 +582,7 @@ def pri_phrase(rang):
     """traduire une phrase en calcul, 3 opérations, avec un décimal
     (manuel, ex. 54 et 111)"""
     while True:
-        a = Fraction(random.randint(11, 99), 10)
+        a = Fraction(random.choice([n for n in range(11, 100) if n % 10]), 10)
         b, c, d = (random.randint(2, 15) for _ in range(3))
         forme = random.randint(0, 3)
         if forme == 0:

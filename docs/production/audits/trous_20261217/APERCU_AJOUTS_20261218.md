@@ -56,10 +56,10 @@ Choix d'Amor du 18/12/2026 : le trou de N3-N4 prend 3 formes, tirées à tour de
 
 ### Phrase à traduire (ex. 54, 111) — à juger
 
-- Calcule la différence entre le produit de 5,3 par 13 et la somme de 13 et 12  
-  → On traduit la phrase en calcul : 5,3 × 13 − (13 + 12). Puis on calcule : 5,3 × 13 − (13 + 12) = 68,9 − 25 = 43,9. Réponse : 43,9.
-- Calcule le produit de la somme de 9 et 4 par la différence de 8 et 3  
-  → On traduit la phrase en calcul : (9 + 4) × (8 − 3). Puis on calcule : (9 + 4) × (8 − 3) = 13 × 5 = 65. Réponse : 65.
+- Calcule la différence entre le produit de 5,7 par 13 et la somme de 13 et 12  
+  → On traduit la phrase en calcul : 5,7 × 13 − (13 + 12). Puis on calcule : 5,7 × 13 − (13 + 12) = 74,1 − 25 = 49,1. Réponse : 49,1.
+- Calcule le produit de la somme de 9,8 et 4 par la différence de 8 et 3  
+  → On traduit la phrase en calcul : (9,8 + 4) × (8 − 3). Puis on calcule : (9,8 + 4) × (8 − 3) = 13,8 × 5 = 69. Réponse : 69.
 
 ### Enchaînement d'opérations (ex. 39, 98) — à juger
 
