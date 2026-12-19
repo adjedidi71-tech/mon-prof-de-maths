@@ -25,6 +25,7 @@ affiche chaque calcul à côté de sa case. La saisie et le score passent par
 `mathicap_saisie.py`, comme pour N7 à N9.
 """
 import random
+from fractions import Fraction
 
 from mathicap_format import montant_fr, nombre_fr
 from mathicap_accord import accorder_exercice
@@ -531,16 +532,8 @@ def generer_priorites(niveau, sac=None):
             f"N{niveau}-PRI", sac,
         )
     if niveau == 6:
-        ident = random.choice(list(GABARITS_PROBLEMES_PRIORITES))
-        enonce, correction, champs = GABARITS_PROBLEMES_PRIORITES[ident]()
-        return {
-            "id": ident,
-            "enonce": enonce,
-            "correction": correction,
-            "reponse_attendue": None,
-            "champs_reponse": champs,
-            "mathicap_gabarits": [ident],
-        }
+        # Même chemin que les autres parties (réponses distinctes, accords).
+        return _exercice_probleme(GABARITS_PROBLEMES_PRIORITES)
     raise ValueError(f"Niveau hors N1-N6 : {niveau}")
 
 
@@ -1209,9 +1202,28 @@ CONSIGNE_CALCUL = "Calcule :"
 CONSIGNE_DIVISION_N2 = "Calcule, ou complète l'égalité :"
 
 
+def _reponses_distinctes(champs):
+    """Vrai si les 4 questions d'un problème ont des réponses toutes différentes
+    (deux cases jumelles comptent pour une seule réponse)."""
+    par_question = {}
+    for champ in champs:
+        par_question.setdefault(champ["question"], []).append(Fraction(str(champ["attendu"])))
+    reponses = [tuple(v) for v in par_question.values()]
+    return len(set(reponses)) == len(reponses)
+
+
 def _exercice_probleme(gabarits):
     ident = random.choice(list(gabarits))
-    enonce, correction, champs = gabarits[ident]()
+    # Règle N6 : deux questions d'un même problème n'ont pas la même réponse.
+    # Une égalité de hasard (22,50 € d'économie et 22,50 € restants) fait
+    # croire à l'élève qu'il s'est trompé : on refait le tirage (relecture
+    # externe du 19/12/2026, validé par Amor).
+    for _ in range(200):
+        enonce, correction, champs = gabarits[ident]()
+        if _reponses_distinctes(champs):
+            break
+    else:
+        raise RuntimeError(f"{ident} : pas de tirage à réponses distinctes")
     # « 1 melons » → « 1 melon » quand un tirage donne 1 (mathicap_accord).
     return accorder_exercice({
         "id": ident,
