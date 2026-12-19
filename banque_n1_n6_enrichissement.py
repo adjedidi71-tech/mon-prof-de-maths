@@ -814,9 +814,9 @@ def div_n6_p5():
         f"allure.\n\n"
         f"1. Quelle distance parcourt-elle en 1 h ?\n"
         f"2. Quelle distance parcourt-elle en {heures} h ?\n"
-        f"3. Combien de temps lui faut-il pour parcourir {_t(autre)} km ?\n"
+        f"3. Combien de temps, en heures, lui faut-il pour parcourir {_t(autre)} km ?\n"
         f"4. Elle fait le trajet de {_t(distance)} km {semaine} fois dans la semaine. "
-        f"Combien de temps roule-t-elle en tout ?"
+        f"Combien d'heures roule-t-elle en tout ?"
     )
     correction = (
         f"1. Distance en 1 h : {_t(distance)} ÷ {_t(duree)} = {vitesse} km.\n\n"

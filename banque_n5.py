@@ -281,11 +281,15 @@ def dis5_decomposer(rang):
 # Styles B (erreur à corriger) et C (comparer), 5 opérations, crochets
 # ---------------------------------------------------------------------------
 
-def _erreur(expr, faux, explication):
+def _erreur(expr, faux_texte, explication):
+    """`faux_texte` : le calcul fait par l'élève fictif ; la correction le
+    montre étape par étape (relecture externe du 19/12/2026, choix d'Amor)."""
     prenom = random.choice(_PRENOMS)
     _, bon, chaine = _calcul(expr)
+    faux = valeur(faux_texte)
     return (f"{prenom} a calculé {expr} et a trouvé {_fr(faux)}. Quel est le bon résultat ?",
-            bon, f"{prenom} {explication} Le bon calcul : {chaine}. Réponse : {_fr(valeur(expr))}.")
+            bon, f"{prenom} {explication} Son calcul : {_calcul(faux_texte)[2]}. "
+                 f"Le bon calcul : {chaine}. Réponse : {_fr(valeur(expr))}.")
 
 
 def _erreur_gauche_droite(nombres):
@@ -295,7 +299,10 @@ def _erreur_gauche_droite(nombres):
         expr = f"{a} + {b} × [{c} {MOINS} ({d} + {e})] {MOINS} {f}"
         faux_texte = f"({a} + {b}) × [{c} {MOINS} ({d} + {e})] {MOINS} {f}"
         if _valide(expr) and _valide(faux_texte) and valeur(expr) != valeur(faux_texte):
-            return _erreur(expr, valeur(faux_texte),
+            # Le calcul de l'élève est montré avec le crochet déjà calculé,
+            # comme le dit l'explication.
+            crochet = _fr(valeur(f"{c} {MOINS} ({d} + {e})"))
+            return _erreur(expr, f"({a} + {b}) × {crochet} {MOINS} {f}",
                            "a bien calculé le crochet, puis a fait l'addition avant la "
                            "multiplication.")
 
@@ -320,7 +327,7 @@ def erreur5_div(rang):
         faux_texte = expr.replace(f"{b} ÷ [", f"{b} × [")
         if (c > 0 and _valide(expr) and _valide(faux_texte)
                 and valeur(expr) != valeur(faux_texte)):
-            return _erreur(expr, valeur(faux_texte),
+            return _erreur(expr, faux_texte,
                            f"a multiplié par le crochet au lieu de diviser. Diviser par {dd} "
                            f"donne un résultat plus grand.")
 
@@ -333,7 +340,7 @@ def erreur5_dis(rang):
         expr = f"{k} × ({a} + {b}) {MOINS} {m} × ({c} {MOINS} {d})"
         faux_texte = f"{k} × {a} + {b} {MOINS} ({m} × {c} {MOINS} {d})"
         if _valide(expr) and _valide(faux_texte) and valeur(expr) != valeur(faux_texte):
-            return _erreur(expr, valeur(faux_texte),
+            return _erreur(expr, faux_texte,
                            "a oublié de multiplier le deuxième terme de chaque parenthèse : il "
                            "faut multiplier chaque terme.")
 

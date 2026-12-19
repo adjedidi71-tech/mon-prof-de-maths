@@ -93,9 +93,16 @@ def _gauche_droite(nombres, operations):
     return v, etapes
 
 
-def _erreur(prenom, expr, faux, explication, bon_chaine, bon):
+def _erreur(prenom, expr, faux, explication, bon_chaine, bon, faux_texte):
+    """`faux_texte` : le calcul fait par l'élève fictif, écrit avec des
+    parenthèses ; la correction le montre étape par étape (relecture externe
+    du 19/12/2026, choix d'Amor : rendre le diagnostic vérifiable)."""
+    from banque_n5 import etapes
+    ecritures, valeurs = etapes(faux_texte)
+    assert valeurs[-1] == faux, (faux_texte, faux)
     question = f"{prenom} a calculé {expr} et a trouvé {_fr(faux)}. Quel est le bon résultat ?"
-    return question, _num(bon), f"{explication} Le bon calcul : {bon_chaine}. Réponse : {_fr(bon)}."
+    return question, _num(bon), (f"{explication} Son calcul : {' = '.join(ecritures)}. "
+                                 f"Le bon calcul : {bon_chaine}. Réponse : {_fr(bon)}.")
 
 
 def erreur_dec(rang):
@@ -113,7 +120,7 @@ def erreur_dec(rang):
     return _erreur(prenom, expr, faux,
                    f"{prenom} a calculé de gauche à droite, sans faire la multiplication d'abord.",
                    _chaine(expr, f"{_fr(a)} + {_fr(b * k)} {MOINS} {_fr(c)}", _fr(a + b * k) + f" {MOINS} {_fr(c)}", _fr(bon)),
-                   bon)
+                   bon, f"({_fr(a)} + {_fr(b)}) × {k} {MOINS} {_fr(c)}")
 
 
 def erreur_div(rang):
@@ -136,7 +143,7 @@ def erreur_div(rang):
                    f"{prenom} a multiplié par {_fr(d)} au lieu de diviser. Diviser par {_fr(d)} "
                    f"donne un résultat plus grand.",
                    _chaine(expr, f"{_fr(s)} ÷ {_fr(d)} {MOINS} {c}", f"{_fr(s / d)} {MOINS} {c}", _fr(bon)),
-                   bon)
+                   bon, f"({_fr(a)} + {_fr(b)}) × {_fr(d)} {MOINS} {c}")
 
 
 def erreur_pri(rang):
@@ -155,7 +162,7 @@ def erreur_pri(rang):
                    f"sans faire la multiplication d'abord.",
                    _chaine(expr, f"{a} + {b} × {c - d} {MOINS} {e}",
                            f"{a} + {b * (c - d)} {MOINS} {e}", _fr(bon)),
-                   bon)
+                   bon, f"({a} + {b}) × {c - d} {MOINS} {e}")
 
 
 def erreur_dis(rang):
@@ -175,7 +182,7 @@ def erreur_dis(rang):
                    f"chaque terme de la parenthèse.",
                    _chaine(expr, f"{_fr(k)} × {a} + {_fr(k)} × {_fr(b)} {MOINS} {c}",
                            f"{_fr(k * a)} + {_fr(k * b)} {MOINS} {c}", _fr(bon)),
-                   bon)
+                   bon, f"{_fr(k)} × {a} + {_fr(b)} {MOINS} {c}")
 
 
 # ---------------------------------------------------------------------------
@@ -558,7 +565,7 @@ def euc_frise(rang):
     expr = (f"Un motif de {k} {objet} se répète sans fin. À quelle place du motif (de 1 à {k}) "
             f"se trouve le {n}e élément ?")
     return expr, r, (f"{n} = {k} × {q} + {r} : on a {q} motifs complets, puis le {n}e élément "
-                     f"est le {r}e du motif suivant. Réponse : {r}.")
+                     f"est le {'1er' if r == 1 else f'{r}e'} du motif suivant. Réponse : {r}.")
 
 
 def div_quotient_donne(rang):
