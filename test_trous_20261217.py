@@ -70,13 +70,13 @@ def tous_les_trous():
         yield 1, ident, gab
     for ident, gab in t.TROUS_N2.values():
         yield 2, ident, gab
-    for niveau in (3, 4):
+    for niveau in (3, 4, 5):
         for partie, fabrique in ((b.PARTIE_DECIMAUX, t.programme_dec),
                                  (b.PARTIE_DIVISION_DECIMAL, t.programme_div),
                                  (b.PARTIE_PRIORITES, t.programme_pri)):
             for suffixe, forme in t.FORMES.items():
                 yield niveau, f"N{niveau}-{partie[:3]}-{suffixe}", fabrique(niveau, forme)
-        yield niveau, f"N{niveau}-DIS-T", t.dis_n3 if niveau == 3 else t.dis_n4
+        yield niveau, f"N{niveau}-DIS-T", {3: t.dis_n3, 4: t.dis_n4, 5: t.dis_n5}[niveau]
 
 
 class TestModeles(unittest.TestCase):
@@ -114,12 +114,12 @@ class TestModeles(unittest.TestCase):
                     elif niveau == 2:
                         # « 45 × 98 = 45 × 100 − … » : décomposition, 3 signes écrits
                         self.assertEqual(total, 3 if ident == "N2-DIS-T" else 2, question)
-                    else:  # égalité à trou ou Distributivité, N3 et N4
+                    else:  # égalité à trou ou Distributivité, N3 à N5
                         self.assertEqual(operations(gauche), niveau, question)
 
     def test_programmes_tous_differents_du_depart(self):
         for niveau, ident, gab in tous_les_trous():
-            if niveau in (3, 4):
+            if niveau in (3, 4, 5):
                 for i in range(200):
                     random.seed(i)
                     question, valeur, _ = gab(0)
@@ -146,8 +146,8 @@ class TestExercices(unittest.TestCase):
         self.assertNotIn("N1-PRI", t.TROUS_N1)
         self.assertNotIn("N1-EUC", t.TROUS_N1)
 
-    def test_un_trou_par_exercice_n3_n4(self):
-        for niveau in (3, 4):
+    def test_un_trou_par_exercice_n3_n5(self):
+        for niveau in (3, 4, 5):
             for partie in b.GENERATEURS_PAR_PARTIE:
                 sac = {}
                 for i in range(50):
@@ -158,18 +158,19 @@ class TestExercices(unittest.TestCase):
                     self.assertEqual(nombre, attendu, (niveau, partie))
                     self.assertEqual(len({c["question"] for c in ex["champs_reponse"]}), 4)
 
-    def test_n5_sans_changement(self):
-        for partie in b.GENERATEURS_PAR_PARTIE:
+    def test_n5_programme_de_5_etapes(self):
+        """Plan N5 validé par Amor le 18/12/2026 : trou à 5 opérations."""
+        for partie in (b.PARTIE_DECIMAUX, b.PARTIE_DIVISION_DECIMAL, b.PARTIE_PRIORITES):
             random.seed(0)
             ex = b.generer(partie, 5, {})
-            self.assertFalse(any(re.search(r"-T\d?$", g) for g in ex["mathicap_gabarits"]))
+            self.assertEqual(sum(bool(re.search(r"-T\d$", g)) for g in ex["mathicap_gabarits"]), 1)
 
 
 class TestFormes(unittest.TestCase):
     def test_formes_a_tour_de_role(self):
         """Choix d'Amor du 18/12/2026 : le programme de calcul ne revient pas
         à chaque exercice ; les 3 formes sortent à tour de rôle."""
-        for niveau in (3, 4):
+        for niveau in (3, 4, 5):
             sac = {}
             vues = []
             for i in range(30):

@@ -74,8 +74,9 @@ class TestRotationN3N5(unittest.TestCase):
         dicos = (b.GABARITS_CALCUL_PRIORITES, b.GABARITS_CALCUL_DECIMAUX,
                  b.GABARITS_CALCUL_DIVISION_DECIMAL, b.GABARITS_CALCUL_EUCLIDIENNE,
                  b.GABARITS_CALCUL_DISTRIBUTIVITE)
-        # N4 : banque_n4.py (2 calculs + 2 styles), testé dans test_n4_lot_20261217.py.
-        for niveau in (3, 5):
+        # N4 et N5 : banque_n4.py et banque_n5.py (2 calculs + trou + style),
+        # testés dans test_n4_lot_20261217.py et test_n5_lot_20261218.py.
+        for niveau in (3,):
             for partie, dico in zip(parties, dicos):
                 with self.subTest(niveau=niveau, partie=partie):
                     random.seed(niveau)

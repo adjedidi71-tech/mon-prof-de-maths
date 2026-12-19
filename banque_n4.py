@@ -458,13 +458,21 @@ _TRIPLES = ((2, 3, 5), (2, 5, 9), (3, 4, 5), (4, 5, 9), (2, 3, 7), (3, 5, 7),
             (2, 5, 7), (3, 4, 7), (2, 7, 9))
 
 
+# Triples dont deux nombres ont un diviseur commun (demande d'Amor du
+# 18/12/2026 : « fais parfois que x et y soient divisibles entre eux »).
+_TRIPLES_LIES = ((2, 4, 5), (2, 4, 9), (3, 6, 5), (3, 6, 7), (4, 6, 5), (6, 9, 5),
+                 (4, 10, 3), (2, 6, 7), (6, 4, 7), (10, 4, 9))
+
+
 def euc_trois_criteres(rang):
     """nombre divisible par 3 nombres, avec 4 bornes possibles (test d'Amor du
-    18/12/2026 : ne pas se limiter au plus grand nombre à trois chiffres)."""
-    a, b, c = random.choice(_TRIPLES)
-    m = a * b * c
-    rappel = (f"{a}, {b} et {c} n'ont aucun diviseur commun autre que 1 : un nombre "
-              f"divisible par les trois est un multiple de {a} × {b} × {c} = {m}. ")
+    18/12/2026 : ne pas se limiter au plus grand nombre à trois chiffres) ;
+    une fois sur deux, deux des trois nombres ont un diviseur commun."""
+    from banque_n5 import explication_multiple_commun
+    nombres = list(random.choice(_TRIPLES if random.random() < 0.5 else _TRIPLES_LIES))
+    random.shuffle(nombres)
+    a, b, c = nombres
+    m, rappel = explication_multiple_commun(nombres)
     forme = random.randint(0, 3)
     if forme == 0:
         borne, sens = 1000, "petit"
@@ -474,7 +482,7 @@ def euc_trois_criteres(rang):
         expr = f"Le plus grand nombre à trois chiffres divisible à la fois par {a}, par {b} et par {c}"
     else:
         while True:
-            borne = random.randint(150, 950)
+            borne = random.randint(max(150, 2 * m), 950)
             if borne % m:
                 break
         sens = "petit" if forme == 2 else "grand"
@@ -484,14 +492,14 @@ def euc_trois_criteres(rang):
     q, r = divmod(borne, m)
     if sens == "grand":
         n = q * m
-        fin = f"donc le nombre cherché est {m} × {q} = {_fr(n)}."
+        fin = f"donc le nombre cherché est {_fr(m)} × {q} = {_fr(n)}."
     elif forme == 0 and r == 0:
         n = borne
         fin = f"donc le nombre cherché est {_fr(n)}."
     else:
         n = (q + 1) * m
-        fin = f"donc le nombre cherché est {m} × {q + 1} = {_fr(n)}."
-    return expr, n, (f"{rappel}{_fr(borne)} = {m} × {q} + {r}, {fin} Réponse : {_fr(n)}.")
+        fin = f"donc le nombre cherché est {_fr(m)} × {q + 1} = {_fr(n)}."
+    return expr, n, (f"{rappel}{_fr(borne)} = {_fr(m)} × {q} + {r}, {fin} Réponse : {_fr(n)}.")
 
 
 def _diviseurs(n):
@@ -529,6 +537,13 @@ def euc_multiple_commun(rang):
     return expr, p, (f"On écrit les multiples de {b} : {', '.join(multiples)}. Le premier qui est "
                      f"aussi un multiple de {a} est {_fr(p)} ({_fr(p)} = {a} × {p // a}). "
                      f"Réponse : {_fr(p)}.")
+
+
+def euc_reste_commun(rang):
+    """plus petit nombre qui, divisé par a et par b, donne le même reste
+    (modèle du N5 déplacé tel quel en N4 : demande d'Amor du 18/12/2026)"""
+    from banque_n5 import euc5_reste_commun
+    return euc5_reste_commun(rang)
 
 
 def euc_frise(rang):
@@ -714,7 +729,9 @@ def registre(sac=None):
             "directs": {"N4-EUC-G6": euc_diviseur, "N4-EUC-G7": euc_reste_max,
                         "N4-EUC-G8": euc_reste_impose, "N4-EUC-G9": euc_trois_criteres,
                         "N4-EUC-G10": euc_grande_division, "N4-EUC-G11": euc_diviseur_commun,
-                        "N4-EUC-G12": euc_multiple_commun, "N4-EUC-G13": euc_frise},
+                        "N4-EUC-G12": euc_multiple_commun, "N4-EUC-G13": euc_frise,
+                        # reste imposé par deux diviseurs, venu du N5 tel quel (Amor, 18/12/2026)
+                        "N4-EUC-G14": euc_reste_commun},
             "trou": None,
             "styles": {},
         },

@@ -467,8 +467,27 @@ FORMES = {"T1": "programme", "T2": "pense", "T3": "egalite"}
 SAC_PAR_DEFAUT = {}
 
 
+def dis_n5(rang):
+    """k × … + k × b − c × d = R, k décimal : 5 opérations (lot N5)."""
+    while True:
+        k = random.choice((Fraction(25, 10), Fraction(15, 10), Fraction(5, 10), Fraction(12, 10)))
+        x = random.randint(3, 30)
+        b = _d(random.randint(1, 9) * 10)
+        c, d = random.randint(2, 9), random.randint(2, 9)
+        r = k * (x + b) - c * d
+        if _ok(r, k * b):
+            break
+    expr = f"{_fr(k)} × … + {_fr(k)} × {_fr(b)} {MOINS} {c} × {d}"
+    s1 = r + c * d
+    return (f"{expr} = {_fr(r)}", x,
+            f"{c} × {d} = {c * d}, donc {_fr(k)} × … + {_fr(k)} × {_fr(b)} = {_fr(r)} + {c * d} = "
+            f"{_fr(s1)}. On factorise : {_fr(k)} × (… + {_fr(b)}) = {_fr(s1)}, donc … + {_fr(b)} = "
+            f"{_fr(s1)} ÷ {_fr(k)} = {_fr(s1 / k)}, et … = {_fr(s1 / k)} {MOINS} {_fr(b)} = {x}. "
+            + _verif(expr.replace("…", str(x)), r))
+
+
 def trous_par_partie(niveau, sac=None):
-    """{partie: (identifiant, gabarit)} pour N3 et N4 ; la forme du trou des
+    """{partie: (identifiant, gabarit)} pour N3, N4 et N5 ; la forme du trou des
     Décimaux, de la Division par un décimal et des Priorités est tirée à tour
     de rôle. Distributivité : égalité à trou (factorisation)."""
     import banque_n1_n6 as b
@@ -480,7 +499,7 @@ def trous_par_partie(niveau, sac=None):
                                    (b.PARTIE_PRIORITES, "PRI", programme_pri)):
         suffixe = b.piocher(sac, f"forme trou {n} {code}", list(FORMES), 1)[0]
         trous[partie] = (f"{n}-{code}-{suffixe}", fabrique(niveau, FORMES[suffixe]))
-    trous[b.PARTIE_DISTRIBUTIVITE] = (f"{n}-DIS-T", dis_n3 if niveau == 3 else dis_n4)
+    trous[b.PARTIE_DISTRIBUTIVITE] = (f"{n}-DIS-T", {3: dis_n3, 4: dis_n4, 5: dis_n5}[niveau])
     return trous
 
 
