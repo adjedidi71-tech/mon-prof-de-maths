@@ -3702,11 +3702,20 @@ def _mathicap_statistiques_progression(series):
                         ]
                     else:
                         identifiants = list(champs_saisis)
+                    # Une question = une réponse : les deux cases jumelles de
+                    # la division euclidienne comptent une seule fois
+                    # (demande d'Amor du 20/12/2026).
+                    if isinstance(champs_attendus, list) and champs_attendus:
+                        valides = [c for c in champs_attendus
+                                   if isinstance(c, dict) and c.get("id")]
+                        groupes = _mc_groupes_questions(valides) + [
+                            [c] for c in valides if c.get("type") == "texte_libre"]
+                    else:
+                        groupes = [[{"id": i}] for i in identifiants]
                     compte_reponses = sum(
-                        1 for identifiant in identifiants
-                        if _mathicap_reponse_renseignee(
-                            champs_saisis.get(identifiant)
-                        )
+                        1 for groupe in groupes
+                        if any(_mathicap_reponse_renseignee(
+                            champs_saisis.get(c.get("id"))) for c in groupe)
                     )
 
                 bilan = reponse.get("bilan")
