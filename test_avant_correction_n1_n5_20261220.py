@@ -77,7 +77,8 @@ class TestRepartition(unittest.TestCase):
         res = bilan([ex], {CLE_AVANT_CORRECTION: {"1": saisies}}, [ev(1, "correction")])
         html = _html_tableau(res["points"])
         self.assertIn("mc-heat-half-vide", html)
-        self.assertIn("Ex1 📖", html)
+        # Réponses inchangées après la correction : pas de 📖.
+        self.assertNotIn("📖", html)
         self.assertIn(">Q1<", html)
 
     def test_n6_non_admis(self):
@@ -231,3 +232,21 @@ class TestPremieresReponses(unittest.TestCase):
     def test_n6_ignore(self):
         ex6 = exercice_niveau("Priorités opératoires", 6)
         self.assertIsNone(self.noter(None, 1, ex6, justes(ex6)))
+
+
+class TestLivreOuvert(unittest.TestCase):
+    def test_livre_seulement_si_reponse_modifiee_apres_correction(self):
+        from mathicap_tableau_bilan import (CLE_PREMIERES_REPONSES, _html_tableau,
+                                            noter_premieres_reponses)
+        ex = exercice_n1()
+        ids = [c["id"] for c in ex["champs_reponse"]]
+        avant = dict(justes(ex), **{ids[3]: ""})
+        toutes = noter_premieres_reponses(None, 1, ex, avant, correction=True)
+        pareil = bilan([ex], {CLE_PREMIERES_REPONSES: toutes,
+                              "1": {"type": "banque", "champs": avant}},
+                       [ev(1, "correction")])
+        self.assertNotIn("📖", _html_tableau(pareil["points"]))
+        modifie = bilan([ex], {CLE_PREMIERES_REPONSES: toutes,
+                               "1": {"type": "banque", "champs": justes(ex)}},
+                        [ev(1, "correction")])
+        self.assertIn("Ex1 📖", _html_tableau(modifie["points"]))

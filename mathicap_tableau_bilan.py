@@ -505,6 +505,21 @@ def _tranche_choisie(st, eleve_id, points, *, taille=10):
     return points[debut:fin], (debut, fin)
 
 
+def modifie_apres_correction(point):
+    """📖 (Amor, 20/12/2026) : seulement si une réponse a changé après
+    l'ouverture de la correction ; c'est ce qui explique un ○ ou un ×."""
+    detail = point.get("detail")
+    if (not point.get("avant_correction") or not isinstance(detail, dict)
+            or not detail["actuelles"]):
+        return False
+    def norme(v):
+        return str(v).strip() if v is not None else ""
+    return any(norme(detail["actuelles"].get(cid)) != norme(v)
+               for cid, v in detail["comptees"].items()) or any(
+        cid not in detail["comptees"] and norme(v)
+        for cid, v in detail["actuelles"].items())
+
+
 def _tous_n1_n5(points):
     return bool(points) and all(p["niveau"] <= NIVEAU_MAX_AVANT_CORRECTION
                                 for p in points)
@@ -549,7 +564,7 @@ def _html_tableau(points):
     for p in recents:
         type_ligne = "P" if p["niveau"] >= 7 else "Ex"
         titre = f"N{p['niveau']} · S{p['serie']} · {type_ligne}{p['numero']}"
-        if p.get("avant_correction"):
+        if modifie_apres_correction(p):
             titre += " 📖"
         cases = p.get("cases")
         if not (isinstance(cases, list) and len(cases) == len(p["questions"])):
@@ -720,7 +735,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
             f"Lignes {debut + 1} à {fin} sur {len(points)} · "
             "✓ juste · × fausse · ○ vide, comptée fausse · case coupée : "
             "division euclidienne à moitié juste (comptée fausse) · — "
-            "illisible, non comptée · 📖 correction ouverte avant la vérification."
+            "illisible, non comptée · 📖 réponse modifiée après l'ouverture de la "
+            "correction (seule la réponse d'avant compte)."
         )
     else:
         st.caption(
@@ -735,7 +751,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
                 "Exercice", list(range(len(details))),
                 format_func=lambda i: (f"N{details[i]['niveau']} · S{details[i]['serie']}"
                                        f" · Ex{details[i]['numero']}"
-                                       + (" 📖" if details[i].get("avant_correction") else "")),
+                                       + (" 📖" if modifie_apres_correction(details[i]) else "")),
                 key=f"mc_bilan_detail_{eleve_id}")
             st.dataframe(lignes_detail(details[choix]["detail"]),
                          hide_index=True, width="stretch")
