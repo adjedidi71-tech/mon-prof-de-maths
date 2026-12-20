@@ -312,7 +312,9 @@ def piocher(sac, cle, elements, nombre):
     elements = list(elements)
     choisis = []
     while len(choisis) < nombre:
-        reserve = sac.get(cle) or []
+        # Seuls les éléments demandés comptent : un élément étranger laissé
+        # dans le sac (autre banque, autre liste) ne doit jamais sortir.
+        reserve = [x for x in (sac.get(cle) or []) if x in elements]
         if not reserve:
             reserve = elements[:]
             random.shuffle(reserve)

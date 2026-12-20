@@ -593,7 +593,7 @@ def generer_partie(partie, exclure=(), sac=None):
     if not codes:
         return None
     libres = [c for c in codes if c not in exclure] or codes
-    return generer_competence(b.piocher(sac, f"partie {partie}", libres, 1)[0], sac)
+    return generer_competence(b.piocher(sac, f"N2 partie {partie}", libres, 1)[0], sac)
 
 
 def generer_serie(nombre, sac=None):
@@ -603,5 +603,5 @@ def generer_serie(nombre, sac=None):
     sortent une fois avant qu'une même compétence revienne.
     """
     sac = SAC_PAR_DEFAUT if sac is None else sac
-    codes = b.piocher(sac, "competences", list(COMPETENCES_N2), nombre)
+    codes = b.piocher(sac, "N2 competences", list(COMPETENCES_N2), nombre)
     return [generer_competence(code, sac) for code in codes]
