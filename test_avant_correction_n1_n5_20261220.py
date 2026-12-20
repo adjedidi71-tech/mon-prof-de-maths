@@ -1,0 +1,170 @@
+"""Lot du 20/12/2026 (décisions d'Amor) :
+- N1-N5 : ce qui était écrit en ouvrant la correction compte (choix a :
+  case vide = fausse ; case illisible = non comptée) ;
+- N1-N5 : une première vérification incomplète compte, case vide = fausse ;
+- règle intermédiaire de la notion faible en N1-N5 ; N6-N9 inchangés.
+"""
+import unittest
+
+import banque_n1_competences as b1
+import banque_n1_n6 as b
+from mathicap_adaptatif import analyser_bilan, conseil_argumente
+from mathicap_tableau_bilan import (CLE_AVANT_CORRECTION, calculer_bilan,
+                                    repartition_avant_correction)
+
+CH = "1. Opérations"
+
+
+def exercice_n1(code="N1-ADD"):
+    ex = b1.generer_competence(code, {})
+    ex.update(mathicap_chapitre=CH, mathicap_niveau=1)
+    return ex
+
+
+def exercice_niveau(partie, niveau):
+    ex = b.generer(partie, niveau, {})
+    ex.update(mathicap_chapitre=CH, mathicap_niveau=niveau,
+              mathicap_partie=partie)
+    return ex
+
+
+def justes(ex):
+    return {c["id"]: str(c["attendu"]).replace(".", ",")
+            for c in ex["champs_reponse"] if c.get("type") != "texte_libre"}
+
+
+def ev(numero, evenement, complet=False, reponses=None, date="2026-12-20T10:00"):
+    return {"code_reprise": "ABC", "numero_exercice": numero,
+            "evenement": evenement, "complet": complet,
+            "bonnes": None, "total": None,
+            "reponses_evaluables": reponses or {}, "enregistre_le": date}
+
+
+def bilan(exercices, reponses, evenements):
+    serie = {"id": 1, "code_reprise": "ABC", "exercices": exercices,
+             "reponses": reponses}
+    return calculer_bilan([{"serie": serie, "numero": 1}], evenements)
+
+
+class TestRepartition(unittest.TestCase):
+    def test_vide_fausse_illisible_non_comptee(self):
+        ex = exercice_n1()
+        saisies = justes(ex)
+        ids = list(saisies)
+        saisies[ids[0]] = ""
+        saisies[ids[1]] = "d"
+        self.assertEqual(repartition_avant_correction(ex, saisies),
+                         [False, None, True, True])
+
+    def test_cases_jumelles_moitie_juste_compte_fausse(self):
+        ex = exercice_n1("N1-EUC")
+        saisies = justes(ex)
+        reste = next(c["id"] for c in ex["champs_reponse"] if c.get("jumelle")
+                     and c["id"] != ex["champs_reponse"][0]["id"])
+        saisies[reste] = "999"
+        r = repartition_avant_correction(ex, saisies)
+        self.assertEqual(r.count(False), 1)
+
+    def test_affichage_case_coupee(self):
+        from mathicap_tableau_bilan import cases_affichage, _html_tableau
+        ex = exercice_n1("N1-EUC")
+        saisies = justes(ex)
+        jumelles = [c["id"] for c in ex["champs_reponse"] if c.get("jumelle")]
+        saisies[jumelles[1]] = "999"
+        self.assertIn("moitie_faux", cases_affichage(ex, saisies))
+        saisies[jumelles[1]] = ""
+        self.assertIn("moitie_vide", cases_affichage(ex, saisies))
+        res = bilan([ex], {CLE_AVANT_CORRECTION: {"1": saisies}}, [ev(1, "correction")])
+        html = _html_tableau(res["points"])
+        self.assertIn("mc-heat-half-vide", html)
+        self.assertIn("Ex1 📖", html)
+        self.assertIn(">Q1<", html)
+
+    def test_n6_non_admis(self):
+        ex = exercice_niveau("Priorités opératoires", 6)
+        self.assertIsNone(repartition_avant_correction(ex, justes(ex)))
+
+
+class TestCalculerBilan(unittest.TestCase):
+    def test_correction_ouverte_compte_les_cases_figees(self):
+        ex = exercice_n1()
+        figees = justes(ex)
+        figees[list(figees)[0]] = ""
+        # Les réponses actuelles (recopiées après lecture) sont ignorées.
+        reponses = {"1": {"type": "banque", "champs": justes(ex)},
+                    CLE_AVANT_CORRECTION: {"1": figees}}
+        res = bilan([ex], reponses, [ev(1, "correction")])
+        self.assertEqual((res["bonnes"], res["total"]), (3, 4))
+        self.assertTrue(res["points"][0]["avant_correction"])
+
+    def test_correction_sans_cases_figees_exclue(self):
+        ex = exercice_n1()
+        res = bilan([ex], {}, [ev(1, "correction")])
+        self.assertEqual(res["points"], [])
+        self.assertEqual(res["exclus"], 1)
+
+    def test_correction_ouverte_sans_rien_ecrire_tout_faux(self):
+        ex = exercice_n1()
+        res = bilan([ex], {CLE_AVANT_CORRECTION: {"1": {}}}, [ev(1, "correction")])
+        self.assertEqual((res["bonnes"], res["total"]), (0, 4))
+
+    def test_premiere_verification_incomplete_n2_comptee(self):
+        ex = exercice_niveau("Priorités opératoires", 3)
+        saisies = justes(ex)
+        saisies[list(saisies)[-1]] = ""
+        res = bilan([ex], {}, [ev(1, "verification", False, saisies)])
+        self.assertEqual((res["bonnes"], res["total"]), (3, 4))
+
+    def test_n6_inchange(self):
+        ex = exercice_niveau("Priorités opératoires", 6)
+        res = bilan([ex], {CLE_AVANT_CORRECTION: {"1": justes(ex)}},
+                    [ev(1, "correction")])
+        self.assertEqual(res["points"], [])
+        saisies = justes(ex)
+        saisies[list(saisies)[-1]] = ""
+        res = bilan([ex], {}, [ev(1, "verification", False, saisies)])
+        self.assertEqual(res["points"], [])
+
+
+def point(niveau, notion, resultats, date):
+    qs = [{"numero": i, "bonne": r, "explicite": True, "competences": []}
+          for i, r in enumerate(resultats, 1)]
+    return {"chapitre": CH, "niveau": niveau, "date": date,
+            "questions_pedagogiques": qs, "total": len(qs),
+            "bonnes": sum(resultats), "notion": notion,
+            "numero_question_fiable": True, "avec_texte_libre": False,
+            "code_reprise": "X", "numero": 1}
+
+
+class TestRegleIntermediaire(unittest.TestCase):
+    def groupe(self, niveau, faibles):
+        pts = [point(niveau, "Priorités opératoires", [True] * 4, f"2026-12-20T0{i}")
+               for i in range(6)]
+        pts += [point(niveau, "Division par un nombre décimal", r, f"2026-12-20T1{i}")
+                for i, r in enumerate(faibles)]
+        return analyser_bilan(pts)[0]
+
+    def test_deux_sur_quatre_signale_seulement(self):
+        g = self.groupe(3, [[True, True, False, False]])
+        self.assertEqual(g["statut"], "encourageant")
+        _, _, p = conseil_argumente(g)
+        self.assertIn("Tu peux envisager le niveau 4", p)
+        self.assertIn("À surveiller : « Division par un nombre décimal » (2 réussie(s) sur 4)", p)
+
+    def test_un_sur_quatre_bloque(self):
+        g = self.groupe(3, [[True, False, False, False]])
+        self.assertEqual(g["statut"], "a_consolider")
+
+    def test_deux_sur_quatre_confirme_sur_8_questions_bloque(self):
+        g = self.groupe(4, [[True, True, False, False], [True, True, False, False]])
+        self.assertEqual(g["statut"], "a_consolider")
+        _, _, p = conseil_argumente(g)
+        self.assertIn("Reste au niveau 4", p)
+
+    def test_n6_garde_la_regle_stricte(self):
+        g = self.groupe(6, [[True, True, False, False]])
+        self.assertEqual(g["statut"], "a_consolider")
+
+
+if __name__ == "__main__":
+    unittest.main()

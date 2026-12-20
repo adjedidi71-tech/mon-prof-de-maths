@@ -4376,8 +4376,8 @@ if est_connecte and st.query_params.get("vue") == "profil":
             if _pct_autonome is not None else "Pas encore évaluée"
         )
         _autonome_note = (
-            f"{_exos_autonomes} exercice(s) · premières vérifications complètes, "
-            "sans correction préalable."
+            f"{_exos_autonomes} exercice(s) · premières réponses, sans correction "
+            "préalable (en N1-N5, aussi ce qui était écrit avant d'ouvrir la correction)."
             if _questions_autonomes else
             "Aucune première vérification autonome complète pour cette sélection."
         )
@@ -4398,7 +4398,7 @@ if est_connecte and st.query_params.get("vue") == "profil":
         )
         st.caption(
             "Le diagnostic utilise les questions pédagogiques des séries "
-            "conservées et les premières vérifications autonomes complètes. "
+            "conservées et les premières réponses autonomes. "
             "Les séries supprimées et les anciennes tentatives sans suivi "
             "n'entrent pas dans ce calcul."
         )
@@ -6170,9 +6170,38 @@ def _mc_diag_bascule_correction(cle, identifiant):
         except (ValueError, IndexError, TypeError):
             st.session_state["mc_diag_erreur_premier_evenement"] = True
             return
+        _mc_figer_avant_correction(numero, exercice)
         if not _mc_diag_enregistrer(numero, "correction", exercice):
             return
     _mc_correction_basculer(cle)
+
+
+def _mc_figer_avant_correction(numero, exercice):
+    """N1-N5 (décision d'Amor du 20/12/2026) : fige les cases à l'ouverture.
+
+    Seul le premier clic compte ; une réponse modifiée ensuite est ignorée
+    par le diagnostic. Un échec d'écriture n'empêche pas d'ouvrir la
+    correction : l'exercice est alors simplement exclu, comme avant.
+    """
+    from mathicap_tableau_bilan import (CLE_AVANT_CORRECTION,
+                                        avant_correction_admis)
+    if not avant_correction_admis(exercice):
+        return
+    sauvegardes = _mc_sim_cache_reponses()
+    if not isinstance(sauvegardes, dict) or sauvegardes.get(_MC_DIAG_MARQUEUR) is not True:
+        return
+    figees = sauvegardes.get(CLE_AVANT_CORRECTION)
+    figees = dict(figees) if isinstance(figees, dict) else {}
+    if str(numero) in figees:
+        return
+    reponse = sauvegardes.get(str(numero))
+    champs = reponse.get("champs") if isinstance(reponse, dict) else None
+    figees[str(numero)] = dict(champs) if isinstance(champs, dict) else {}
+    try:
+        sauvegarder_reponse(st.session_state.get("code_actuel"),
+                            CLE_AVANT_CORRECTION, figees)
+    except Exception:
+        pass
 
 
 def _mc_sim_variantes():

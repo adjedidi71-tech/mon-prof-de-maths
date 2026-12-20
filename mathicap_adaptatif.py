@@ -17,6 +17,19 @@ from mathicap_saisie import groupes_questions
 # une notion faible empêche le conseil « niveau suivant » (C3 a).
 MINIMUM_QUESTIONS_N1_N6 = 20
 MINIMUM_QUESTIONS_NOTION_N1_N6 = 4
+# Règle intermédiaire (Amor, 20/12/2026), N1-N5 seulement : une notion
+# faible bloque le niveau suivant si l'échec est net (au moins 75 %
+# d'erreurs, ex. 1/4) ou s'il se confirme sur au moins 8 questions ;
+# sinon (ex. 2/4 sur un seul exercice) elle est seulement signalée.
+# N6 garde la règle du 20/12 matin : toute notion faible bloque.
+MINIMUM_QUESTIONS_BLOCAGE_N1_N5 = 8
+
+
+def _est_bloquante(difficulte, niveau):
+    if niveau >= 6:
+        return True
+    return (difficulte["total"] >= MINIMUM_QUESTIONS_BLOCAGE_N1_N5
+            or 4 * difficulte["erreurs"] >= 3 * difficulte["total"])
 
 
 def _libelle_operation(code):
@@ -306,9 +319,12 @@ def analyser_bilan(points):
             else:
                 eligible = "progression_envisageable"
         else:
+            for d in difficultes:
+                d["bloquante"] = _est_bloquante(d, niveau)
             if stats["questions"] < MINIMUM_QUESTIONS_N1_N6:
                 eligible = "echantillon_insuffisant"
-            elif taux is not None and taux >= .8 and not difficultes:
+            elif (taux is not None and taux >= .8
+                    and not any(d["bloquante"] for d in difficultes)):
                 eligible = "encourageant"
             else:
                 eligible = "a_consolider"
@@ -363,11 +379,12 @@ def _conseil_n1_n6(g):
     constat = (f"Niveau {n} : {bonnes}/{nb} questions "
                f"automatiquement évaluables réussies ({taux} %) "
                f"sur {len(g['points'])} exercice(s) suivi(s).")
-    faibles = g["difficultes"][:3]
-    details = " ; ".join(
-        f"« {_nom_difficulte(d)} » : {d['erreurs']} erreur(s) sur "
-        f"{d['total']} questions" for d in faibles)
-    if faibles:
+    faibles = [d for d in g["difficultes"] if d.get("bloquante", True)][:3]
+    a_surveiller = [d for d in g["difficultes"] if not d.get("bloquante", True)][:3]
+    if g["difficultes"]:
+        details = " ; ".join(
+            f"« {_nom_difficulte(d)} » : {d['erreurs']} erreur(s) sur "
+            f"{d['total']} questions" for d in (faibles + a_surveiller)[:3])
         interpretation = (
             f"Sur l'ensemble de tes exercices du niveau {n}, les erreurs "
             f"se répètent ici : {details}. Ce constat ne suffit pas à "
@@ -382,6 +399,13 @@ def _conseil_n1_n6(g):
             f"Continue à t'entraîner au niveau {n} : {nb}/"
             f"{MINIMUM_QUESTIONS_N1_N6} questions évaluées sans correction. "
             f"Il en faut au moins {MINIMUM_QUESTIONS_N1_N6} pour un conseil fiable.")
+    elif statut == "encourageant" and a_surveiller:
+        noms = ", ".join(
+            f"« {_nom_difficulte(d)} » ({d['total'] - d['erreurs']} réussie(s) "
+            f"sur {d['total']})" for d in a_surveiller)
+        proposition = (
+            f"Tu as réussi {taux} % des questions. Tu peux envisager le "
+            f"niveau {n + 1}. À surveiller : {noms}.")
     elif statut == "encourageant":
         proposition = (
             f"Tu as réussi {taux} % des questions, sans notion faible. "
@@ -401,6 +425,9 @@ def _conseil_n1_n6(g):
             f"Ton taux de réussite est de {taux} %. Il faut 80 % pour "
             f"envisager le niveau suivant. Continue au niveau {n} : refais "
             "des séries pour consolider.")
+        if a_surveiller:
+            proposition += " Travaille en priorité " + ", ".join(
+                f"« {_nom_difficulte(d)} »" for d in a_surveiller) + "."
     return constat, interpretation, proposition
 
 
