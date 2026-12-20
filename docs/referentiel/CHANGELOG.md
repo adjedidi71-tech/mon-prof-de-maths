@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-20 — N1-N5 : réponses avant correction, règle intermédiaire, bilan plus clair
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 bis.
+- Règle ou décision : en N1-N5, les réponses écrites avant l'ouverture de la correction et celles d'une première vérification incomplète comptent (case vide = fausse) ; règle intermédiaire pour la notion faible ; présentation du bilan.
+- Ancienne formulation : exercice exclu dès la correction ouverte ou la vérification incomplète ; toute notion faible bloquait (règle du 20/12 matin).
+- Nouvelle formulation : voir § 11 bis.
+- Raison : questions indépendantes en N1-N5 ; éviter qu'un seul exercice à 2/4 retienne un bon élève.
+- Validation : Amor, le 20/12/2026 (choix a ; points 1a, 1c, 1d, 1e, 1f, 2 « règle intermédiaire », 4, 5 ; 1b choix A).
+- Conséquences code et tests : app.py, mathicap_adaptatif.py, mathicap_tableau_bilan.py ; test_avant_correction_n1_n5_20261220.py.
+- Mise en œuvre : commit db6e4ed sur la branche de test, à fusionner après le test d'Amor.
+
 ### 2026-12-20 — Diagnostic N1-N6 : seuil, notions faibles, opérations N1-N2
 - Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11.
 - Règle ou décision : conseil seulement à partir de 20 questions autonomes ; notions faibles repérées sur tout l'historique du niveau ; faible = au moins 4 questions et au moins 50 % d'erreurs ; une notion faible empêche le conseil « niveau suivant » ; opérations N1-N2 affichées ; pondération reportée à un lot séparé.

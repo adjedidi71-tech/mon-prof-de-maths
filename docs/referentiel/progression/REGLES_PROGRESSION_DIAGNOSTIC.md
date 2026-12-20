@@ -380,3 +380,12 @@ Ajout après l'évaluation du diagnostic (3 séries de 3 exercices par niveau, c
 - Textes : plus de « problèmes » ni de « difficultés observées » quand il n'y en a pas. Sans notion faible et sous 80 % : « Ton taux de réussite est de 62 %. Il faut 80 % pour envisager le niveau suivant. Continue au niveau 2 : refais des séries pour consolider. »
 - N7-N9 : inchangés.
 
+### 11 bis. Décisions complémentaires du 20 décembre 2026 (N1 à N5)
+
+Validées par Amor le 20/12/2026. N6 à N9 inchangés.
+
+- **Réponses avant correction (choix a)** : en N1-N5 du chapitre 1, ce que l'élève avait écrit au moment d'ouvrir la correction compte dans le diagnostic. Les cases sont figées au premier clic ; une réponse modifiée ensuite est ignorée. Une case vide à ce moment-là compte **fausse** ; une case illisible (« d ») n'est pas comptée. Les anciennes séries ne sont pas recalculées.
+- **Première vérification incomplète** : en N1-N5, elle compte ; une case vide reste non réussie.
+- **Règle intermédiaire** (remplace C2/C3 pour N1-N5) : une notion faible (≥ 4 questions, ≥ 50 % d'erreurs) **bloque** le niveau suivant si l'échec est net (≥ 75 % d'erreurs, ex. 1/4) ou s'il se confirme sur au moins 8 questions ; sinon (ex. 2/4 sur un seul exercice) elle est **signalée** (« À surveiller »). En N6, toute notion faible bloque.
+- **Mon bilan de compétences (N1-N5)** : « Questions réussies », « Exercices évalués sur … travaillés », « Correction consultée » ; colonnes Q1-Q4 ; 📖 sur un exercice dont la correction a été ouverte ; case coupée en diagonale pour une division euclidienne à moitié juste (question comptée fausse) ; « Comment sont calculés mes résultats ? » en 3 lignes au plus ; tableau des notions masqué en N1-N2 (le tableau des opérations suffit) ; « Lot 1 (12/11) » retiré. Choix A d'Amor : un seul tableau, pas de deux boutons.
+
