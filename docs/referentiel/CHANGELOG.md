@@ -33,6 +33,26 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-20 — Diagnostic N1-N6 : seuil, notions faibles, opérations N1-N2
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11.
+- Règle ou décision : conseil seulement à partir de 20 questions autonomes ; notions faibles repérées sur tout l'historique du niveau ; faible = au moins 4 questions et au moins 50 % d'erreurs ; une notion faible empêche le conseil « niveau suivant » ; opérations N1-N2 affichées ; pondération reportée à un lot séparé.
+- Ancienne formulation : (code) conseil dès 10 questions ; notion faible = au moins 5 questions et 3 erreurs, sur les 12 derniers exercices.
+- Nouvelle formulation : voir § 11.
+- Raison : évaluation du 20/12 : une notion réussie 1 fois sur 4 restait cachée et l'appli conseillait de monter (26 cas sur 180) ; texte du conseil contradictoire.
+- Validation : Amor, le 20/12/2026, en suivant les recommandations C1 b, C2 b, C3 a, C4 b, C5 c.
+- Conséquences code et tests : mathicap_adaptatif.py, mathicap_tableau_bilan.py ; test_diagnostic_n1_n6_20261220.py.
+- Mise en œuvre : commit ac1c5dd sur la branche de test, à fusionner après le test d'Amor.
+
+### 2026-12-20 — Tirage N1/N2 : un sac par niveau
+- Document : — (correction de bug).
+- Règle ou décision : N1 et N2 ont chacun leur propre sac de tirage en rotation.
+- Ancienne formulation : clé commune « competences » (KeyError si N1 puis N2 dans la même session).
+- Nouvelle formulation : clés « N1 … » et « N2 … » ; un élément étranger au sac est ignoré.
+- Raison : bug trouvé le 20/12 et reproduit par Amor.
+- Validation : Amor, le 20/12/2026 (« il faut le corriger, vas y », puis « test ok, tu peux fusionner »).
+- Conséquences code et tests : banque_n1_n6.py, banque_n1_competences.py, banque_n2_competences.py ; test_sac_n1_n2_20261220.py.
+- Mise en œuvre : faite (PR #22, 36f9124).
+
 ### 2026-12-18 — Reste imposé difficile au N5
 - Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 10, point 6.
 - Règle ou décision : la version facile du reste imposé (3 et 5, reste 2) est au N4 ; le N5 reçoit une version difficile : deux diviseurs à 2 chiffres ayant un diviseur commun, nombres plus grands, bornes variées.

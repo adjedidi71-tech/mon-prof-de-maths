@@ -366,3 +366,17 @@ Les fichiers suivants ont été consultés sur la branche `main` le 3 décembre 
 - [mathicap_adaptatif.py](https://github.com/adjedidi71-tech/mon-prof-de-maths/blob/main/mathicap_adaptatif.py) — regroupement des questions, analyse des difficultés et conseils de progression.
 
 **Conclusion :** la séparation entre activité et réussite autonome, le comptage par questions, le seuil de 20 questions, le seuil de 80 % et la pondération de la récence sont des éléments essentiels à préserver. Le code actuel comporte déjà une partie du dispositif adaptatif, mais plusieurs écarts et décisions non tranchées doivent être clarifiés avant toute évolution.
+
+## 11. Décisions du 20 décembre 2026 — diagnostic N1 à N6
+
+Ajout après l'évaluation du diagnostic (3 séries de 3 exercices par niveau, correction consultée dans une série sur trois, simulation de 30 élèves). Les sections précédentes restent inchangées. Validé par Amor le 20/12/2026 (« je suis tes recommandations » : C1 b, C2 b, C3 a, C4 b, C5 c).
+
+- **Seuil** : aucun conseil de progression N1-N6 avant 20 questions autonomes (application de la règle du 3/12 ; le code en demandait 10).
+- **C1 b** : les notions faibles se repèrent sur **tout l'historique du niveau**, et non sur les 12 derniers exercices.
+- **C2 b** : une notion (N3-N6) ou une opération (N1-N2) est **faible** dès **4 questions** (un exercice) avec **au moins 50 % d'erreurs**. Exemple : 2 justes sur 4 → faible ; 3 sur 4 → non.
+- **C3 a** : une notion faible **empêche** le conseil « niveau suivant », même si le taux global atteint 80 % ; le conseil nomme la ou les notions (3 au plus).
+- **C4 b** : la pondération (réponses récentes plus fortes) fera l'objet d'un **lot séparé** ; la formule reste à valider.
+- **C5 c** : en N1-N2, la réussite **par opération** (addition, diviseurs, etc.) apparaît dans « Mon conseil pour progresser » (opérations faibles) et dans « Mon bilan de compétences » (toutes les opérations).
+- Textes : plus de « problèmes » ni de « difficultés observées » quand il n'y en a pas. Sans notion faible et sous 80 % : « Ton taux de réussite est de 62 %. Il faut 80 % pour envisager le niveau suivant. Continue au niveau 2 : refais des séries pour consolider. »
+- N7-N9 : inchangés.
+
