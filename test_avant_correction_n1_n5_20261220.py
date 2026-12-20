@@ -168,3 +168,66 @@ class TestRegleIntermediaire(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPremieresReponses(unittest.TestCase):
+    """Règle du 20/12 après-midi : première réponse de chaque case, vérifiée
+    avant l'ouverture de la correction (remplace le point 4)."""
+
+    def setUp(self):
+        from mathicap_tableau_bilan import (CLE_PREMIERES_REPONSES,
+                                            noter_premieres_reponses)
+        self.cle, self.noter = CLE_PREMIERES_REPONSES, noter_premieres_reponses
+        self.ex = exercice_n1()
+        self.ids = [c["id"] for c in self.ex["champs_reponse"]]
+        self.bonnes = justes(self.ex)
+
+    def score(self, toutes, evenement="verification"):
+        res = bilan([self.ex], {self.cle: toutes},
+                    [ev(1, evenement, False, {})])
+        return res["bonnes"], res["total"], res["points"]
+
+    def test_case_vide_remplie_puis_verifiee_compte_juste(self):
+        s1 = dict(self.bonnes, **{self.ids[2]: "", self.ids[3]: ""})
+        toutes = self.noter(None, 1, self.ex, s1)
+        toutes = self.noter(toutes, 1, self.ex, self.bonnes)
+        self.assertEqual(self.score(toutes)[:2], (4, 4))
+
+    def test_reponse_fausse_corrigee_reste_fausse(self):
+        s1 = dict(self.bonnes, **{self.ids[0]: "123456"})
+        toutes = self.noter(None, 1, self.ex, s1)
+        self.assertIsNone(self.noter(toutes, 1, self.ex, self.bonnes))
+        self.assertEqual(self.score(toutes)[:2], (3, 4))
+
+    def test_case_vide_a_l_ouverture_de_la_correction_fausse(self):
+        s1 = dict(self.bonnes, **{self.ids[3]: ""})
+        toutes = self.noter(None, 1, self.ex, s1)
+        toutes = self.noter(toutes, 1, self.ex, s1, correction=True)
+        # Remplie après la correction : ignorée.
+        self.assertIsNone(self.noter(toutes, 1, self.ex, self.bonnes))
+        b, t, pts = self.score(toutes)
+        self.assertEqual((b, t), (3, 4))
+        self.assertEqual(pts[0]["cases"][3], "vide")
+
+    def test_correction_avant_toute_verification(self):
+        s1 = dict(self.bonnes, **{self.ids[1]: "d", self.ids[2]: ""})
+        toutes = self.noter(None, 1, self.ex, s1, correction=True)
+        b, t, pts = self.score(toutes, "correction")
+        self.assertEqual((b, t), (2, 3))  # « d » non comptée, vide fausse
+        self.assertTrue(pts[0]["avant_correction"])
+
+    def test_detail_reponses(self):
+        from mathicap_tableau_bilan import lignes_detail
+        s1 = dict(self.bonnes, **{self.ids[0]: "7"})
+        toutes = self.noter(None, 1, self.ex, s1)
+        res = bilan([self.ex], {self.cle: toutes,
+                                "1": {"type": "banque", "champs": self.bonnes}},
+                    [ev(1, "verification", True, s1)])
+        lignes = lignes_detail(res["points"][0]["detail"])
+        self.assertEqual(lignes[0]["Réponse comptée"], "7")
+        self.assertEqual(lignes[0]["Ta réponse actuelle"], lignes[0]["Réponse attendue"])
+        self.assertEqual(lignes[0]["Résultat"], "× fausse")
+
+    def test_n6_ignore(self):
+        ex6 = exercice_niveau("Priorités opératoires", 6)
+        self.assertIsNone(self.noter(None, 1, ex6, justes(ex6)))

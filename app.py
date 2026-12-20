@@ -6170,36 +6170,37 @@ def _mc_diag_bascule_correction(cle, identifiant):
         except (ValueError, IndexError, TypeError):
             st.session_state["mc_diag_erreur_premier_evenement"] = True
             return
-        _mc_figer_avant_correction(numero, exercice)
+        _mc_noter_premieres_reponses(numero, exercice, correction=True)
         if not _mc_diag_enregistrer(numero, "correction", exercice):
             return
     _mc_correction_basculer(cle)
 
 
-def _mc_figer_avant_correction(numero, exercice):
-    """N1-N5 (décision d'Amor du 20/12/2026) : fige les cases à l'ouverture.
+def _mc_noter_premieres_reponses(numero, exercice, saisies=None, *, correction=False):
+    """N1-N5 (décisions d'Amor du 20/12/2026) : première réponse de chaque case.
 
-    Seul le premier clic compte ; une réponse modifiée ensuite est ignorée
-    par le diagnostic. Un échec d'écriture n'empêche pas d'ouvrir la
-    correction : l'exercice est alors simplement exclu, comme avant.
+    À chaque vérification, une case remplie pour la première fois est notée
+    (une réponse déjà notée n'est jamais remplacée). Au premier clic sur
+    « Voir la correction », les cases encore absentes sont notées telles
+    quelles (vide ou illisible) et la fiche est fermée : plus rien ne change.
+    Un échec d'écriture n'empêche ni la vérification ni la correction.
     """
-    from mathicap_tableau_bilan import (CLE_AVANT_CORRECTION,
-                                        avant_correction_admis)
-    if not avant_correction_admis(exercice):
-        return
+    from mathicap_tableau_bilan import (CLE_PREMIERES_REPONSES,
+                                        noter_premieres_reponses)
     sauvegardes = _mc_sim_cache_reponses()
     if not isinstance(sauvegardes, dict) or sauvegardes.get(_MC_DIAG_MARQUEUR) is not True:
         return
-    figees = sauvegardes.get(CLE_AVANT_CORRECTION)
-    figees = dict(figees) if isinstance(figees, dict) else {}
-    if str(numero) in figees:
+    if saisies is None:
+        reponse = sauvegardes.get(str(numero))
+        saisies = reponse.get("champs") if isinstance(reponse, dict) else None
+    toutes = noter_premieres_reponses(
+        sauvegardes.get(CLE_PREMIERES_REPONSES), numero, exercice, saisies,
+        correction=correction)
+    if toutes is None:
         return
-    reponse = sauvegardes.get(str(numero))
-    champs = reponse.get("champs") if isinstance(reponse, dict) else None
-    figees[str(numero)] = dict(champs) if isinstance(champs, dict) else {}
     try:
         sauvegarder_reponse(st.session_state.get("code_actuel"),
-                            CLE_AVANT_CORRECTION, figees)
+                            CLE_PREMIERES_REPONSES, toutes)
     except Exception:
         pass
 
@@ -8240,6 +8241,8 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                 ):
                                     st.error("Diagnostic indisponible : vérification reportée.")
                                     st.stop()
+                                _mc_noter_premieres_reponses(
+                                    numero, exercice, saisies_premier_clic)
                                 st.session_state[cle_visible] = True
                                 # Règle commune (mathicap_saisie) : identique aux
                                 # exercices similaires et au diagnostic.
