@@ -389,3 +389,12 @@ Validées par Amor le 20/12/2026. N6 à N9 inchangés.
 - **Règle intermédiaire** (remplace C2/C3 pour N1-N5) : une notion faible (≥ 4 questions, ≥ 50 % d'erreurs) **bloque** le niveau suivant si l'échec est net (≥ 75 % d'erreurs, ex. 1/4) ou s'il se confirme sur au moins 8 questions ; sinon (ex. 2/4 sur un seul exercice) elle est **signalée** (« À surveiller »). En N6, toute notion faible bloque.
 - **Mon bilan de compétences (N1-N5)** : « Questions réussies », « Exercices évalués sur … travaillés », « Correction consultée » ; colonnes Q1-Q4 ; 📖 sur un exercice dont la correction a été ouverte ; case coupée en diagonale pour une division euclidienne à moitié juste (question comptée fausse) ; « Comment sont calculés mes résultats ? » en 3 lignes au plus ; tableau des notions masqué en N1-N2 (le tableau des opérations suffit) ; « Lot 1 (12/11) » retiré. Choix A d'Amor : un seul tableau, pas de deux boutons.
 
+### 11 ter. Après le test d'Amor du 20 décembre 2026 (N1 à N5)
+
+Validé par Amor le 20/12/2026. Remplace le point « première vérification incomplète » du § 11 bis.
+
+- **Première réponse de chaque case** : on compte, case par case, la première réponse écrite, à condition qu'elle ait été vérifiée avant l'ouverture de la correction. Une réponse fausse reste fausse même si elle est corrigée ensuite. Une case vide à la vérification, puis remplie et vérifiée avant l'ouverture de la correction, compte avec sa réponse (la vérification n'a dit que « Réponse manquante »). Une case encore vide à l'ouverture de la correction compte fausse. Division euclidienne : même règle pour le quotient et pour le reste ; la question est juste si les deux premières réponses sont justes.
+- **Répartition** : ✓ vert juste · × rouge fausse · ○ orange vide, comptée fausse · gris illisible, non comptée · case coupée pour une division euclidienne à moitié juste · 📖 correction ouverte avant la vérification.
+- **Détail d'un exercice** : réponse comptée, réponse actuelle et réponse attendue, question par question.
+- Sous-titre du bilan : « Tes premières réponses, avant vérification ou consultation de la correction ».
+

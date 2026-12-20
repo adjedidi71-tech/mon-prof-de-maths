@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-20 — N1-N5 : première réponse de chaque case (après test)
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 ter.
+- Règle ou décision : première réponse de chaque case, vérifiée avant la correction ; symbole ○ pour une case vide ; détail d'un exercice ; sous-titre.
+- Ancienne formulation : (§ 11 bis) une case vide à la première vérification reste non réussie.
+- Nouvelle formulation : voir § 11 ter.
+- Raison : test d'Amor (S2 Ex1 : Q3 et Q4 laissées vides, puis remplies justes avant la correction, comptées fausses).
+- Validation : Amor, le 20/12/2026 (« 1 oui je valide », « les trois … je suis d'accord »).
+- Conséquences code et tests : app.py, mathicap_tableau_bilan.py ; test_avant_correction_n1_n5_20261220.py.
+- Mise en œuvre : commit sur la branche de test (PR #24), à fusionner après le test d'Amor.
+
 ### 2026-12-20 — N1-N5 : réponses avant correction, règle intermédiaire, bilan plus clair
 - Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 bis.
 - Règle ou décision : en N1-N5, les réponses écrites avant l'ouverture de la correction et celles d'une première vérification incomplète comptent (case vide = fausse) ; règle intermédiaire pour la notion faible ; présentation du bilan.
