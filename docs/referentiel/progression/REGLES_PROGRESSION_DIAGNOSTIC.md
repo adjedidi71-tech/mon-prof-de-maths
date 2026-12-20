@@ -394,7 +394,7 @@ Validées par Amor le 20/12/2026. N6 à N9 inchangés.
 Validé par Amor le 20/12/2026. Remplace le point « première vérification incomplète » du § 11 bis.
 
 - **Première réponse de chaque case** : on compte, case par case, la première réponse écrite, à condition qu'elle ait été vérifiée avant l'ouverture de la correction. Une réponse fausse reste fausse même si elle est corrigée ensuite. Une case vide à la vérification, puis remplie et vérifiée avant l'ouverture de la correction, compte avec sa réponse (la vérification n'a dit que « Réponse manquante »). Une case encore vide à l'ouverture de la correction compte fausse. Division euclidienne : même règle pour le quotient et pour le reste ; la question est juste si les deux premières réponses sont justes.
-- **Répartition** : ✓ vert juste · × rouge fausse · ○ orange vide, comptée fausse · gris illisible, non comptée · case coupée pour une division euclidienne à moitié juste · 📖 correction ouverte avant la vérification.
+- **Répartition** : ✓ vert juste · × rouge fausse · ○ orange vide, comptée fausse · gris illisible, non comptée · case coupée pour une division euclidienne à moitié juste · 📖 réponse modifiée après l'ouverture de la correction (affiché seulement dans ce cas, précision d'Amor du 20/12 soir).
 - **Détail d'un exercice** : réponse comptée, réponse actuelle et réponse attendue, question par question.
 - Sous-titre du bilan : « Tes premières réponses, avant vérification ou consultation de la correction ».
 
