@@ -4376,8 +4376,8 @@ if est_connecte and st.query_params.get("vue") == "profil":
             if _pct_autonome is not None else "Pas encore évaluée"
         )
         _autonome_note = (
-            f"{_exos_autonomes} exercice(s) · premières réponses, sans correction "
-            "préalable (en N1-N5, aussi ce qui était écrit avant d'ouvrir la correction)."
+            f"{_exos_autonomes} exercice(s) · tes premières réponses, avant "
+            "vérification ou consultation de la correction."
             if _questions_autonomes else
             "Aucune première vérification autonome complète pour cette sélection."
         )
@@ -4395,12 +4395,6 @@ if est_connecte and st.query_params.get("vue") == "profil":
             f' style="width:{_pct_autonome or 0}%"></div></div>'
             f'<div class="mc-prog-note">{_autonome_note}</div>'
             '</div>'
-        )
-        st.caption(
-            "Le diagnostic utilise les questions pédagogiques des séries "
-            "conservées et les premières réponses autonomes. "
-            "Les séries supprimées et les anciennes tentatives sans suivi "
-            "n'entrent pas dans ce calcul."
         )
         # Le même conseil que dans « Mes séries », seulement lorsqu'un
         # chapitre et un niveau uniques sont sélectionnés.
@@ -4420,7 +4414,7 @@ if est_connecte and st.query_params.get("vue") == "profil":
 
     # Statistiques historiques conservées et accessibles, mais repliées.
     if statistiques is not None:
-        with st.expander("Statistiques générales", expanded=False, key="mc_profile_statistiques_detail"):
+        with st.expander("Statistiques générales (tous chapitres et niveaux)", expanded=False, key="mc_profile_statistiques_detail"):
             nb_total = statistiques["exercices_total"]
             nb_renseignes = statistiques["exercices_avec_reponse"]
             nb_bonnes = statistiques["bonnes_verifiees"]
