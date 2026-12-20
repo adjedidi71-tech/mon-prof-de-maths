@@ -10,6 +10,30 @@ from collections import defaultdict
 from mathicap_competences import competences_par_question
 from mathicap_saisie import groupes_questions
 
+# Lot « diagnostic N1-N6 » (validé par Amor le 20/12/2026) :
+# 20 questions autonomes au minimum avant un conseil (règle du 3/12) ;
+# notions et opérations repérées sur TOUT l'historique du niveau (C1 b) ;
+# faible = au moins 4 questions et au moins 50 % d'erreurs (C2 b) ;
+# une notion faible empêche le conseil « niveau suivant » (C3 a).
+MINIMUM_QUESTIONS_N1_N6 = 20
+MINIMUM_QUESTIONS_NOTION_N1_N6 = 4
+
+
+def _libelle_operation(code):
+    """Libellé d'une compétence N1-N2 (« N1-DVS » → « Diviseurs »), sinon None."""
+    if not isinstance(code, str) or not code.startswith(("N1-", "N2-")):
+        return None
+    try:
+        if code.startswith("N1-"):
+            from banque_n1_competences import COMPETENCES_N1 as repertoire
+        else:
+            from banque_n2_competences import COMPETENCES_N2 as repertoire
+    except ImportError:
+        return None
+    fiche = repertoire.get(code)
+    libelle = fiche.get("libelle") if isinstance(fiche, dict) else None
+    return libelle if isinstance(libelle, str) and libelle.strip() else None
+
 
 def questions_pedagogiques(exercice, resultats_champs):
     """Retourne (questions, presence_libre, fiable_numero).
@@ -59,6 +83,11 @@ def questions_pedagogiques(exercice, resultats_champs):
         competence = champ.get("mathicap_competence")
         if isinstance(competence, str) and competence.strip():
             g["competences"].add(competence.strip()[:100])
+        else:
+            # N1-N2 : chaque case porte le code de son opération (« N1-ADD »).
+            operation = _libelle_operation(champ.get("competence"))
+            if operation:
+                g["competences"].add(operation)
     # Les métadonnées pédagogiques explicites sont prioritaires.
     # Le répertoire contrôlé prend le relais pour les modèles du chapitre
     # Opérations (schémas historiques et banque du 1/12/2026) ; pas de
@@ -164,13 +193,19 @@ def resumer_questions(points):
             "competences": dict(competences), "notions": dict(notions)}
 
 
-def _difficultes_significatives(agregat, minimum=5, nature="etape"):
-    """Repère des difficultés répétées, jamais une erreur isolée."""
+def _difficultes_significatives(agregat, minimum=5, nature="etape",
+                                erreurs_minimum=3):
+    """Repère des difficultés répétées, jamais une erreur isolée.
+
+    N7-N9 : au moins 5 questions et 3 erreurs. N1-N6 (20/12/2026) : au
+    moins 4 questions (un exercice) et au moins 50 % d'erreurs.
+    """
     return sorted(
         [{"label": label, "total": g["total"],
           "erreurs": g["total"] - g["bonnes"], "nature": nature}
          for label, g in agregat.items()
-         if g["total"] >= minimum and g["total"] - g["bonnes"] >= 3
+         if g["total"] >= minimum
+         and g["total"] - g["bonnes"] >= erreurs_minimum
          and 2 * (g["total"] - g["bonnes"]) >= g["total"]],
         key=lambda x: (x["erreurs"] / x["total"], x["erreurs"]), reverse=True,
     )
@@ -237,10 +272,19 @@ def analyser_bilan(points):
                 recents["etapes"], nature="etape")
             difficultes = familles + etapes
         else:
-            notions = {f"Notion : {nom}": v
-                       for nom, v in recents["notions"].items()}
-            difficultes = familles + _difficultes_significatives(
-                notions, nature="notion")
+            # N1-N6 : tout l'historique du niveau (C1 b), seuils du 20/12.
+            # En N1-N2, l'opération (plus précise) remplace la notion.
+            reglage = {"minimum": MINIMUM_QUESTIONS_NOTION_N1_N6,
+                       "erreurs_minimum": 1}
+            familles = _difficultes_significatives(
+                stats["competences"], nature="famille", **reglage)
+            if stats["competences"]:
+                difficultes = familles
+            else:
+                notions = {f"Notion : {nom}": v
+                           for nom, v in stats["notions"].items()}
+                difficultes = familles + _difficultes_significatives(
+                    notions, nature="notion", **reglage)
         apres = [p for p in lignes if p.get("entrainement_cible")]
         avant = [p for p in lignes if not p.get("entrainement_cible")]
         avant_stats = resumer_questions(avant)
@@ -262,7 +306,7 @@ def analyser_bilan(points):
             else:
                 eligible = "progression_envisageable"
         else:
-            if stats["questions"] < 10:
+            if stats["questions"] < MINIMUM_QUESTIONS_N1_N6:
                 eligible = "echantillon_insuffisant"
             elif taux is not None and taux >= .8 and not difficultes:
                 eligible = "encourageant"
@@ -304,10 +348,68 @@ def _fragilite_resolution_finale(g):
             "constitue à lui seul un blocage de progression.")
 
 
+def _nom_difficulte(d):
+    label = d["label"]
+    return label[len("Notion : "):] if label.startswith("Notion : ") else label
+
+
+def _conseil_n1_n6(g):
+    """N1-N6 (lot du 20/12/2026) : textes sans contradiction, notions nommées."""
+    s = g["stats"]
+    n = g["niveau"]
+    nb = s["questions"]
+    bonnes = s["questions_bonnes"]
+    taux = round(100 * bonnes / nb) if nb else 0
+    constat = (f"Niveau {n} : {bonnes}/{nb} questions "
+               f"automatiquement évaluables réussies ({taux} %) "
+               f"sur {len(g['points'])} exercice(s) suivi(s).")
+    faibles = g["difficultes"][:3]
+    details = " ; ".join(
+        f"« {_nom_difficulte(d)} » : {d['erreurs']} erreur(s) sur "
+        f"{d['total']} questions" for d in faibles)
+    if faibles:
+        interpretation = (
+            f"Sur l'ensemble de tes exercices du niveau {n}, les erreurs "
+            f"se répètent ici : {details}. Ce constat ne suffit pas à "
+            "identifier la cause des erreurs.")
+    else:
+        interpretation = (
+            "Aucune notion faible n'a été repérée : au moins la moitié des "
+            "questions de chaque notion sont réussies.")
+    statut = g["statut"]
+    if statut == "echantillon_insuffisant":
+        proposition = (
+            f"Continue à t'entraîner au niveau {n} : {nb}/"
+            f"{MINIMUM_QUESTIONS_N1_N6} questions évaluées sans correction. "
+            f"Il en faut au moins {MINIMUM_QUESTIONS_N1_N6} pour un conseil fiable.")
+    elif statut == "encourageant":
+        proposition = (
+            f"Tu as réussi {taux} % des questions, sans notion faible. "
+            f"Tu peux envisager le niveau {n + 1}, tout en continuant à "
+            "consolider tes acquis.")
+    elif faibles:
+        noms = ", ".join(f"« {_nom_difficulte(d)} »" for d in faibles)
+        proposition = f"Reste au niveau {n} pour le moment. Retravaille d'abord {noms}."
+        if taux >= 80:
+            proposition += (
+                f" Ton taux de réussite ({taux} %) est bon, mais "
+                + ("cette notion doit" if len(faibles) == 1 else "ces notions doivent")
+                + " d'abord être mieux réussie" + ("" if len(faibles) == 1 else "s")
+                + " avant le niveau suivant.")
+    else:
+        proposition = (
+            f"Ton taux de réussite est de {taux} %. Il faut 80 % pour "
+            f"envisager le niveau suivant. Continue au niveau {n} : refais "
+            "des séries pour consolider.")
+    return constat, interpretation, proposition
+
+
 def conseil_argumente(g):
     """Conseil actionnable : réussite, fragilités, réserve et prochaine étape."""
     s = g["stats"]
     n = g["niveau"]
+    if n <= 6:
+        return _conseil_n1_n6(g)
     nb = s["questions"]
     taux = round(100 * s["questions_bonnes"] / nb) if nb else 0
     constat = (f"Niveau {n} : {s['questions_bonnes']}/{nb} questions "

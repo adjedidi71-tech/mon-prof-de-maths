@@ -441,9 +441,12 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
     # Conserver les tableaux de diagnostic détaillés et les actions existantes.
     st.markdown("##### Mes points forts et difficultés")
     if stats["competences"]:
-        st.markdown("**Types de tâches mathématiques**")
+        operations = g["niveau"] <= 2
+        colonne = "Opération" if operations else "Type de tâche"
+        st.markdown("**Réussite par opération**" if operations
+                    else "**Types de tâches mathématiques**")
         st.dataframe([
-            {"Type de tâche": nom,
+            {colonne: nom,
              "Partie notée correcte": f"{v['bonnes']}/{v['total']}",
              "Erreurs": v["total"] - v["bonnes"]}
             for nom, v in sorted(stats["competences"].items())
@@ -512,7 +515,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
     cible = g["cible"]
     if (cible and g["statut"] in ("a_consolider", "echantillon_insuffisant")
             and cible["chapitre"] == "1. Opérations"):
-        st.caption("Exercices ciblés : même modèle et même niveau que le problème "
+        st.caption("Exercices ciblés : même modèle et même niveau que l'exercice "
                    "où cette difficulté a été observée. Ils permettront une "
                    "nouvelle première vérification autonome.")
         if st.button("Générer 3 exercices pour m'améliorer",
