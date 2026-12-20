@@ -14,6 +14,7 @@ from mathicap_historique import id_modele_pour_niveau
 from mathicap_saisie import groupes_questions as _mc_groupes_questions
 from mathicap_saisie import statut_groupe
 from mathicap_questions_en_ligne import plan_questions_en_ligne
+from mathicap_protection_saisie import est_vide, trier_vidages, vidage_a_proteger
 from mathicap_defilement import demander_retour_carte, monter_defilement_series
 from mathicap_saisie import (MESSAGE_FORMAT, INVALIDE, bilan_champs, lire_nombre,
                              message_saisie_invalide, saisies_invalides,
@@ -7289,10 +7290,32 @@ def enregistrer_reponses_banque_auto(numero, champ_id):
         return
 
     cle = f"banque_{version}_{numero}_{champ_id}"
+    valeur = st.session_state.get(cle, "")
+    # Protection validée le 20/12/2026 : un vidage n'est jamais écrit tout de
+    # suite. Il est mis en attente et traité au début de l'affichage suivant
+    # (_mc_traiter_vidages_en_attente) : un seul vidage = geste de l'élève,
+    # plusieurs vidages au même moment = effacement involontaire, annulé.
+    cache = _mc_sim_cache_reponses()
+    enregistre = cache.get(str(numero)) if isinstance(cache, dict) else None
+    champs_enregistres = (
+        enregistre.get("champs") if isinstance(enregistre, dict) else None
+    )
+    valeur_enregistree = (
+        champs_enregistres.get(champ_id, "")
+        if isinstance(champs_enregistres, dict) else ""
+    )
+    if vidage_a_proteger(valeur, valeur_enregistree):
+        st.session_state.setdefault("_mc_vidages_en_attente", []).append({
+            "code": code, "version": version, "numero": numero,
+            "champ_id": champ_id, "cle": cle, "enregistree": valeur_enregistree,
+        })
+        return
+    _mc_ecrire_champ_banque(code, version, numero, champ_id, valeur)
+
+
+def _mc_ecrire_champ_banque(code, version, numero, champ_id, valeur):
     try:
-        confirme = sauvegarder_reponse(
-            code, numero, st.session_state.get(cle, ""), champ_id=champ_id
-        )
+        confirme = sauvegarder_reponse(code, numero, valeur, champ_id=champ_id)
         if not confirme:
             st.session_state["erreur_sauvegarde"] = True
             return
@@ -7301,6 +7324,33 @@ def enregistrer_reponses_banque_auto(numero, champ_id):
         st.session_state[f"mc_original_resultats_visibles_{version}_{numero}"] = False
     except Exception:
         st.session_state["erreur_sauvegarde"] = True
+
+
+def _mc_traiter_vidages_en_attente():
+    """À appeler avant l'affichage des cases (aucun widget encore créé)."""
+    en_attente = st.session_state.pop("_mc_vidages_en_attente", None)
+    if not en_attente:
+        return
+    code = st.session_state.get("code_actuel")
+    version = st.session_state.get("serie_version", 0)
+    a_enregistrer, a_annuler = trier_vidages(en_attente)
+    for vidage in a_enregistrer:
+        if vidage.get("code") != code or vidage.get("version") != version:
+            continue  # Série changée entre-temps : on ne touche à rien.
+        valeur = st.session_state.get(vidage["cle"], "")
+        if not est_vide(valeur):
+            continue  # Case déjà remplie à nouveau (et sauvegardée).
+        _mc_ecrire_champ_banque(
+            code, version, vidage["numero"], vidage["champ_id"], valeur
+        )
+    restaurees = 0
+    for vidage in a_annuler:
+        if vidage.get("code") != code or vidage.get("version") != version:
+            continue
+        st.session_state[vidage["cle"]] = vidage["enregistree"]
+        restaurees += 1
+    if restaurees:
+        st.session_state["mc_vidages_annules"] = restaurees
 import random
 def generer_exercice_groq(chapitre, partie, difficulte, type_exercice, nombre=1):
     import json
@@ -7621,6 +7671,7 @@ def _mathicap_historique_modeles_priorites(eleve_id, difficulte):
 
 if "exercices_actuels" not in st.session_state:
     st.session_state.exercices_actuels = []
+_mc_traiter_vidages_en_attente()
 if demande_generation:
         if (
             chapitre == "1. Opérations"
@@ -7808,7 +7859,16 @@ if page_mathicap == "Exercices":
 # Le fragment garde le défilement plus stable lors de la sauvegarde automatique.
 @st.fragment
 def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
+    # Avant toute case : une relance limitée au fragment ne repasse pas par
+    # l'appel placé en haut de page.
+    _mc_traiter_vidages_en_attente()
     with st.container(key="mathicap_zone_exercices_affichage"):
+        restaurees = st.session_state.pop("mc_vidages_annules", 0)
+        if restaurees:
+            st.warning(
+                f"{restaurees} cases se sont vidées en même temps sans action "
+                "de ta part. Tes réponses enregistrées ont été conservées."
+            )
         if st.session_state.pop("_mc_diag_entrainement_cree_v1", False):
             st.info("Trois exercices du même modèle et du même niveau ont été "
                     "générés pour retravailler ta difficulté. Les premières "
