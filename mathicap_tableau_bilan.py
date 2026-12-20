@@ -6,7 +6,75 @@ Les tentatives anciennes / partielles / après correction sont exclues du score.
 
 from html import escape
 from mathicap_diagnostic import premier_bilan, valeur_renseignee
-from mathicap_saisie import groupes_questions
+from mathicap_saisie import (groupes_questions, statuts_champs,
+                             statuts_questions, JUSTE, INVALIDE, MANQUANT)
+
+# Lot du 20/12/2026 (décision d'Amor, choix a) : en N1-N5 du chapitre 1, les
+# questions sont indépendantes ; ce que l'élève avait écrit en ouvrant la
+# correction compte comme une première réponse autonome. Une case vide à ce
+# moment-là compte fausse ; une case illisible n'est pas comptée. Le contenu
+# des cases est figé au premier clic, sous cette clé du JSON « reponses ».
+CLE_AVANT_CORRECTION = "__mc_avant_correction_v1"  # version du 20/12 midi (relue)
+# Version de 20/12 après-midi (Amor) : première réponse de CHAQUE case,
+# notée à chaque vérification si la case était encore vide, puis fermée au
+# premier clic sur « Voir la correction » (cases encore vides = fausses).
+# {numero: {"champs": {id: valeur}, "correction": bool}}
+CLE_PREMIERES_REPONSES = "__mc_premieres_reponses_v1"
+CHAPITRE_AVANT_CORRECTION = "1. Opérations"
+NIVEAU_MAX_AVANT_CORRECTION = 5
+
+
+def avant_correction_admis(exercice):
+    """Vrai si les réponses écrites avant la correction comptent (N1-N5, ch. 1)."""
+    return (isinstance(exercice, dict)
+            and exercice.get("mathicap_chapitre") == CHAPITRE_AVANT_CORRECTION
+            and type(exercice.get("mathicap_niveau")) is int
+            and 1 <= exercice["mathicap_niveau"] <= NIVEAU_MAX_AVANT_CORRECTION
+            and exercice.get("reponse_attendue") is None
+            and bool(exercice.get("champs_reponse")))
+
+
+def cases_affichage(exercice, saisies):
+    """N1-N5 : état affiché de chaque question (choix A d'Amor, 20/12/2026).
+
+    'juste', 'faux', 'vide', 'illisible', ou pour deux cases jumelles dont une
+    seule est juste : 'moitie_faux' (l'autre fausse) / 'moitie_vide'.
+    """
+    if not avant_correction_admis(exercice) or not isinstance(saisies, dict):
+        return None
+    champs = [c for c in exercice["champs_reponse"]
+              if isinstance(c, dict) and c.get("type") != "texte_libre"]
+    par_id = {id(c): st for c, st in statuts_champs(champs, saisies)}
+    sortie = []
+    for groupe in groupes_questions(champs):
+        statuts = [par_id.get(id(c)) for c in groupe]
+        if any(x == INVALIDE for x in statuts):
+            sortie.append("illisible")
+        elif all(x is MANQUANT for x in statuts):
+            sortie.append("vide")
+        elif all(x is JUSTE for x in statuts):
+            sortie.append("juste")
+        elif len(groupe) > 1 and any(x is JUSTE for x in statuts):
+            sortie.append("moitie_vide" if any(x is MANQUANT for x in statuts)
+                          else "moitie_faux")
+        else:
+            sortie.append("faux")
+    return sortie
+
+
+def repartition_avant_correction(exercice, saisies):
+    """[True | False | None] par question ; None = illisible, non comptée.
+
+    Choix a (20/12/2026) : une question vide compte fausse.
+    """
+    if not avant_correction_admis(exercice) or not isinstance(saisies, dict):
+        return None
+    champs = [c for c in exercice["champs_reponse"]
+              if isinstance(c, dict) and c.get("type") != "texte_libre"]
+    if not champs:
+        return None
+    return [None if statut == INVALIDE else statut is JUSTE
+            for _, statut in statuts_questions(champs, saisies)]
 from mathicap_adaptatif import (analyser_bilan, questions_pedagogiques,
                                 conseil_argumente, resumer_questions)
 
@@ -121,6 +189,150 @@ def _etat_redaction_actuelle(exercice, reponses_sauvegardees):
     )
 
 
+def noter_premieres_reponses(toutes, numero, exercice, saisies, correction=False):
+    """Nouvelle valeur de CLE_PREMIERES_REPONSES, ou None si rien ne change.
+
+    Vérification : une case remplie pour la première fois est notée ; une
+    réponse déjà notée n'est jamais remplacée. Premier clic sur la correction :
+    les cases encore absentes sont notées telles quelles (vide, « d »…) et la
+    fiche est fermée. Fiche fermée : plus rien ne change.
+    """
+    from copy import deepcopy
+    from mathicap_saisie import valeur_renseignee
+    if not avant_correction_admis(exercice):
+        return None
+    toutes = deepcopy(toutes) if isinstance(toutes, dict) else {}
+    saisies = saisies if isinstance(saisies, dict) else {}
+    fiche = toutes.get(str(numero))
+    if not isinstance(fiche, dict) or not isinstance(fiche.get("champs"), dict):
+        fiche = {"champs": {}, "correction": False}
+    if fiche.get("correction") is True:
+        return None
+    change = False
+    for champ in exercice.get("champs_reponse") or []:
+        if not isinstance(champ, dict) or champ.get("type") == "texte_libre":
+            continue
+        cid = champ.get("id")
+        if not cid or cid in fiche["champs"]:
+            continue
+        valeur = saisies.get(cid, "")
+        if correction or valeur_renseignee(valeur):
+            fiche["champs"][cid] = valeur if isinstance(valeur, str) else str(valeur)
+            change = True
+    if correction:
+        fiche["correction"] = True
+        change = True
+    if not change:
+        return None
+    toutes[str(numero)] = fiche
+    return toutes
+
+
+def _premieres_reponses(reponses, numero):
+    """Premières réponses notées pour cet exercice (cases absentes = vides)."""
+    toutes = reponses.get(CLE_PREMIERES_REPONSES) if isinstance(reponses, dict) else None
+    fiche = toutes.get(str(numero)) if isinstance(toutes, dict) else None
+    champs = fiche.get("champs") if isinstance(fiche, dict) else None
+    return dict(champs) if isinstance(champs, dict) else None
+
+
+def _source_detail(exercice, comptees, actuelle):
+    """Données du détail d'un exercice N1-N5 (réponses comptées / actuelles)."""
+    if not avant_correction_admis(exercice):
+        return None
+    champs = actuelle.get("champs") if isinstance(actuelle, dict) else None
+    return {"exercice": exercice,
+            "comptees": comptees if isinstance(comptees, dict) else {},
+            "actuelles": champs if isinstance(champs, dict) else {}}
+
+
+def _texte(valeur):
+    if valeur is None or (isinstance(valeur, str) and not valeur.strip()):
+        return "(vide)"
+    if isinstance(valeur, (int, float)) and not isinstance(valeur, bool):
+        from mathicap_format import nombre_fr
+        return nombre_fr(valeur)
+    return str(valeur).replace(".", ",")
+
+
+SYMBOLES = {"juste": "✓ juste", "faux": "× fausse", "vide": "○ vide (fausse)",
+            "illisible": "— illisible (non comptée)",
+            "moitie_faux": "× une case sur deux", "moitie_vide": "× une case sur deux"}
+
+
+def lignes_detail(detail):
+    """Une ligne par question : réponse comptée, actuelle, attendue, résultat."""
+    if not isinstance(detail, dict):
+        return []
+    exercice = detail["exercice"]
+    champs = [c for c in exercice.get("champs_reponse") or []
+              if isinstance(c, dict) and c.get("type") != "texte_libre"]
+    etats = cases_affichage(exercice, detail["comptees"]) or []
+    lignes = []
+    for i, groupe in enumerate(groupes_questions(champs)):
+        def joindre(source):
+            return " ; ".join(_texte(source.get(c.get("id"))) for c in groupe)
+        lignes.append({
+            "Question": f"Q{i + 1}",
+            "Réponse comptée": joindre(detail["comptees"]),
+            "Ta réponse actuelle": joindre(detail["actuelles"]),
+            "Réponse attendue": " ; ".join(_texte(c.get("attendu")) for c in groupe),
+            "Résultat": SYMBOLES.get(etats[i], "") if i < len(etats) else "",
+        })
+    return lignes
+
+
+def _point_avant_correction(ev, serie, fiche, code):
+    """Point du diagnostic N1-N5 sans vérification complète.
+
+    - correction ouverte d'abord : cases figées au premier clic ;
+    - première vérification incomplète : cases de cette vérification
+      (décision d'Amor du 20/12/2026 : une case vide reste non réussie).
+    """
+    numero = ev.get("numero_exercice")
+    exercices = serie.get("exercices") or []
+    if type(numero) is not int or not 1 <= numero <= len(exercices):
+        return None
+    exercice = exercices[numero - 1]
+    reponses = serie.get("reponses") if isinstance(serie.get("reponses"), dict) else {}
+    premieres = _premieres_reponses(reponses, numero)
+    if premieres is not None:
+        saisies = premieres
+    elif ev.get("evenement") == "correction":
+        figees = reponses.get(CLE_AVANT_CORRECTION)
+        saisies = figees.get(str(numero)) if isinstance(figees, dict) else None
+    else:
+        saisies = ev.get("reponses_evaluables")
+    repartition = repartition_avant_correction(exercice, saisies)
+    if not repartition or all(r is None for r in repartition):
+        return None
+    # Les questions illisibles sont retirées APRÈS le regroupement pédagogique.
+    questions, texte_libre, numerotation = questions_pedagogiques(
+        exercice, [bool(r) for r in repartition])
+    if len(questions) != len(repartition):
+        return None
+    questions = [q for q, r in zip(questions, repartition) if r is not None]
+    comptees = [r for r in repartition if r is not None]
+    return {
+        "chapitre": exercice.get("mathicap_chapitre"),
+        "niveau": exercice["mathicap_niveau"], "serie": fiche.get("numero", "?"),
+        "numero": numero, "questions": repartition,
+        "bonnes": sum(comptees), "total": len(comptees),
+        "date": ev.get("enregistre_le") or "",
+        "questions_pedagogiques": questions,
+        "avec_texte_libre": texte_libre,
+        "redaction_actuellement_renseignee": None,
+        "numero_question_fiable": numerotation,
+        "notion": exercice.get("mathicap_partie"),
+        "exercice_id": exercice.get("id"),
+        "code_reprise": code, "serie_id": serie.get("id"),
+        "entrainement_cible": bool(exercice.get("mathicap_entrainement_cible_v1")),
+        "avant_correction": ev.get("evenement") == "correction",
+        "cases": cases_affichage(exercice, saisies),
+        "detail": _source_detail(exercice, saisies, reponses.get(str(numero))),
+    }
+
+
 def calculer_bilan(series_filtrees, evenements):
     """Sépare répartition par position, chapitres et niveaux ; non évalué != erreur."""
     index = {}
@@ -137,10 +349,26 @@ def calculer_bilan(series_filtrees, evenements):
         cle = str(ev.get("code_reprise") or "").upper()
         if cle not in index:
             continue
+        s, fiche = index[cle]
+        numero_ev = ev.get("numero_exercice")
+        exercice_ev = (s["exercices"][numero_ev - 1]
+                       if type(numero_ev) is int and 1 <= numero_ev <= len(s["exercices"])
+                       else None)
+        if (ev.get("evenement") == "correction"
+                or (ev.get("evenement") == "verification"
+                    and ev.get("complet") is not True)
+                or (ev.get("evenement") == "verification"
+                    and avant_correction_admis(exercice_ev)
+                    and _premieres_reponses(s.get("reponses"), numero_ev) is not None)):
+            point = _point_avant_correction(ev, s, fiche, cle)
+            if point is None:
+                nb_exclus += 1
+            else:
+                points.append(point)
+            continue
         if ev.get("evenement") != "verification" or ev.get("complet") is not True:
             nb_exclus += 1
             continue
-        s, fiche = index[cle]
         numero = ev.get("numero_exercice")
         if type(numero) is not int or not 1 <= numero <= len(s["exercices"]):
             continue
@@ -189,6 +417,9 @@ def calculer_bilan(series_filtrees, evenements):
             "entrainement_cible": bool(
                 exercice.get("mathicap_entrainement_cible_v1")
             ),
+            "cases": cases_affichage(exercice, ev.get("reponses_evaluables") or {}),
+            "detail": _source_detail(exercice, ev.get("reponses_evaluables") or {},
+                                     reponses_actuelles.get(str(numero))),
         })
 
     points.sort(key=lambda x: x["date"], reverse=True)
@@ -199,6 +430,8 @@ def calculer_bilan(series_filtrees, evenements):
     positions = {}
     for p in points:
         for i, correct in enumerate(p["questions"], 1):
+            if correct is None:  # illisible : non comptée
+                continue
             g = positions.setdefault(i, {"bonnes": 0, "total": 0})
             g["bonnes"] += int(correct)
             g["total"] += 1
@@ -272,20 +505,84 @@ def _tranche_choisie(st, eleve_id, points, *, taille=10):
     return points[debut:fin], (debut, fin)
 
 
+def modifie_apres_correction(point):
+    """📖 (Amor, 20/12/2026) : seulement si une réponse a changé après
+    l'ouverture de la correction ; c'est ce qui explique un ○ ou un ×."""
+    detail = point.get("detail")
+    if (not point.get("avant_correction") or not isinstance(detail, dict)
+            or not detail["actuelles"]):
+        return False
+    def norme(v):
+        return str(v).strip() if v is not None else ""
+    return any(norme(detail["actuelles"].get(cid)) != norme(v)
+               for cid, v in detail["comptees"].items()) or any(
+        cid not in detail["comptees"] and norme(v)
+        for cid, v in detail["actuelles"].items())
+
+
+def _tous_n1_n5(points):
+    return bool(points) and all(p["niveau"] <= NIVEAU_MAX_AVANT_CORRECTION
+                                for p in points)
+
+
+def _activite_n1_n5(series_filtrees, evenements, chapitre, niveau):
+    """(exercices travaillés, exercices dont la correction a été ouverte d'abord)."""
+    travailles, codes = 0, {}
+    for fiche in series_filtrees:
+        s = fiche.get("serie") or {}
+        reponses = s.get("reponses") if isinstance(s.get("reponses"), dict) else {}
+        for numero, ex in enumerate(s.get("exercices") or [], 1):
+            if (not isinstance(ex, dict) or ex.get("mathicap_chapitre") != chapitre
+                    or ex.get("mathicap_niveau") != niveau):
+                continue
+            codes.setdefault(str(s.get("code_reprise") or "").upper(), set()).add(numero)
+            rep = reponses.get(str(numero))
+            champs = rep.get("champs") if isinstance(rep, dict) else None
+            valeurs = (list(champs.values()) if isinstance(champs, dict)
+                       else [rep.get("valeur")] if isinstance(rep, dict) else [])
+            if any(isinstance(v, str) and v.strip() not in ("", "Choisir...")
+                   or isinstance(v, (int, float)) and not isinstance(v, bool)
+                   for v in valeurs):
+                travailles += 1
+    consultes = sum(
+        1 for ev in evenements
+        if isinstance(ev, dict) and ev.get("evenement") == "correction"
+        and ev.get("numero_exercice") in codes.get(
+            str(ev.get("code_reprise") or "").upper(), ()))
+    return travailles, consultes
+
+
 def _html_tableau(points):
     recents = points
     if not recents:
         return ""
     maxi = max(len(x["questions"]) for x in recents)
-    titres = "".join(f"<th scope='col'>C{i}</th>" for i in range(1, maxi + 1))
+    # N1-N5 : une colonne = une question (cases jumelles regroupées).
+    lettre = "Q" if _tous_n1_n5(recents) else "C"
+    titres = "".join(f"<th scope='col'>{lettre}{i}</th>" for i in range(1, maxi + 1))
     lignes = []
     for p in recents:
         type_ligne = "P" if p["niveau"] >= 7 else "Ex"
         titre = f"N{p['niveau']} · S{p['serie']} · {type_ligne}{p['numero']}"
+        if modifie_apres_correction(p):
+            titre += " 📖"
+        cases = p.get("cases")
+        if not (isinstance(cases, list) and len(cases) == len(p["questions"])):
+            cases = None
         colonnes = []
         for i in range(maxi):
-            if i >= len(p["questions"]):
+            if cases and i < len(cases) and cases[i] == "vide":
+                colonnes.append("<td class='mc-heat-vide' aria-label='Case vide, "
+                                "comptée fausse'>○</td>")
+            elif cases and i < len(cases) and cases[i].startswith("moitie"):
+                classe = ("mc-heat-half-ko" if cases[i] == "moitie_faux"
+                          else "mc-heat-half-vide")
+                colonnes.append(f"<td class='{classe}' aria-label='Une case juste "
+                                "sur deux : question comptée fausse'>×</td>")
+            elif i >= len(p["questions"]):
                 colonnes.append("<td class='mc-heat-none' aria-label='Question absente'>—</td>")
+            elif p["questions"][i] is None:
+                colonnes.append("<td class='mc-heat-none' aria-label='Réponse illisible, non comptée'>—</td>")
             elif p["questions"][i]:
                 colonnes.append("<td class='mc-heat-ok' aria-label='Bonne réponse'>✓</td>")
             else:
@@ -302,6 +599,9 @@ def _html_tableau(points):
     .mc-heat-ok{background:#dcf4e6;color:#136b3e}
     .mc-heat-ko{background:#fce6e5;color:#af2525}
     .mc-heat-none{background:#f1f2f4;color:#81858c}
+    .mc-heat-vide{background:#fff0d9;color:#b45f06}
+    .mc-heat-half-ko{background:linear-gradient(135deg,#dcf4e6 50%,#fce6e5 50%);color:#af2525}
+    .mc-heat-half-vide{background:linear-gradient(135deg,#dcf4e6 50%,#e3e5e8 50%);color:#af2525}
     @media(max-width:540px){.mc-heat{border-spacing:2px;font-size:.74rem}
       .mc-heat th,.mc-heat td{padding:6px 3px}.mc-heat td{min-width:24px}}
     </style><div class='mc-heat-wrap' role='region' aria-label='Répartition des réponses par exercice'>
@@ -311,7 +611,7 @@ def _html_tableau(points):
 def afficher_tableau_series(st, client, eleve_id, series_filtrees):
     """Affichage automatique dans Mes séries, après les filtres, avant la liste."""
     st.markdown("#### Mon bilan de compétences")
-    st.caption("Mes premières réponses évaluées, sans correction préalable · niveaux 1 à 9 · Lot 1 (12/11)")
+    st.caption("Tes premières réponses, avant vérification ou consultation de la correction · niveaux 1 à 9")
     memo = st.session_state.get("_mc_heat_cache")
     import time
     if (not isinstance(memo, dict)
@@ -344,10 +644,27 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
 
     # Trois indicateurs faciles à comprendre, avec leurs dénominateurs.
     col_score, col_finale, col_volume = st.columns(3, gap="small")
-    with col_score:
-        st.metric("Questions réussies", f"{taux} %")
-        st.caption(f"{somme['questions_bonnes']}/{somme['questions']} questions notées")
-    if groupe_unique and groupe_unique["niveau"] >= 7:
+    if groupe_unique and groupe_unique["niveau"] <= NIVEAU_MAX_AVANT_CORRECTION:
+        # N1-N5 (20/12/2026) : relier travail, évaluation et consultation.
+        travailles, consultes = _activite_n1_n5(
+            series_filtrees, lignes, groupe_unique["chapitre"],
+            groupe_unique["niveau"])
+        with col_score:
+            st.metric("Questions réussies", f"{taux} %")
+            st.caption(f"{somme['questions_bonnes']}/{somme['questions']} questions")
+        with col_finale:
+            st.metric("Exercices évalués", str(len(points)))
+            st.caption(f"sur {travailles} travaillé(s)")
+        with col_volume:
+            st.metric("Correction consultée", str(consultes))
+            st.caption("exercice(s), avant la vérification")
+    else:
+        with col_score:
+            st.metric("Questions réussies", f"{taux} %")
+            st.caption(f"{somme['questions_bonnes']}/{somme['questions']} questions notées")
+    if groupe_unique and groupe_unique["niveau"] <= NIVEAU_MAX_AVANT_CORRECTION:
+        pass
+    elif groupe_unique and groupe_unique["niveau"] >= 7:
         etape_finale = groupe_unique["stats"]["etapes"].get("Résolution finale") or {}
         nb_finales = etape_finale.get("total", 0)
         bonnes_finales = etape_finale.get("bonnes", 0)
@@ -412,29 +729,71 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
     with droite:
         selection, (debut, fin) = _tranche_choisie(st, eleve_id, points)
     st.html(_html_tableau(selection))
-    st.caption(
-        f"Lignes {debut + 1} à {fin} sur {len(points)} · "
-        "✓ correcte · × incorrecte · — champ absent. "
-        "C1, C2… désignent les champs de réponse, pas nécessairement des questions distinctes."
-    )
-    with st.expander("Comment sont calculés mes résultats ?", expanded=False):
-        st.write(
-            "Le pourcentage principal compte les **questions pédagogiques** : "
-            "une question à plusieurs champs n'est réussie que si tous "
-            "ses champs évaluables sont corrects."
-        )
+    n1_n5 = _tous_n1_n5(points)
+    if n1_n5:
         st.caption(
-            f"Questions : {somme['questions_bonnes']}/{somme['questions']} correctes "
-            f"({taux} %). Champs de réponse : {bilan['bonnes']}/{bilan['total']} "
-            f"corrects ({round(100 * bilan['bonnes']/bilan['total'])} %). "
-            "Ces résultats portent sur tous les exercices des filtres, "
-            "quelle que soit la tranche affichée."
+            f"Lignes {debut + 1} à {fin} sur {len(points)} · "
+            "✓ juste · × fausse · ○ vide, comptée fausse · case coupée : "
+            "division euclidienne à moitié juste (comptée fausse) · — "
+            "illisible, non comptée · 📖 réponse modifiée après l'ouverture de la "
+            "correction (seule la réponse d'avant compte)."
         )
-        st.caption("Seules les premières vérifications complètes, sans correction "
-                   "consultée auparavant, entrent dans ce bilan.")
-        if bilan["exclus"]:
-            st.caption("Certaines tentatives incomplètes, réalisées après "
-                       "correction ou non détaillables ne sont pas comptées.")
+    else:
+        st.caption(
+            f"Lignes {debut + 1} à {fin} sur {len(points)} · "
+            "✓ correcte · × incorrecte · — champ absent. "
+            "C1, C2… désignent les champs de réponse, pas nécessairement des questions distinctes."
+        )
+    details = [p for p in selection if isinstance(p.get("detail"), dict)]
+    if n1_n5 and details:
+        with st.expander("Voir le détail d'un exercice", expanded=False):
+            choix = st.selectbox(
+                "Exercice", list(range(len(details))),
+                format_func=lambda i: (f"N{details[i]['niveau']} · S{details[i]['serie']}"
+                                       f" · Ex{details[i]['numero']}"
+                                       + (" 📖" if modifie_apres_correction(details[i]) else "")),
+                key=f"mc_bilan_detail_{eleve_id}")
+            st.dataframe(lignes_detail(details[choix]["detail"]),
+                         hide_index=True, width="stretch")
+            st.caption("Réponse comptée : ta première réponse, vérifiée avant "
+                       "l'ouverture de la correction. Ta réponse actuelle peut "
+                       "avoir été modifiée ensuite : elle ne change pas le bilan.")
+    if n1_n5:
+        illisibles = sum(1 for p in points for r in p["questions"] if r is None)
+        with st.expander("Comment sont calculés mes résultats ?", expanded=False):
+            st.caption(
+                f"{somme['questions_bonnes']} questions justes sur "
+                f"{somme['questions']} ({taux} %), sur {len(points)} exercice(s).")
+            st.caption(
+                "Comptée : la première réponse de chaque case, si elle a été "
+                "vérifiée avant l'ouverture de la correction. Une case encore "
+                "vide quand tu ouvres la correction compte fausse.")
+            non_comptes = []
+            if bilan["exclus"]:
+                non_comptes.append(f"{bilan['exclus']} exercice(s) d'anciennes séries")
+            if illisibles:
+                non_comptes.append(f"{illisibles} réponse(s) illisible(s)")
+            if non_comptes:
+                st.caption("Non comptées : " + " ; ".join(non_comptes) + ".")
+    else:
+        with st.expander("Comment sont calculés mes résultats ?", expanded=False):
+            st.write(
+                "Le pourcentage principal compte les **questions pédagogiques** : "
+                "une question à plusieurs champs n'est réussie que si tous "
+                "ses champs évaluables sont corrects."
+            )
+            st.caption(
+                f"Questions : {somme['questions_bonnes']}/{somme['questions']} correctes "
+                f"({taux} %). Champs de réponse : {bilan['bonnes']}/{bilan['total']} "
+                f"corrects ({round(100 * bilan['bonnes']/bilan['total'])} %). "
+                "Ces résultats portent sur tous les exercices des filtres, "
+                "quelle que soit la tranche affichée."
+            )
+            st.caption("Seules les premières vérifications complètes, sans correction "
+                       "consultée auparavant, entrent dans ce bilan.")
+            if bilan["exclus"]:
+                st.caption("Certaines tentatives incomplètes, réalisées après "
+                           "correction ou non détaillables ne sont pas comptées.")
 
     if len(groupes) != 1:
         return None
@@ -462,7 +821,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
              "Erreurs": stats["etapes"][label]["total"] - stats["etapes"][label]["bonnes"]}
             for label in ordre if label in stats["etapes"]
         ], hide_index=True, width="stretch")
-    elif stats["notions"]:
+    elif stats["notions"] and not (g["niveau"] <= 2 and stats["competences"]):
+        # N1-N2 : le tableau des opérations, plus précis, suffit (20/12/2026).
         st.markdown("**Réussite selon la notion travaillée**")
         st.dataframe([
             {"Notion": nom, "Partie notée correcte": f"{v['bonnes']}/{v['total']}",

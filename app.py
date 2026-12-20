@@ -4376,8 +4376,8 @@ if est_connecte and st.query_params.get("vue") == "profil":
             if _pct_autonome is not None else "Pas encore évaluée"
         )
         _autonome_note = (
-            f"{_exos_autonomes} exercice(s) · premières vérifications complètes, "
-            "sans correction préalable."
+            f"{_exos_autonomes} exercice(s) · premières réponses, sans correction "
+            "préalable (en N1-N5, aussi ce qui était écrit avant d'ouvrir la correction)."
             if _questions_autonomes else
             "Aucune première vérification autonome complète pour cette sélection."
         )
@@ -4398,7 +4398,7 @@ if est_connecte and st.query_params.get("vue") == "profil":
         )
         st.caption(
             "Le diagnostic utilise les questions pédagogiques des séries "
-            "conservées et les premières vérifications autonomes complètes. "
+            "conservées et les premières réponses autonomes. "
             "Les séries supprimées et les anciennes tentatives sans suivi "
             "n'entrent pas dans ce calcul."
         )
@@ -6170,9 +6170,39 @@ def _mc_diag_bascule_correction(cle, identifiant):
         except (ValueError, IndexError, TypeError):
             st.session_state["mc_diag_erreur_premier_evenement"] = True
             return
+        _mc_noter_premieres_reponses(numero, exercice, correction=True)
         if not _mc_diag_enregistrer(numero, "correction", exercice):
             return
     _mc_correction_basculer(cle)
+
+
+def _mc_noter_premieres_reponses(numero, exercice, saisies=None, *, correction=False):
+    """N1-N5 (décisions d'Amor du 20/12/2026) : première réponse de chaque case.
+
+    À chaque vérification, une case remplie pour la première fois est notée
+    (une réponse déjà notée n'est jamais remplacée). Au premier clic sur
+    « Voir la correction », les cases encore absentes sont notées telles
+    quelles (vide ou illisible) et la fiche est fermée : plus rien ne change.
+    Un échec d'écriture n'empêche ni la vérification ni la correction.
+    """
+    from mathicap_tableau_bilan import (CLE_PREMIERES_REPONSES,
+                                        noter_premieres_reponses)
+    sauvegardes = _mc_sim_cache_reponses()
+    if not isinstance(sauvegardes, dict) or sauvegardes.get(_MC_DIAG_MARQUEUR) is not True:
+        return
+    if saisies is None:
+        reponse = sauvegardes.get(str(numero))
+        saisies = reponse.get("champs") if isinstance(reponse, dict) else None
+    toutes = noter_premieres_reponses(
+        sauvegardes.get(CLE_PREMIERES_REPONSES), numero, exercice, saisies,
+        correction=correction)
+    if toutes is None:
+        return
+    try:
+        sauvegarder_reponse(st.session_state.get("code_actuel"),
+                            CLE_PREMIERES_REPONSES, toutes)
+    except Exception:
+        pass
 
 
 def _mc_sim_variantes():
@@ -8211,6 +8241,8 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                 ):
                                     st.error("Diagnostic indisponible : vérification reportée.")
                                     st.stop()
+                                _mc_noter_premieres_reponses(
+                                    numero, exercice, saisies_premier_clic)
                                 st.session_state[cle_visible] = True
                                 # Règle commune (mathicap_saisie) : identique aux
                                 # exercices similaires et au diagnostic.
