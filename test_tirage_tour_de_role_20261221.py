@@ -62,3 +62,26 @@ class TestComptesApp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSansRepetition(unittest.TestCase):
+    def test_questions_de(self):
+        self.assertEqual(b.questions_de({"enonce": "Calcule :\n\n1. 2 + 3\n\n2. 4 × 5"}),
+                         {"2 + 3", "4 × 5"})
+
+    def test_retire_si_deja_vue(self):
+        tirages = iter([{"enonce": "1. 2 + 3"}, {"enonce": "1. 2 + 4"}])
+        vues = {"2 + 3"}
+        self.assertEqual(b.sans_repetition(lambda: next(tirages), vues)["enonce"], "1. 2 + 4")
+        self.assertEqual(vues, {"2 + 3", "2 + 4"})
+
+    def test_n2_dix_series_de_4_sans_question_repetee(self):
+        import random
+        for graine in range(10):
+            random.seed(graine)
+            vues, historique, total = set(), Counter(), 0
+            for _ in range(10):  # Reboot avant chaque série
+                for e in b2.generer_serie(4, {}, comptes=dict(historique), deja_vues=vues):
+                    historique[e["mathicap_competence"]] += 1
+                    total += len(b.questions_de(e))
+            self.assertEqual(len(vues), total)  # aucune question en double

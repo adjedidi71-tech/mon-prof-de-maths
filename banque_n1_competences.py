@@ -625,7 +625,7 @@ def generer_partie(partie, exclure=(), sac=None):
     return generer_competence(b.piocher(sac, f"N1 partie {partie}", libres, 1)[0], sac)
 
 
-def generer_serie(nombre, sac=None, comptes=None):
+def generer_serie(nombre, sac=None, comptes=None, deja_vues=None):
     """Série N1 : `nombre` exercices de compétences toutes différentes.
 
     Les compétences sont tirées en rotation d'une série à l'autre : toutes
@@ -636,4 +636,8 @@ def generer_serie(nombre, sac=None, comptes=None):
         codes = b.piocher_equilibre(comptes, list(COMPETENCES_N1), nombre)
     else:
         codes = b.piocher(sac, "N1 competences", list(COMPETENCES_N1), nombre)
-    return [generer_competence(code, sac) for code in codes]
+    if deja_vues is None:
+        return [generer_competence(code, sac) for code in codes]
+    # Pas de question déjà posée à l'élève (test d'Amor du 21/12/2026).
+    return [b.sans_repetition(lambda c=code: generer_competence(c, sac), deja_vues)
+            for code in codes]

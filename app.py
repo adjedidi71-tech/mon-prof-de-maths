@@ -6240,6 +6240,36 @@ def _mc_sac_tirage():
         return None
 
 
+def _mc_questions_vues_ch1(niveau):
+    """Questions déjà posées à l'élève à ce niveau du chapitre 1 (N1-N5).
+
+    Lues dans ses séries enregistrées ; ensemble vide si la lecture échoue.
+    """
+    eleve_id = st.session_state.get("eleve_id")
+    if not eleve_id or not 1 <= niveau <= 5:
+        return set()
+    try:
+        resultat = (
+            supabase_privee.table("series_exercices")
+            .select("exercices")
+            .eq("eleve_id", eleve_id)
+            .order("created_at", desc=True)
+            .limit(300)
+            .execute()
+        )
+    except Exception:
+        return set()
+    vues = set()
+    for ligne in resultat.data or []:
+        exercices = ligne.get("exercices") if isinstance(ligne, dict) else None
+        for ex in exercices if isinstance(exercices, list) else []:
+            if (isinstance(ex, dict)
+                    and ex.get("mathicap_chapitre") == "1. Opérations"
+                    and ex.get("mathicap_niveau") == niveau):
+                vues |= _mc_banque_n1_n6.questions_de(ex)
+    return vues
+
+
 def _mc_comptes_tirage_ch1(niveau):
     """{compétence (N1-N2) ou sous-chapitre (N3-N5): exercices déjà tirés}.
 
@@ -7758,14 +7788,16 @@ if demande_generation:
                 # compétence, toutes différentes dans la série ; pas de
                 # Distributivité en N1.
                 exercices = _mc_banque_n1_competences.generer_serie(
-                    nombre, _mc_sac_tirage(), comptes=_mc_comptes_tirage_ch1(1))
+                    nombre, _mc_sac_tirage(), comptes=_mc_comptes_tirage_ch1(1),
+                    deja_vues=_mc_questions_vues_ch1(1))
                 notions = [e["mathicap_partie"] for e in exercices]
             elif (chapitre == "1. Opérations" and type_exercice == "Mes automatismes"
                     and difficulte == 2):
                 # N2 (décision d'Amor du 16/12/2026) : une compétence par
                 # exercice, comme en N1, toutes différentes dans la série.
                 exercices = _mc_banque_n2_competences.generer_serie(
-                    nombre, _mc_sac_tirage(), comptes=_mc_comptes_tirage_ch1(2))
+                    nombre, _mc_sac_tirage(), comptes=_mc_comptes_tirage_ch1(2),
+                    deja_vues=_mc_questions_vues_ch1(2))
                 notions = [e["mathicap_partie"] for e in exercices]
             elif chapitre == "1. Opérations":
                 notions_disponibles = chapitres[chapitre]
@@ -7786,12 +7818,23 @@ if demande_generation:
                         min(nombre - len(notions), len(chapitres[chapitre]))
                     )
 
-                exercices = [
-                    generer_exercice(
-                        chapitre, notions[i], difficulte, type_exercice
-                    )
-                    for i in range(nombre)
-                ]
+                if 3 <= niveau_reel <= 5:
+                    # Pas de question déjà posée (test d'Amor du 21/12/2026).
+                    questions_vues = _mc_questions_vues_ch1(niveau_reel)
+                    exercices = [
+                        _mc_banque_n1_n6.sans_repetition(
+                            lambda n=notions[i]: generer_exercice(
+                                chapitre, n, difficulte, type_exercice),
+                            questions_vues)
+                        for i in range(nombre)
+                    ]
+                else:
+                    exercices = [
+                        generer_exercice(
+                            chapitre, notions[i], difficulte, type_exercice
+                        )
+                        for i in range(nombre)
+                    ]
             else:
                 exercices = [
                     generer_exercice(
