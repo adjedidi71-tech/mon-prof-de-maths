@@ -398,3 +398,10 @@ Validé par Amor le 20/12/2026. Remplace le point « première vérification inc
 - **Détail d'un exercice** : réponse comptée, réponse actuelle et réponse attendue, question par question.
 - Sous-titre du bilan : « Tes premières réponses, avant vérification ou consultation de la correction ».
 
+
+### 11 quater. Couverture du niveau avant le conseil « niveau suivant » (21 décembre 2026, N1 à N5)
+Validé par Amor le 21/12/2026 (choix 1a, 2a, 3a). Chapitre 1 seulement ; N6 à N9 inchangés.
+- Le conseil « niveau suivant » demande **trois conditions** : au moins 80 % de réussite autonome et aucune notion faible bloquante (inchangé) ; **chaque notion du niveau vue sur au moins 8 questions** (2 exercices) ; des exercices du niveau faits sur **au moins 2 jours différents** (heure française).
+- Notion = **opération ou compétence en N1-N2** (10 en N1, 11 en N2), **sous-chapitre en N3-N5** (5 parties).
+- Sinon, statut « Bon taux, niveau à compléter » et conseil qui nomme ce qui reste, des notions les moins vues aux plus vues, 4 au plus puis « et N autres » ; exemple : « Tu as réussi 92 % des questions, bravo. Avant de passer au niveau 2, travaille encore : « Multiples » (0 question sur 8)… » ; si seul le 2e jour manque : « Reviens un autre jour faire une série du niveau n : si tu réussis encore, tu pourras passer au niveau suivant. »
+- Simulation (séries de 5, 2 par jour, bon élève) : conseil possible après 20 exercices en N1, 25 à 30 en N2, 15 en N3-N5 (avant : dès 5 exercices).

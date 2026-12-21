@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-21 — N1-N5 : couverture du niveau avant « niveau suivant »
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 quater.
+- Règle ou décision : en plus de 80 % sans notion faible bloquante, chaque notion vue sur au moins 8 questions et des exercices sur au moins 2 jours différents ; sinon « niveau à compléter » avec ce qui reste nommé.
+- Ancienne formulation : (§ 11) 20 questions, 80 % et aucune notion faible bloquante suffisaient.
+- Nouvelle formulation : voir § 11 quater.
+- Raison : question d'Amor (8 à 10 exercices suffisent-ils ?) ; la simulation montre un conseil possible dès 5 exercices, avec la moitié des opérations de N1 jamais vues.
+- Validation : Amor, le 21/12/2026 (« je suis tes recommandations » : 1a, 2a, 3a).
+- Conséquences code et tests : mathicap_adaptatif.py, mathicap_tableau_bilan.py ; test_couverture_n1_n5_20261221.py.
+- Mise en œuvre : commit 778dc68 sur la branche de test (PR), à fusionner après le test d'Amor.
+
 ### 2026-12-20 — N1-N5 : première réponse de chaque case (après test)
 - Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 ter.
 - Règle ou décision : première réponse de chaque case, vérifiée avant la correction ; symbole ○ pour une case vide ; détail d'un exercice ; sous-titre.
