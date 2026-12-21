@@ -328,6 +328,29 @@ def piocher(sac, cle, elements, nombre):
     return choisis
 
 
+def piocher_equilibre(comptes, elements, nombre):
+    """Tirage « à tour de rôle » fondé sur l'historique de l'élève.
+
+    Test d'Amor du 21/12/2026 : le sac de `piocher` vit dans la session ; il
+    repart à zéro à chaque reconnexion (Reboot, fermeture de page), et
+    certaines notions sortaient bien plus souvent que d'autres. Ici, on prend
+    toujours un des éléments les MOINS tirés jusque-là (égalité : au hasard),
+    sans doublon dans un même tirage tant que c'est possible.
+    `comptes` : {élément: nombre de fois déjà tiré}, lu dans les séries
+    enregistrées de l'élève.
+    """
+    elements = list(elements)
+    comptes = {e: int((comptes or {}).get(e, 0)) for e in elements}
+    choisis = []
+    while len(choisis) < nombre and elements:
+        libres = [e for e in elements if e not in choisis] or elements
+        minimum = min(comptes[e] for e in libres)
+        choix = random.choice([e for e in libres if comptes[e] == minimum])
+        comptes[choix] += 1
+        choisis.append(choix)
+    return choisis
+
+
 def _exercice_calcul(niveau, gabarits, consigne, identifiant, sac=None, trou=None):
     """4 calculs distincts ; chaque gabarit de la case apparaît (jusqu'à 4).
 

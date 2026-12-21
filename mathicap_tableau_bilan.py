@@ -622,6 +622,11 @@ def lignes_par_notion(vues, chapitre, niveau):
     return lignes
 
 
+def hauteur_tableau(lignes):
+    """Hauteur d'un st.dataframe qui affiche toutes ses lignes (35 px chacune)."""
+    return 35 * (max(1, lignes) + 1) + 3
+
+
 def afficher_tableau_series(st, client, eleve_id, series_filtrees):
     """Affichage automatique dans Mes séries, après les filtres, avant la liste."""
     st.markdown("#### Mon bilan de compétences")
@@ -825,7 +830,10 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
              "Erreurs": v["total"] - v["bonnes"]}
             for nom, v in lignes_par_notion(
                 stats["competences"], g["chapitre"], g["niveau"])
-        ], hide_index=True, width="stretch")
+        ], hide_index=True, width="stretch",
+            # Toutes les lignes visibles, sans barre de défilement (Amor, 21/12).
+            height=hauteur_tableau(len(lignes_par_notion(
+                stats["competences"], g["chapitre"], g["niveau"]))))
         st.caption("Ce tableau indique où apparaissent les erreurs ; "
                    "il ne permet pas, à lui seul, d'en connaître la cause.")
     if g["niveau"] >= 7 and stats["etapes"]:
@@ -845,7 +853,10 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
              "Erreurs": v["total"] - v["bonnes"]}
             for nom, v in lignes_par_notion(
                 stats["notions"], g["chapitre"], g["niveau"])
-        ], hide_index=True, width="stretch")
+        ], hide_index=True, width="stretch",
+            # Toutes les lignes visibles, sans barre de défilement (Amor, 21/12).
+            height=hauteur_tableau(len(lignes_par_notion(
+                stats["notions"], g["chapitre"], g["niveau"]))))
 
     if g["niveau"] >= 7:
         st.caption(

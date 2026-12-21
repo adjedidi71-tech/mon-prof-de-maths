@@ -596,12 +596,15 @@ def generer_partie(partie, exclure=(), sac=None):
     return generer_competence(b.piocher(sac, f"N2 partie {partie}", libres, 1)[0], sac)
 
 
-def generer_serie(nombre, sac=None):
+def generer_serie(nombre, sac=None, comptes=None):
     """Série N2 : `nombre` exercices de compétences toutes différentes.
 
     Les compétences sont tirées en rotation d'une série à l'autre : toutes
     sortent une fois avant qu'une même compétence revienne.
     """
     sac = SAC_PAR_DEFAUT if sac is None else sac
-    codes = b.piocher(sac, "N2 competences", list(COMPETENCES_N2), nombre)
+    if comptes is not None:  # historique de l'élève (21/12/2026)
+        codes = b.piocher_equilibre(comptes, list(COMPETENCES_N2), nombre)
+    else:
+        codes = b.piocher(sac, "N2 competences", list(COMPETENCES_N2), nombre)
     return [generer_competence(code, sac) for code in codes]

@@ -6240,6 +6240,41 @@ def _mc_sac_tirage():
         return None
 
 
+def _mc_comptes_tirage_ch1(niveau):
+    """{compétence (N1-N2) ou sous-chapitre (N3-N5): exercices déjà tirés}.
+
+    Lu dans les séries enregistrées de l'élève, pour un tirage à tour de rôle
+    qui survit aux reconnexions (test d'Amor du 21/12/2026). None si la
+    lecture échoue : le tirage reprend alors le sac de la session.
+    """
+    eleve_id = st.session_state.get("eleve_id")
+    if not eleve_id:
+        return None
+    try:
+        resultat = (
+            supabase_privee.table("series_exercices")
+            .select("exercices")
+            .eq("eleve_id", eleve_id)
+            .order("created_at", desc=True)
+            .limit(300)
+            .execute()
+        )
+    except Exception:
+        return None
+    comptes = {}
+    for ligne in resultat.data or []:
+        exercices = ligne.get("exercices") if isinstance(ligne, dict) else None
+        for ex in exercices if isinstance(exercices, list) else []:
+            if (not isinstance(ex, dict)
+                    or ex.get("mathicap_chapitre") != "1. Opérations"
+                    or ex.get("mathicap_niveau") != niveau):
+                continue
+            cle = ex.get("mathicap_competence") if niveau <= 2 else ex.get("mathicap_partie")
+            if isinstance(cle, str) and cle:
+                comptes[cle] = comptes.get(cle, 0) + 1
+    return comptes
+
+
 def _mc_sim_modele_supporte(exercice):
     """Pas d'inférence hasardeuse pour les séries sans métadonnées de notion."""
     if not isinstance(exercice, dict):
@@ -7723,19 +7758,27 @@ if demande_generation:
                 # compétence, toutes différentes dans la série ; pas de
                 # Distributivité en N1.
                 exercices = _mc_banque_n1_competences.generer_serie(
-                    nombre, _mc_sac_tirage())
+                    nombre, _mc_sac_tirage(), comptes=_mc_comptes_tirage_ch1(1))
                 notions = [e["mathicap_partie"] for e in exercices]
             elif (chapitre == "1. Opérations" and type_exercice == "Mes automatismes"
                     and difficulte == 2):
                 # N2 (décision d'Amor du 16/12/2026) : une compétence par
                 # exercice, comme en N1, toutes différentes dans la série.
                 exercices = _mc_banque_n2_competences.generer_serie(
-                    nombre, _mc_sac_tirage())
+                    nombre, _mc_sac_tirage(), comptes=_mc_comptes_tirage_ch1(2))
                 notions = [e["mathicap_partie"] for e in exercices]
             elif chapitre == "1. Opérations":
                 notions_disponibles = chapitres[chapitre]
-                notions = notions_disponibles.copy()
-                random.shuffle(notions)
+                comptes_parties = (_mc_comptes_tirage_ch1(niveau_reel)
+                                   if 3 <= niveau_reel <= 5 else None)
+                if comptes_parties is not None:
+                    # Sous-chapitres à tour de rôle d'après l'historique
+                    # de l'élève (test d'Amor du 21/12/2026).
+                    notions = _mc_banque_n1_n6.piocher_equilibre(
+                        comptes_parties, notions_disponibles, nombre)
+                else:
+                    notions = notions_disponibles.copy()
+                    random.shuffle(notions)
 
                 while len(notions) < nombre:
                     notions += random.sample(
