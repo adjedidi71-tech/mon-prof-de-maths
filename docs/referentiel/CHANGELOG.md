@@ -33,6 +33,15 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-21 — Tirage à tour de rôle d'après l'historique (N1-N5) et 0/0 dans le bilan
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 quater.
+- Règle ou décision : les opérations (N1-N2) et les sous-chapitres (N3-N5) sortent à tour de rôle d'après les séries enregistrées de l'élève (le moins tiré d'abord), même après une reconnexion ; dans « Réussite par opération / par notion », les notions pas encore travaillées apparaissent avec 0/0, dans l'ordre du cours, et le tableau s'affiche en entier.
+- Ancienne formulation : rotation gardée dans la session seulement (repartait à zéro à chaque reconnexion) ; tableau limité aux notions vues, par ordre alphabétique.
+- Raison : test d'Amor du 21/12/2026 (captures N2 : certaines opérations sorties bien plus souvent que d'autres).
+- Validation : demande d'Amor, le 21/12/2026.
+- Conséquences code et tests : app.py, banque_n1_n6.py, banque_n1_competences.py, banque_n2_competences.py, mathicap_tableau_bilan.py ; test_tirage_tour_de_role_20261221.py, test_notions_0_0_20261221.py.
+- Mise en œuvre : branche de test (PR #26), à fusionner après le test d'Amor.
+
 ### 2026-12-21 — N1-N5 : couverture du niveau avant « niveau suivant »
 - Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 quater.
 - Règle ou décision : en plus de 80 % sans notion faible bloquante, chaque notion vue sur au moins 8 questions et des exercices sur au moins 2 jours différents ; sinon « niveau à compléter » avec ce qui reste nommé.
