@@ -23,6 +23,69 @@ MINIMUM_QUESTIONS_NOTION_N1_N6 = 4
 # sinon (ex. 2/4 sur un seul exercice) elle est seulement signalée.
 # N6 garde la règle du 20/12 matin : toute notion faible bloque.
 MINIMUM_QUESTIONS_BLOCAGE_N1_N5 = 8
+# Lot « couverture » (validé par Amor le 21/12/2026 : 1a, 2a, 3a), chapitre 1,
+# N1-N5 seulement. Le conseil « niveau suivant » demande en plus :
+# - chaque notion du niveau vue sur au moins 8 questions (2 exercices) ;
+#   notion = opération/compétence en N1-N2, sous-chapitre en N3-N5 ;
+# - des exercices du niveau faits sur au moins 2 jours différents.
+# Sinon le statut est « a_completer » et le conseil nomme ce qui reste.
+CHAPITRE_COUVERTURE = "1. Opérations"
+NIVEAU_MAX_COUVERTURE = 5
+MINIMUM_QUESTIONS_COUVERTURE = 8
+MINIMUM_JOURS_COUVERTURE = 2
+PARTIES_CHAPITRE_1 = (
+    "Addition, soustraction et multiplication de nombres décimaux",
+    "Division euclidienne, multiples et diviseurs",
+    "Division par un nombre décimal",
+    "Priorités opératoires",
+    "Distributivité simple",
+)
+
+
+def notions_attendues(chapitre, niveau):
+    """Liste ordonnée des notions à couvrir, ou None si la règle ne s'applique pas."""
+    if chapitre != CHAPITRE_COUVERTURE or not 1 <= niveau <= NIVEAU_MAX_COUVERTURE:
+        return None
+    if niveau in (1, 2):
+        try:
+            if niveau == 1:
+                from banque_n1_competences import COMPETENCES_N1 as repertoire
+            else:
+                from banque_n2_competences import COMPETENCES_N2 as repertoire
+        except ImportError:
+            return None
+        return [f["libelle"] for f in repertoire.values()
+                if isinstance(f, dict) and f.get("libelle")]
+    return list(PARTIES_CHAPITRE_1)
+
+
+def _jour_local(date):
+    """Jour calendaire à l'heure française (les dates Supabase sont en UTC)."""
+    if not isinstance(date, str) or len(date) < 10:
+        return None
+    try:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        moment = datetime.fromisoformat(date.replace("Z", "+00:00"))
+        if moment.tzinfo is not None:
+            moment = moment.astimezone(ZoneInfo("Europe/Paris"))
+        return moment.date().isoformat()
+    except (ValueError, KeyError, ImportError):
+        return date[:10]
+
+
+def couverture_niveau(chapitre, niveau, stats, lignes):
+    """{"manquantes": [(notion, questions vues)], "jours": n} ou None."""
+    attendues = notions_attendues(chapitre, niveau)
+    if not attendues:
+        return None
+    vues = stats["competences"] if niveau in (1, 2) else stats["notions"]
+    manquantes = [(nom, (vues.get(nom) or {}).get("total", 0)) for nom in attendues]
+    manquantes = [(nom, total) for nom, total in manquantes
+                  if total < MINIMUM_QUESTIONS_COUVERTURE]
+    manquantes.sort(key=lambda m: m[1])  # Les moins travaillées d'abord.
+    jours = {_jour_local(p.get("date")) for p in lignes} - {None}
+    return {"manquantes": manquantes, "jours": len(jours)}
 
 
 def _est_bloquante(difficulte, niveau):
@@ -328,7 +391,14 @@ def analyser_bilan(points):
                 eligible = "encourageant"
             else:
                 eligible = "a_consolider"
+        couverture = (couverture_niveau(chapitre, niveau, stats, lignes)
+                      if niveau <= NIVEAU_MAX_COUVERTURE else None)
+        if eligible == "encourageant" and couverture and (
+                couverture["manquantes"]
+                or couverture["jours"] < MINIMUM_JOURS_COUVERTURE):
+            eligible = "a_completer"
         sorties.append({
+            "couverture": couverture,
             "chapitre": chapitre, "niveau": niveau,
             "points": lignes, "stats": stats, "recents": recents,
             "difficultes": difficultes,
@@ -367,6 +437,40 @@ def _fragilite_resolution_finale(g):
 def _nom_difficulte(d):
     label = d["label"]
     return label[len("Notion : "):] if label.startswith("Notion : ") else label
+
+
+def _proposition_a_completer(g, n, taux, a_surveiller):
+    """Taux atteint, mais niveau pas encore assez couvert (lot du 21/12/2026)."""
+    c = g.get("couverture") or {"manquantes": [], "jours": 0}
+    phrases = [f"Tu as réussi {taux} % des questions, bravo."]
+    manquantes = c["manquantes"]
+    if manquantes:
+        nature = "opération" if n in (1, 2) else "partie"
+        visibles = manquantes[:4]
+        liste = ", ".join(
+            f"« {nom} » ({total} question{'s' if total > 1 else ''} sur "
+            f"{MINIMUM_QUESTIONS_COUVERTURE})" for nom, total in visibles)
+        reste = len(manquantes) - len(visibles)
+        if reste:
+            liste += f" et {reste} autre{'s' if reste > 1 else ''} {nature}{'s' if reste > 1 else ''}"
+        phrases.append(
+            f"Avant de passer au niveau {n + 1}, travaille encore : {liste}. "
+            f"Chaque {nature} du niveau doit être vue sur au moins "
+            f"{MINIMUM_QUESTIONS_COUVERTURE} questions.")
+    if c["jours"] < MINIMUM_JOURS_COUVERTURE and manquantes:
+        phrases.append(
+            "Fais-en une partie un autre jour : le niveau suivant demande "
+            f"des exercices faits sur au moins {MINIMUM_JOURS_COUVERTURE} "
+            "jours différents.")
+    elif c["jours"] < MINIMUM_JOURS_COUVERTURE:
+        phrases.append(
+            f"Reviens un autre jour faire une série du niveau {n} : si tu "
+            "réussis encore, tu pourras passer au niveau suivant.")
+    if a_surveiller:
+        phrases.append("À surveiller : " + ", ".join(
+            f"« {_nom_difficulte(d)} » ({d['total'] - d['erreurs']} réussie(s) "
+            f"sur {d['total']})" for d in a_surveiller) + ".")
+    return " ".join(phrases)
 
 
 def _conseil_n1_n6(g):
@@ -411,6 +515,8 @@ def _conseil_n1_n6(g):
             f"Tu as réussi {taux} % des questions, sans notion faible. "
             f"Tu peux envisager le niveau {n + 1}, tout en continuant à "
             "consolider tes acquis.")
+    elif statut == "a_completer":
+        proposition = _proposition_a_completer(g, n, taux, a_surveiller)
     elif faibles:
         noms = ", ".join(f"« {_nom_difficulte(d)} »" for d in faibles)
         proposition = f"Reste au niveau {n} pour le moment. Retravaille d'abord {noms}."

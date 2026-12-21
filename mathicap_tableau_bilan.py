@@ -714,6 +714,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
                     "verification_humaine_necessaire": "Vérifier les réponses rédigées",
                     "progression_sous_reserve_redaction": "Passage envisageable, rédaction à vérifier",
                     "a_consolider": "Consolider",
+                    "a_completer": "Bon taux, niveau à compléter",
                     "analyse_incomplete": "Données à compléter",
                     "encourageant": "Résultats encourageants",
                     "progression_envisageable": "Passage envisageable",
