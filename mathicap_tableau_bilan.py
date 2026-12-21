@@ -608,6 +608,20 @@ def _html_tableau(points):
     <table class='mc-heat'><thead><tr><th scope='col'>Exercice</th>""" + titres + "</tr></thead><tbody>" + "".join(lignes) + "</tbody></table></div>"
 
 
+def lignes_par_notion(vues, chapitre, niveau):
+    """[(notion, {"bonnes", "total"})] dans l'ordre du cours.
+
+    Chapitre 1, N1-N5 (demande d'Amor du 21/12/2026) : les notions du niveau
+    pas encore travaillées apparaissent aussi, avec 0/0.
+    """
+    from mathicap_adaptatif import notions_attendues
+    attendues = notions_attendues(chapitre, niveau) or []
+    vide = {"bonnes": 0, "total": 0}
+    lignes = [(nom, vues.get(nom, vide)) for nom in attendues]
+    lignes += [(nom, v) for nom, v in sorted(vues.items()) if nom not in attendues]
+    return lignes
+
+
 def afficher_tableau_series(st, client, eleve_id, series_filtrees):
     """Affichage automatique dans Mes séries, après les filtres, avant la liste."""
     st.markdown("#### Mon bilan de compétences")
@@ -809,7 +823,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
             {colonne: nom,
              "Partie notée correcte": f"{v['bonnes']}/{v['total']}",
              "Erreurs": v["total"] - v["bonnes"]}
-            for nom, v in sorted(stats["competences"].items())
+            for nom, v in lignes_par_notion(
+                stats["competences"], g["chapitre"], g["niveau"])
         ], hide_index=True, width="stretch")
         st.caption("Ce tableau indique où apparaissent les erreurs ; "
                    "il ne permet pas, à lui seul, d'en connaître la cause.")
@@ -828,7 +843,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
         st.dataframe([
             {"Notion": nom, "Partie notée correcte": f"{v['bonnes']}/{v['total']}",
              "Erreurs": v["total"] - v["bonnes"]}
-            for nom, v in sorted(stats["notions"].items())
+            for nom, v in lignes_par_notion(
+                stats["notions"], g["chapitre"], g["niveau"])
         ], hide_index=True, width="stretch")
 
     if g["niveau"] >= 7:
