@@ -33,6 +33,8 @@ Modèle d'entrée :
 
 ## Entrées
 
+- 2026-12-22 — Mis en œuvre (test d'Amor) : entraînement facultatif après un Défi réussi ; message de fin aussi quand un exercice d'entraînement est raté (passage maintenu si le Défi est réussi) (REGLES_PROGRESSION_DIAGNOSTIC § 11 quinquies).
+
 - 2026-12-22 — VALIDÉ (Amor) et mis en œuvre : Défi raté → « retente ta chance demain avec un nouveau Défi » ; liste des séries marque les Défis et les entraînements après Défi (REGLES_PROGRESSION_DIAGNOSTIC § 11 quinquies).
 
 ### 2026-12-22 — N1-N5 : règle allégée et Défi de passage
