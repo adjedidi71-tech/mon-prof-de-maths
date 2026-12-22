@@ -6628,19 +6628,24 @@ def _mc_statuts_defi(numero, exercice):
 
 def _mc_afficher_fin_entrainement_defi(numero):
     """Entraînement qui suit un Défi : message quand tous les exercices sont
-    réussis (3/4 au moins). Notification courte une fois, puis message sous
-    le dernier exercice de la série."""
+    évalués (réussi si chacun a 3/4 au moins, sinon notions à revoir).
+    Notification courte une fois, puis message sous le dernier exercice."""
     exercices = st.session_state.get("exercices_actuels") or []
     statuts = [_mc_statuts_defi(i, ex) for i, ex in enumerate(exercices, 1)]
-    message = _mc_defi.message_entrainement(exercices, statuts)
-    if not message:
+    fin = _mc_defi.fin_entrainement(exercices, statuts)
+    if not fin:
         return
+    message = fin["message"]
+    icone = "🎉" if fin["reussi"] else "💪"
     cle = f"mc_defi_fin_notifiee_{st.session_state.get('code_actuel')}"
     if not st.session_state.get(cle):
         st.session_state[cle] = True
-        st.toast(message, icon="🎉", duration=5)
+        st.toast(message, icon=icone, duration=5)
     if numero == len(exercices):
-        st.success(message, icon="🎉")
+        if fin["reussi"]:
+            st.success(message, icon=icone)
+        else:
+            st.info(message, icon=icone)
 
 
 def _mc_afficher_resultat_defi(numero, exercice):
@@ -6662,7 +6667,8 @@ def _mc_afficher_resultat_defi(numero, exercice):
             + ", puis retente ta chance demain avec un nouveau Défi."
         )
     if r["ratees"] and st.button(
-        "M'entraîner sur ces notions",
+        "M'entraîner sur ces notions (facultatif)" if r["reussi"]
+        else "M'entraîner sur ces notions",
         key=f"mc_defi_entrainement_{st.session_state.get('serie_version', 0)}_{numero}",
     ):
         st.session_state["_mc_defi_entrainement_v1"] = {

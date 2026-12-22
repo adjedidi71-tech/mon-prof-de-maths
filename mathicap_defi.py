@@ -161,46 +161,88 @@ def entrainement_sur(niveau, notions, sac=None, deja_vues=None, maximum=5,
         for nom in list(notions)[:maximum]:
             code = par_libelle.get(nom)
             if code:
-                exercices.append(b.sans_repetition(
-                    lambda c=code: banque.generer_competence(c, sac), vues))
+                exercice = b.sans_repetition(
+                    lambda c=code: banque.generer_competence(c, sac), vues)
+                exercice["_mc_notion_entrainement"] = nom
+                exercices.append(exercice)
     elif niveau in NIVEAUX:
         from mathicap_adaptatif import PARTIES_CHAPITRE_1
         for nom in list(notions)[:maximum]:
             if nom in PARTIES_CHAPITRE_1:
                 exercice = b.sans_repetition(lambda p=nom: b.generer(p, niveau, sac), vues)
                 exercice.setdefault("mathicap_partie", nom)
+                exercice["_mc_notion_entrainement"] = nom
                 exercices.append(exercice)
     for exercice in exercices:
         exercice.setdefault("mathicap_chapitre", CHAPITRE)
         exercice.setdefault("mathicap_niveau", niveau)
         exercice[MARQUEUR_ENTRAINEMENT] = {
             "version": 1, "niveau": niveau, "defi_reussi": bool(defi_reussi),
-            "notions": list(notions)[:maximum]}
+            "notions": list(notions)[:maximum],
+            "notion": exercice.pop("_mc_notion_entrainement", None)}
     return exercices
 
 
-def message_entrainement(exercices, statuts_par_exercice):
-    """Message de fin d'une série d'entraînement après un Défi, ou None.
+def fin_entrainement(exercices, statuts_par_exercice):
+    """Bilan de fin d'une série d'entraînement après un Défi, ou None.
 
-    Affiché quand chaque exercice est évalué avec au moins 3 bonnes réponses
-    sur 4 (premières réponses). `statuts_par_exercice` : liste (None si pas
-    encore évalué) de listes True/False par question.
+    Rendu quand chaque exercice de la série est évalué (premières réponses).
+    `statuts_par_exercice` : liste (None si pas encore évalué) de listes
+    True/False par question. Un exercice est réussi avec au moins 3 bonnes
+    réponses sur 4. Retourne {"reussi": bool, "message": str,
+    "a_revoir": [notions]}.
     """
     if not exercices or not all(isinstance(e, dict) and e.get(MARQUEUR_ENTRAINEMENT)
                                 for e in exercices):
         return None
     if len(statuts_par_exercice) != len(exercices) or any(
-            not s or sum(map(bool, s)) < SEUIL_EXERCICE_ENTRAINEMENT * len(s)
-            for s in statuts_par_exercice):
+            not s for s in statuts_par_exercice):
         return None
     info = exercices[0][MARQUEUR_ENTRAINEMENT]
     niveau = info.get("niveau")
-    notions = ", ".join(f"« {n} »" for n in info.get("notions") or [])
+    liste = info.get("notions") or []
+
+    def notion_de(rang, exercice):
+        nom = exercice[MARQUEUR_ENTRAINEMENT].get("notion")
+        if nom:
+            return nom
+        return liste[rang] if len(liste) == len(exercices) else None
+
+    a_revoir = []
+    for rang, (exercice, s) in enumerate(zip(exercices, statuts_par_exercice)):
+        if sum(map(bool, s)) < SEUIL_EXERCICE_ENTRAINEMENT * len(s):
+            nom = notion_de(rang, exercice)
+            if nom and nom not in a_revoir:
+                a_revoir.append(nom)
+            elif not nom and "cette notion" not in a_revoir:
+                a_revoir.append("cette notion")
+    notions = ", ".join(f"« {n} »" for n in liste)
+    if not a_revoir:
+        if info.get("defi_reussi"):
+            message = (f"Bravo, tu as retravaillé {notions}. Ton Défi niveau {niveau} "
+                       f"est confirmé : tu peux passer au niveau {niveau + 1}.")
+        else:
+            message = (f"Bravo, tu as progressé sur {notions}. Retente ta chance "
+                       f"demain avec un nouveau Défi niveau {niveau}.")
+        return {"reussi": True, "message": message, "a_revoir": []}
+    revoir = ", ".join(n if n == "cette notion" else f"« {n} »" for n in a_revoir)
     if info.get("defi_reussi"):
-        return (f"Bravo, tu as retravaillé {notions}. Ton Défi niveau {niveau} est "
-                f"confirmé : tu peux passer au niveau {niveau + 1}.")
-    return (f"Bravo, tu as progressé sur {notions}. Retente ta chance demain "
-            f"avec un nouveau Défi niveau {niveau}.")
+        message = (f"Ton Défi niveau {niveau} reste réussi : tu peux passer au niveau "
+                   f"{niveau + 1}. {revoir} "
+                   f"{'demande' if len(a_revoir) == 1 else 'demandent'} encore un "
+                   "peu de travail : relis la correction et le cours, puis refais un "
+                   "exercice dessus quand tu veux.")
+    else:
+        message = (f"Pas encore sur {revoir}. Relis la correction et le cours, puis "
+                   "refais un exercice dessus. Retente ta chance demain avec un "
+                   f"nouveau Défi niveau {niveau}.")
+    return {"reussi": False, "message": message, "a_revoir": a_revoir}
+
+
+def message_entrainement(exercices, statuts_par_exercice):
+    """Message de fin d'entraînement réussi (chaque exercice à 3/4 au moins), ou None."""
+    fin = fin_entrainement(exercices, statuts_par_exercice)
+    return fin["message"] if fin and fin["reussi"] else None
 
 
 def resultat(exercice, statuts_questions):

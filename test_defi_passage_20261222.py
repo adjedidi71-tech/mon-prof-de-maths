@@ -156,6 +156,23 @@ class TestRetoursAmor(unittest.TestCase):
         self.assertIn("Retente ta chance demain avec un nouveau Défi niveau 3.", m)
         self.assertIsNone(d.message_entrainement([{"id": "x"}], [[True] * 4]))
 
+    def test_fin_entrainement_rate(self):
+        random.seed(8)
+        ex = d.entrainement_sur(2, ["Multiples", "Diviseurs"], defi_reussi=True)
+        self.assertIsNone(d.fin_entrainement(ex, [[True] * 4, None]))
+        fin = d.fin_entrainement(ex, [[True] * 4, [False, False, True, False]])
+        self.assertFalse(fin["reussi"])
+        self.assertEqual(fin["a_revoir"], ["Diviseurs"])
+        self.assertIn("Ton Défi niveau 2 reste réussi : tu peux passer au niveau 3.", fin["message"])
+        self.assertIn("« Diviseurs » demande encore", fin["message"])
+        fin = d.fin_entrainement(ex, [[False] * 4, [False] * 4])
+        self.assertIn("« Multiples », « Diviseurs » demandent encore", fin["message"])
+        ex = d.entrainement_sur(4, ["Priorités opératoires"], defi_reussi=False)
+        fin = d.fin_entrainement(ex, [[True, False, False, False]])
+        self.assertEqual(fin["message"], "Pas encore sur « Priorités opératoires ». Relis la "
+                         "correction et le cours, puis refais un exercice dessus. Retente "
+                         "ta chance demain avec un nouveau Défi niveau 4.")
+
     def test_tableau_mes_defis_et_conseil_si_echec(self):
         from mathicap_tableau_bilan import lignes_defis
         random.seed(9)
