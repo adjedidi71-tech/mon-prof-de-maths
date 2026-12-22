@@ -582,6 +582,11 @@ def _conseil_n1_n6(g):
         if a_surveiller:
             proposition += " Travaille en priorité " + ", ".join(
                 f"« {_nom_difficulte(d)} »" for d in a_surveiller) + "."
+    if statut != "defi_reussi" and g.get("defi") and not g["defi"]["reussi"]:
+        d = g["defi"]
+        proposition += (f" Dernier Défi niveau {n} : {d['bonnes']}/{d['total']}."
+                        + (" Entraîne-toi sur " + ", ".join(f"« {nom} »" for nom in d["ratees"])
+                           + ", puis repasse le Défi un autre jour." if d["ratees"] else ""))
     return constat, interpretation, proposition
 
 

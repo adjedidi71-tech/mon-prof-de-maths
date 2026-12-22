@@ -122,3 +122,29 @@ class TestResultat(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRetoursAmor(unittest.TestCase):
+    def test_message_fin_entrainement(self):
+        random.seed(8)
+        ex = d.entrainement_sur(1, ["Diviseurs", "Multiples"], defi_reussi=True)
+        self.assertIsNone(d.message_entrainement(ex, [[True] * 4, None]))
+        self.assertIsNone(d.message_entrainement(ex, [[True] * 4, [True, True, False, False]]))
+        m = d.message_entrainement(ex, [[True] * 4, [True, True, True, False]])
+        self.assertIn("Ton Défi niveau 1 est confirmé : tu peux passer au niveau 2", m)
+        ex = d.entrainement_sur(3, ["Priorités opératoires"], defi_reussi=False)
+        m = d.message_entrainement(ex, [[True] * 4])
+        self.assertIn("Repasse le Défi niveau 3 demain", m)
+        self.assertIsNone(d.message_entrainement([{"id": "x"}], [[True] * 4]))
+
+    def test_tableau_mes_defis_et_conseil_si_echec(self):
+        from mathicap_tableau_bilan import lignes_defis
+        random.seed(9)
+        g = bilan_defi(d.composer_defi(1), fausses=4)
+        lignes = lignes_defis([p for p in g["points"] if p["defi"]])
+        self.assertEqual(lignes[0]["Score"], "6/10")
+        self.assertEqual(lignes[0]["Résultat"], "Pas encore")
+        self.assertEqual(lignes[0]["Date"], "22/12")
+        _, _, p = conseil_argumente(g)
+        self.assertIn("Dernier Défi niveau 1 : 6/10", p)
+        self.assertIn("puis repasse le Défi un autre jour", p)

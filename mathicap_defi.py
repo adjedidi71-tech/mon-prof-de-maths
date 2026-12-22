@@ -141,7 +141,12 @@ def composer_defi(niveau, sac=None, deja_vues=None):
     }
 
 
-def entrainement_sur(niveau, notions, sac=None, deja_vues=None, maximum=5):
+MARQUEUR_ENTRAINEMENT = "mathicap_defi_entrainement_v1"
+SEUIL_EXERCICE_ENTRAINEMENT = 0.75  # 3 bonnes réponses sur 4
+
+
+def entrainement_sur(niveau, notions, sac=None, deja_vues=None, maximum=5,
+                     defi_reussi=False):
     """Série d'entraînement sur les notions ratées du Défi (5 exercices au plus).
 
     `notions` : libellés d'opérations (N1-N2) ou noms de sous-chapitres (N3-N5).
@@ -168,7 +173,34 @@ def entrainement_sur(niveau, notions, sac=None, deja_vues=None, maximum=5):
     for exercice in exercices:
         exercice.setdefault("mathicap_chapitre", CHAPITRE)
         exercice.setdefault("mathicap_niveau", niveau)
+        exercice[MARQUEUR_ENTRAINEMENT] = {
+            "version": 1, "niveau": niveau, "defi_reussi": bool(defi_reussi),
+            "notions": list(notions)[:maximum]}
     return exercices
+
+
+def message_entrainement(exercices, statuts_par_exercice):
+    """Message de fin d'une série d'entraînement après un Défi, ou None.
+
+    Affiché quand chaque exercice est évalué avec au moins 3 bonnes réponses
+    sur 4 (premières réponses). `statuts_par_exercice` : liste (None si pas
+    encore évalué) de listes True/False par question.
+    """
+    if not exercices or not all(isinstance(e, dict) and e.get(MARQUEUR_ENTRAINEMENT)
+                                for e in exercices):
+        return None
+    if len(statuts_par_exercice) != len(exercices) or any(
+            not s or sum(map(bool, s)) < SEUIL_EXERCICE_ENTRAINEMENT * len(s)
+            for s in statuts_par_exercice):
+        return None
+    info = exercices[0][MARQUEUR_ENTRAINEMENT]
+    niveau = info.get("niveau")
+    notions = ", ".join(f"« {n} »" for n in info.get("notions") or [])
+    if info.get("defi_reussi"):
+        return (f"Bravo, tu as retravaillé {notions}. Ton Défi niveau {niveau} est "
+                f"confirmé : tu peux passer au niveau {niveau + 1}.")
+    return (f"Bravo, tu as progressé sur {notions}. Repasse le Défi niveau "
+            f"{niveau} demain pour valider le niveau.")
 
 
 def resultat(exercice, statuts_questions):

@@ -328,6 +328,7 @@ def _point_avant_correction(ev, serie, fiche, code):
         "code_reprise": code, "serie_id": serie.get("id"),
         "entrainement_cible": bool(exercice.get("mathicap_entrainement_cible_v1")),
         "defi": bool(exercice.get("mathicap_defi_v1")),
+        "apres_defi": bool(exercice.get("mathicap_defi_entrainement_v1")),
         "avant_correction": ev.get("evenement") == "correction",
         "cases": cases_affichage(exercice, saisies),
         "detail": _source_detail(exercice, saisies, reponses.get(str(numero))),
@@ -419,6 +420,7 @@ def calculer_bilan(series_filtrees, evenements):
                 exercice.get("mathicap_entrainement_cible_v1")
             ),
             "defi": bool(exercice.get("mathicap_defi_v1")),
+            "apres_defi": bool(exercice.get("mathicap_defi_entrainement_v1")),
             "cases": cases_affichage(exercice, ev.get("reponses_evaluables") or {}),
             "detail": _source_detail(exercice, ev.get("reponses_evaluables") or {},
                                      reponses_actuelles.get(str(numero))),
@@ -566,6 +568,8 @@ def _html_tableau(points):
     for p in recents:
         type_ligne = "P" if p["niveau"] >= 7 else "Ex"
         titre = f"N{p['niveau']} · S{p['serie']} · {type_ligne}{p['numero']}"
+        if p.get("apres_defi"):
+            titre += " · après Défi"
         if modifie_apres_correction(p):
             titre += " 📖"
         cases = p.get("cases")
@@ -621,6 +625,31 @@ def lignes_par_notion(vues, chapitre, niveau):
     vide = {"bonnes": 0, "total": 0}
     lignes = [(nom, vues.get(nom, vide)) for nom in attendues]
     lignes += [(nom, v) for nom, v in sorted(vues.items()) if nom not in attendues]
+    return lignes
+
+
+def lignes_defis(defis):
+    """Une ligne par Défi de passage : date, niveau, score, résultat, notions ratées."""
+    from mathicap_adaptatif import SEUIL_DEFI, _jour_local
+    lignes = []
+    for p in sorted(defis, key=lambda x: x.get("date") or "", reverse=True):
+        qs = p.get("questions_pedagogiques") or []
+        bonnes = sum(bool(q["bonne"]) for q in qs)
+        ratees = []
+        for q in qs:
+            if not q["bonne"]:
+                nom = ((q.get("competences") or [None])[0] if p["niveau"] <= 2
+                       else q.get("notion"))
+                if nom and nom not in ratees:
+                    ratees.append(nom)
+        jour = _jour_local(p.get("date"))
+        lignes.append({
+            "Date": f"{jour[8:10]}/{jour[5:7]}" if jour else "—",
+            "Niveau": p["niveau"],
+            "Score": f"{bonnes}/{len(qs)}",
+            "Résultat": "Réussi" if qs and bonnes >= SEUIL_DEFI * len(qs) else "Pas encore",
+            "Notions ratées": ", ".join(ratees) or "—",
+        })
     return lignes
 
 
@@ -744,36 +773,47 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
             } for grp in groupes
         ], hide_index=True, width="stretch")
 
-    # Pagination visuelle, indépendante du calcul précédent.
-    gauche, droite = st.columns([4, 1.5], gap="small")
-    with gauche:
-        st.markdown("##### Répartition de mes réponses")
-        st.caption(f"{len(points)} exercices évalués, du plus récent au plus ancien")
-    with droite:
-        selection, (debut, fin) = _tranche_choisie(st, eleve_id, points)
-    st.html(_html_tableau(selection))
+    # Défis de passage (22/12/2026) : tableau à part, pour ne pas créer de
+    # colonnes vides (10 questions) dans la répartition des exercices.
+    defis = [p for p in points if p.get("defi")]
+    points_tableau = [p for p in points if not p.get("defi")]
     n1_n5 = _tous_n1_n5(points)
-    if n1_n5:
+    selection, debut, fin = [], 0, 0
+    if points_tableau:
+        # Pagination visuelle, indépendante du calcul précédent.
+        gauche, droite = st.columns([4, 1.5], gap="small")
+        with gauche:
+            st.markdown("##### Répartition de mes réponses")
+            st.caption(f"{len(points_tableau)} exercices évalués, du plus récent au plus ancien")
+        with droite:
+            selection, (debut, fin) = _tranche_choisie(st, eleve_id, points_tableau)
+        st.html(_html_tableau(selection))
+    if points_tableau and n1_n5:
         st.caption(
-            f"Lignes {debut + 1} à {fin} sur {len(points)} · "
+            f"Lignes {debut + 1} à {fin} sur {len(points_tableau)} · "
             "✓ juste · × fausse · ○ vide, comptée fausse · case coupée : "
             "division euclidienne à moitié juste (comptée fausse) · — "
             "illisible, non comptée · 📖 réponse modifiée après l'ouverture de la "
             "correction (seule la réponse d'avant compte)."
         )
-    else:
+    elif points_tableau:
         st.caption(
-            f"Lignes {debut + 1} à {fin} sur {len(points)} · "
+            f"Lignes {debut + 1} à {fin} sur {len(points_tableau)} · "
             "✓ correcte · × incorrecte · — champ absent. "
             "C1, C2… désignent les champs de réponse, pas nécessairement des questions distinctes."
         )
-    details = [p for p in selection if isinstance(p.get("detail"), dict)]
+    if defis:
+        st.markdown("##### Mes Défis")
+        st.dataframe(lignes_defis(defis), hide_index=True, width="stretch",
+                     height=hauteur_tableau(len(defis)))
+    details = [p for p in selection + defis if isinstance(p.get("detail"), dict)]
     if n1_n5 and details:
         with st.expander("Voir le détail d'un exercice", expanded=False):
             choix = st.selectbox(
                 "Exercice", list(range(len(details))),
                 format_func=lambda i: (f"N{details[i]['niveau']} · S{details[i]['serie']}"
-                                       f" · Ex{details[i]['numero']}"
+                                       + (" · Défi" if details[i].get("defi")
+                                          else f" · Ex{details[i]['numero']}")
                                        + (" 📖" if modifie_apres_correction(details[i]) else "")),
                 key=f"mc_bilan_detail_{eleve_id}")
             st.dataframe(lignes_detail(details[choix]["detail"]),

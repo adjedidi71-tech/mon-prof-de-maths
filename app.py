@@ -4931,12 +4931,16 @@ if page_mathicap == "Exercices":
             if chapitre == "1. Opérations" and niveau_reel in _mc_defi.NIVEAUX:
                 with st.container(key="mathicap_action_defi"):
                     demande_defi = st.button(
-                        f"Défi niveau {niveau_reel}",
+                        f"🎯 Passer le Défi niveau {niveau_reel}",
                         key="mathicap_defi_niveau",
+                        type="secondary",
                         width="stretch",
-                        help="Une question par notion du niveau, pour savoir si "
-                             "tu peux passer au niveau suivant (un Défi par jour).",
                     )
+                    st.caption(
+                        "Tu penses maîtriser ce niveau ? "
+                        f"{10 if niveau_reel != 2 else 11} questions, une par notion. "
+                        f"{8 if niveau_reel != 2 else 9} bonnes réponses ou plus : "
+                        "tu peux passer au niveau suivant. Un Défi par jour.")
 
 import secrets
 import string
@@ -6608,6 +6612,23 @@ def _mc_statuts_defi(numero, exercice):
     return [bool(r) for r in repartition] if repartition else None
 
 
+def _mc_afficher_fin_entrainement_defi(numero):
+    """Entraînement qui suit un Défi : message quand tous les exercices sont
+    réussis (3/4 au moins). Notification courte une fois, puis message sous
+    le dernier exercice de la série."""
+    exercices = st.session_state.get("exercices_actuels") or []
+    statuts = [_mc_statuts_defi(i, ex) for i, ex in enumerate(exercices, 1)]
+    message = _mc_defi.message_entrainement(exercices, statuts)
+    if not message:
+        return
+    cle = f"mc_defi_fin_notifiee_{st.session_state.get('code_actuel')}"
+    if not st.session_state.get(cle):
+        st.session_state[cle] = True
+        st.toast(message, icon="🎉", duration=5)
+    if numero == len(exercices):
+        st.success(message, icon="🎉")
+
+
 def _mc_afficher_resultat_defi(numero, exercice):
     statuts = _mc_statuts_defi(numero, exercice)
     if statuts is None:
@@ -6621,9 +6642,10 @@ def _mc_afficher_resultat_defi(numero, exercice):
         st.success(message)
     else:
         st.info(
-            f"Pas encore : {r['bonnes']}/{r['total']} (il faut "
-            f"{int(-(-_mc_defi.SEUIL * r['total'] // 1))} bonnes réponses). À retravailler : "
-            + ", ".join(f"« {n} »" for n in r["ratees"]) + "."
+            f"Pas encore : {r['bonnes']}/{r['total']}. Pas d'inquiétude : le Défi "
+            "te montre ce qu'il reste à travailler. Entraîne-toi sur "
+            + ", ".join(f"« {n} »" for n in r["ratees"])
+            + ", puis repasse le Défi demain."
         )
     if r["ratees"] and st.button(
         "M'entraîner sur ces notions",
@@ -6632,6 +6654,7 @@ def _mc_afficher_resultat_defi(numero, exercice):
         st.session_state["_mc_defi_entrainement_v1"] = {
             "eleve_id": st.session_state.get("eleve_id"),
             "niveau": niveau, "notions": list(r["ratees"]),
+            "defi_reussi": bool(r["reussi"]),
         }
         st.rerun()  # Toute la page : la série est créée hors du fragment.
 
@@ -7222,7 +7245,9 @@ def _mc_sim_bloc(numero, exercice):
         for cle in list(st.session_state):
             if isinstance(cle, str) and cle.startswith(a_nettoyer):
                 del st.session_state[cle]
-    disponibles = _mc_sim_modele_supporte(exercice)
+    # Défi et entraînement après un Défi : pas d'exercice similaire (Amor, 22/12).
+    disponibles = (_mc_sim_modele_supporte(exercice)
+                   and not exercice.get(_mc_defi.MARQUEUR_ENTRAINEMENT))
     variantes = _mc_sim_variantes()
     existantes = variantes.get(str(numero), [])
     if not isinstance(existantes, list):
@@ -7994,7 +8019,8 @@ if page_mathicap == "Exercices":
             niveau_defi = commande_defi.get("niveau")
             nouveaux = _mc_defi.entrainement_sur(
                 niveau_defi, commande_defi.get("notions") or [],
-                _mc_sac_tirage(), _mc_questions_vues_ch1(niveau_defi))
+                _mc_sac_tirage(), _mc_questions_vues_ch1(niveau_defi),
+                defi_reussi=bool(commande_defi.get("defi_reussi")))
             if not nouveaux:
                 raise ValueError("Aucune notion à retravailler.")
             code_entrainement = sauvegarder_serie(nouveaux)
@@ -8615,6 +8641,8 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                 )
                                 if _mc_defi.est_defi(exercice):
                                     _mc_afficher_resultat_defi(numero, exercice)
+                                if exercice.get(_mc_defi.MARQUEUR_ENTRAINEMENT):
+                                    _mc_afficher_fin_entrainement_defi(numero)
                     else:
                         with st.container(key=f"mathicap_reponse_texte_libre_{numero}"):
                             st.text_area(
