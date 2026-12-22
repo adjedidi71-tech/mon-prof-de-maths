@@ -120,6 +120,25 @@ class TestResultat(unittest.TestCase):
         self.assertIsNone(d.composer_defi(6))
 
 
+class MesSeriesLibelle(unittest.TestCase):
+    def test_libelle_defi_et_entrainement(self):
+        source = open("app.py", encoding="utf-8").read()
+        arbre = ast.parse(source)
+        fonction = next(n for n in arbre.body if isinstance(n, ast.FunctionDef)
+                        and n.name == "_mc_genre_serie")
+        bloc = next(n for n in arbre.body if isinstance(n, ast.If)
+                    and "_mc_genre_serie(" in ast.unparse(n))
+        self.assertLess(fonction.lineno, bloc.lineno)  # définie avant usage
+        espace = {"_mc_defi": d}
+        exec(compile(ast.Module([fonction], []), "app", "exec"), espace)
+        genre = espace["_mc_genre_serie"]
+        self.assertEqual(genre([d.composer_defi(1, {}, set())]), "🎯 Défi de passage")
+        self.assertEqual(genre(d.entrainement_sur(1, ["Multiples"], {}, set())),
+                         "Entraînement après Défi")
+        self.assertIsNone(genre([{"mathicap_niveau": 1}]))
+        self.assertIn('fiche.get("genre")', source)
+
+
 if __name__ == "__main__":
     unittest.main()
 

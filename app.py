@@ -5118,6 +5118,16 @@ _mc_fiche_serie_inline = None
 _mc_carte_hote_inline = None
 _mc_choix_serie_inline = None
 
+def _mc_genre_serie(exercices):
+    """Libellé « Défi de passage » ou « Entraînement après Défi » (Mes séries)."""
+    exercices = [ex for ex in (exercices or []) if isinstance(ex, dict)]
+    if exercices and all(_mc_defi.est_defi(ex) for ex in exercices):
+        return "🎯 Défi de passage"
+    if exercices and all(ex.get(_mc_defi.MARQUEUR_ENTRAINEMENT) for ex in exercices):
+        return "Entraînement après Défi"
+    return None
+
+
 if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
     # La rubrique « Mes séries » ouvre directement la liste enregistrée.
     try:
@@ -5229,6 +5239,7 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                     "renseignes": renseignes,
                     "pourcentage": pourcentage,
                     "etat": etat_serie,
+                    "genre": _mc_genre_serie(exercices_serie),
                 })
 
             # Les séries sont chargées de la plus récente à la plus ancienne.
@@ -5709,7 +5720,10 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                         )
                     with colonne_detail:
                         st.markdown(f"**Série {numero_serie}** · {titre_chapitre}")
-                        st.caption(f"{titres_niveaux} · {total} exercice(s) · {fiche['etat']}")
+                        st.caption(" · ".join(filter(None, (
+                            titres_niveaux, fiche.get("genre"),
+                            f"{total} exercice(s)", fiche["etat"],
+                        ))))
                         st.progress(
                             pourcentage,
                             text=(f"{renseignes}/{total} exercices avec réponse "
