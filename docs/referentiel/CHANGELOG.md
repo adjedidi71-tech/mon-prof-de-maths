@@ -33,6 +33,8 @@ Modèle d'entrée :
 
 ## Entrées
 
+- 2026-12-22 — VALIDÉ (Amor) et mis en œuvre : Défi raté → « retente ta chance demain avec un nouveau Défi » ; liste des séries marque les Défis et les entraînements après Défi (REGLES_PROGRESSION_DIAGNOSTIC § 11 quinquies).
+
 ### 2026-12-22 — N1-N5 : règle allégée et Défi de passage
 - Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 quinquies.
 - Règle ou décision : « niveau suivant » si 80 % et chaque notion vue dans au moins un exercice (plus de condition de jours) ; Défi de passage par niveau (1 question par notion, réussi à 80 %, un par jour, correction après vérification), qui sert aussi de test de départ.
