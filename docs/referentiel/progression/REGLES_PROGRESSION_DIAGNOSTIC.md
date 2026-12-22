@@ -405,3 +405,15 @@ Validé par Amor le 21/12/2026 (choix 1a, 2a, 3a). Chapitre 1 seulement ; N6 à 
 - Notion = **opération ou compétence en N1-N2** (10 en N1, 11 en N2), **sous-chapitre en N3-N5** (5 parties).
 - Sinon, statut « Bon taux, niveau à compléter » et conseil qui nomme ce qui reste, des notions les moins vues aux plus vues, 4 au plus puis « et N autres » ; exemple : « Tu as réussi 92 % des questions, bravo. Avant de passer au niveau 2, travaille encore : « Multiples » (0 question sur 8)… » ; si seul le 2e jour manque : « Reviens un autre jour faire une série du niveau n : si tu réussis encore, tu pourras passer au niveau suivant. »
 - Simulation (séries de 5, 2 par jour, bon élève) : conseil possible après 20 exercices en N1, 25 à 30 en N2, 15 en N3-N5 (avant : dès 5 exercices).
+
+### 11 quinquies. Règle allégée et Défi de passage (22 décembre 2026, N1 à N5)
+Validé par Amor le 22/12/2026 (« je suis tes recommandations » : alléger la règle ; Défi 1a, 2a, 3a, 4a). Remplace les seuils du § 11 quater. N6 à N9 inchangés.
+- Raison : risque d'ennui (environ 120 exercices et 2 jours par niveau). Les notions sont presque les mêmes de N1 à N5 : une notion faible se rattrape au niveau suivant (remarque d'Amor).
+- **Règle d'entraînement** : 80 % de réussite autonome, aucune notion faible bloquante, chaque notion travaillée dans **au moins un exercice** (4 questions). Plus de condition de jours. Bon élève, séries de 5 : environ 10 exercices en N1, 15 en N2, 5 en N3-N5.
+- **Défi de passage** (bouton « Défi niveau n », page Exercices) : une série courte, **1 question par notion** (N1 : 10 ; N2 : 11 ; N3-N5 : 2 par sous-chapitre, 10), prise dans les modèles existants, valeurs jamais posées à l'élève, sans question à trou en N1-N2.
+  - Réussi si **au moins 80 %** des questions sont justes ; conseil « Tu peux passer au niveau n+1 », notions ratées « à surveiller ».
+  - Sinon : « Pas encore », notions ratées nommées, bouton « M'entraîner sur ces notions » (une série sur ces notions seulement, 5 exercices au plus).
+  - **Un Défi par niveau et par jour** ; **correction visible seulement après « Vérifier mes réponses »**.
+  - Le Défi peut être lancé à n'importe quel niveau : il sert aussi de **test de départ** (pas de test séparé ; le QCM mesure la compréhension, pas le calcul).
+  - Ses réponses comptent dans le bilan comme les autres premières réponses ; chaque question porte sa notion.
+- Après un QCM à 8/10 ou plus : message invitant à essayer le Défi niveau 3.

@@ -33,6 +33,15 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-22 — N1-N5 : règle allégée et Défi de passage
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 quinquies.
+- Règle ou décision : « niveau suivant » si 80 % et chaque notion vue dans au moins un exercice (plus de condition de jours) ; Défi de passage par niveau (1 question par notion, réussi à 80 %, un par jour, correction après vérification), qui sert aussi de test de départ.
+- Ancienne formulation : (§ 11 quater, 21/12) 8 questions par notion et 2 jours différents.
+- Raison : critique d'Amor (risque d'ennui : environ 120 exercices et 2 jours par niveau) ; notions presque identiques de N1 à N5.
+- Validation : Amor, le 22/12/2026 (« Oui, ça me convient », puis « je suis tes recommandations » : 1a, 2a, 3a, 4a et règle allégée).
+- Conséquences code et tests : mathicap_defi.py (nouveau), mathicap_adaptatif.py, mathicap_tableau_bilan.py, mathicap_cours_qcm.py, app.py ; test_defi_passage_20261222.py.
+- Mise en œuvre : branche de test (PR #26), à fusionner après le test d'Amor.
+
 ### 2026-12-21 — Tirage à tour de rôle d'après l'historique (N1-N5) et 0/0 dans le bilan
 - Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 quater.
 - Règle ou décision : les opérations (N1-N2) et les sous-chapitres (N3-N5) sortent à tour de rôle d'après les séries enregistrées de l'élève (le moins tiré d'abord), même après une reconnexion ; dans « Réussite par opération / par notion », les notions pas encore travaillées apparaissent avec 0/0, dans l'ordre du cours, et le tableau s'affiche en entier.
