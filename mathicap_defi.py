@@ -199,8 +199,8 @@ def message_entrainement(exercices, statuts_par_exercice):
     if info.get("defi_reussi"):
         return (f"Bravo, tu as retravaillé {notions}. Ton Défi niveau {niveau} est "
                 f"confirmé : tu peux passer au niveau {niveau + 1}.")
-    return (f"Bravo, tu as progressé sur {notions}. Repasse le Défi niveau "
-            f"{niveau} demain pour valider le niveau.")
+    return (f"Bravo, tu as progressé sur {notions}. Retente ta chance demain "
+            f"avec un nouveau Défi niveau {niveau}.")
 
 
 def resultat(exercice, statuts_questions):

@@ -6659,7 +6659,7 @@ def _mc_afficher_resultat_defi(numero, exercice):
             f"Pas encore : {r['bonnes']}/{r['total']}. Pas d'inquiétude : le Défi "
             "te montre ce qu'il reste à travailler. Entraîne-toi sur "
             + ", ".join(f"« {n} »" for n in r["ratees"])
-            + ", puis repasse le Défi demain."
+            + ", puis retente ta chance demain avec un nouveau Défi."
         )
     if r["ratees"] and st.button(
         "M'entraîner sur ces notions",

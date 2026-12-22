@@ -586,7 +586,7 @@ def _conseil_n1_n6(g):
         d = g["defi"]
         proposition += (f" Dernier Défi niveau {n} : {d['bonnes']}/{d['total']}."
                         + (" Entraîne-toi sur " + ", ".join(f"« {nom} »" for nom in d["ratees"])
-                           + ", puis repasse le Défi un autre jour." if d["ratees"] else ""))
+                           + ", puis retente ta chance demain avec un nouveau Défi." if d["ratees"] else ""))
     return constat, interpretation, proposition
 
 

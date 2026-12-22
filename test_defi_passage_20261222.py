@@ -153,7 +153,7 @@ class TestRetoursAmor(unittest.TestCase):
         self.assertIn("Ton Défi niveau 1 est confirmé : tu peux passer au niveau 2", m)
         ex = d.entrainement_sur(3, ["Priorités opératoires"], defi_reussi=False)
         m = d.message_entrainement(ex, [[True] * 4])
-        self.assertIn("Repasse le Défi niveau 3 demain", m)
+        self.assertIn("Retente ta chance demain avec un nouveau Défi niveau 3.", m)
         self.assertIsNone(d.message_entrainement([{"id": "x"}], [[True] * 4]))
 
     def test_tableau_mes_defis_et_conseil_si_echec(self):
@@ -166,4 +166,4 @@ class TestRetoursAmor(unittest.TestCase):
         self.assertEqual(lignes[0]["Date"], "22/12")
         _, _, p = conseil_argumente(g)
         self.assertIn("Dernier Défi niveau 1 : 6/10", p)
-        self.assertIn("puis repasse le Défi un autre jour", p)
+        self.assertIn("puis retente ta chance demain avec un nouveau Défi", p)
