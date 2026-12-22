@@ -5110,6 +5110,7 @@ if page_mathicap != "Mes séries":
     st.session_state.pop("_mathicap_series_pagination_cache", None)
     # Au retour après une nouvelle vérification, actualiser le bilan autonome.
     st.session_state.pop("_mc_heat_cache", None)
+    st.session_state.pop("_mc_defi_historique_v1", None)
 
 # Un seul emplacement pour rendre la série active dans sa carte, à la fin
 # du script (quand les fonctions de vérification/sauvegarde sont définies).
@@ -5117,6 +5118,44 @@ _mc_emplacement_serie_inline = None
 _mc_fiche_serie_inline = None
 _mc_carte_hote_inline = None
 _mc_choix_serie_inline = None
+
+def _mc_historique_defis():
+    """Historique Défis + entraînements de l'élève (lu dans Supabase, 60 s)."""
+    eleve_id = st.session_state.get("eleve_id")
+    if not eleve_id:
+        return []
+    memo = st.session_state.get("_mc_defi_historique_v1")
+    if (isinstance(memo, dict) and memo.get("eleve_id") == eleve_id
+            and time.monotonic() - memo.get("lu_a", -9999) < 60):
+        return memo["histo"]
+    try:
+        resultat = (
+            supabase_privee.table("series_exercices")
+            .select("code_reprise, exercices, reponses, created_at")
+            .eq("eleve_id", eleve_id)
+            .order("created_at", desc=True)
+            .limit(300)
+            .execute()
+        )
+        histo = _mc_defi.historique(resultat.data or [])
+    except Exception:
+        return []
+    st.session_state["_mc_defi_historique_v1"] = {
+        "eleve_id": eleve_id, "lu_a": time.monotonic(), "histo": histo}
+    return histo
+
+
+def _mc_obligations_defi(niveau, ratees):
+    """Notions ratées à deux Défis réussis (règle 1a 2a 3a du 22/12)."""
+    if not ratees:
+        return {"deux_fois": [], "restantes": []}
+    from datetime import datetime, timezone
+    histo = _mc_historique_defis()
+    code = st.session_state.get("code_actuel")
+    date = next((e["date"] for e in histo if e["type"] == "defi" and e.get("code") == code),
+                None) or datetime.now(timezone.utc).isoformat()
+    return _mc_defi.obligations(histo, niveau, ratees, date)
+
 
 def _mc_genre_serie(exercices):
     """Libellé « Défi de passage » ou « Entraînement après Défi » (Mes séries)."""
@@ -5494,8 +5533,16 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
             # Il respecte les filtres de la liste AVANT sa pagination.
             # Aucun score ni réponse de série n'est modifié ici.
             from mathicap_tableau_bilan import afficher_tableau_series
+            try:
+                # Toutes les séries (pas seulement les filtres) : la règle
+                # « notion ratée à deux Défis » compare plusieurs niveaux.
+                _mc_oblig_niveaux = _mc_defi.obligations_par_niveau(
+                    _mc_historique_defis())
+            except Exception:
+                _mc_oblig_niveaux = {}
             demande_ciblee = afficher_tableau_series(
-                st, supabase_privee, st.session_state["eleve_id"], fiches_visibles
+                st, supabase_privee, st.session_state["eleve_id"], fiches_visibles,
+                obligations_defi=_mc_oblig_niveaux,
             )
             if demande_ciblee:
                 # Ne pas générer sur la page Mes séries : les générateurs et
@@ -6646,6 +6693,17 @@ def _mc_afficher_fin_entrainement_defi(numero):
             st.success(message, icon=icone)
         else:
             st.info(message, icon=icone)
+        if fin.get("obligatoires") and st.button(
+            "Refaire un entraînement sur cette notion",
+            key=f"mc_defi_refaire_{st.session_state.get('serie_version', 0)}",
+        ):
+            info = exercices[0].get(_mc_defi.MARQUEUR_ENTRAINEMENT) or {}
+            st.session_state["_mc_defi_entrainement_v1"] = {
+                "eleve_id": st.session_state.get("eleve_id"),
+                "niveau": info.get("niveau"), "notions": list(fin["obligatoires"]),
+                "defi_reussi": True, "obligatoires": list(fin["obligatoires"]),
+            }
+            st.rerun()
 
 
 def _mc_afficher_resultat_defi(numero, exercice):
@@ -6654,10 +6712,24 @@ def _mc_afficher_resultat_defi(numero, exercice):
         return
     r = _mc_defi.resultat(exercice, statuts)
     niveau = exercice.get("mathicap_niveau")
-    if r["reussi"]:
+    oblig = (_mc_obligations_defi(niveau, r["ratees"]) if r["reussi"]
+             else {"deux_fois": [], "restantes": []})
+    restantes = oblig["restantes"]
+    if r["reussi"] and restantes:
+        message = (f"Défi réussi : {r['bonnes']}/{r['total']}. "
+                   + _mc_defi.message_deux_fois(niveau, restantes))
+        autres = [n for n in r["ratees"] if n not in restantes]
+        if autres:
+            message += " À surveiller : " + ", ".join(f"« {n} »" for n in autres) + "."
+        st.warning(message)
+    elif r["reussi"]:
         message = f"Défi réussi : {r['bonnes']}/{r['total']}. Tu peux passer au niveau {niveau + 1}."
-        if r["ratees"]:
-            message += " À surveiller : " + ", ".join(f"« {n} »" for n in r["ratees"]) + "."
+        if oblig["deux_fois"]:
+            message += (" " + ", ".join(f"« {n} »" for n in oblig["deux_fois"])
+                        + " : ratée à deux Défis, puis réussie à l'entraînement. Bravo !")
+        autres = [n for n in r["ratees"] if n not in oblig["deux_fois"]]
+        if autres:
+            message += " À surveiller : " + ", ".join(f"« {n} »" for n in autres) + "."
         st.success(message)
     else:
         st.info(
@@ -6667,14 +6739,14 @@ def _mc_afficher_resultat_defi(numero, exercice):
             + ", puis retente ta chance demain avec un nouveau Défi."
         )
     if r["ratees"] and st.button(
-        "M'entraîner sur ces notions (facultatif)" if r["reussi"]
+        "M'entraîner sur ces notions (facultatif)" if r["reussi"] and not restantes
         else "M'entraîner sur ces notions",
         key=f"mc_defi_entrainement_{st.session_state.get('serie_version', 0)}_{numero}",
     ):
         st.session_state["_mc_defi_entrainement_v1"] = {
             "eleve_id": st.session_state.get("eleve_id"),
             "niveau": niveau, "notions": list(r["ratees"]),
-            "defi_reussi": bool(r["reussi"]),
+            "defi_reussi": bool(r["reussi"]), "obligatoires": list(restantes),
         }
         st.rerun()  # Toute la page : la série est créée hors du fragment.
 
@@ -8040,7 +8112,8 @@ if page_mathicap == "Exercices":
             nouveaux = _mc_defi.entrainement_sur(
                 niveau_defi, commande_defi.get("notions") or [],
                 _mc_sac_tirage(), _mc_questions_vues_ch1(niveau_defi),
-                defi_reussi=bool(commande_defi.get("defi_reussi")))
+                defi_reussi=bool(commande_defi.get("defi_reussi")),
+                obligatoires=commande_defi.get("obligatoires") or ())
             if not nouveaux:
                 raise ValueError("Aucune notion à retravailler.")
             code_entrainement = sauvegarder_serie(nouveaux)

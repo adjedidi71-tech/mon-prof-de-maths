@@ -658,7 +658,7 @@ def hauteur_tableau(lignes):
     return 35 * (max(1, lignes) + 1) + 3
 
 
-def afficher_tableau_series(st, client, eleve_id, series_filtrees):
+def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_defi=None):
     """Affichage automatique dans Mes séries, après les filtres, avant la liste."""
     st.markdown("#### Mon bilan de compétences")
     st.caption("Tes premières réponses, avant vérification ou consultation de la correction · niveaux 1 à 9")
@@ -742,6 +742,12 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
         g = groupes[0]
         stats = g["stats"]
         constat, interpretation, proposition = conseil_argumente(g)
+        restantes = (obligations_defi or {}).get(g["niveau"])
+        if g.get("statut") == "defi_reussi" and restantes:
+            from mathicap_defi import message_deux_fois
+            d = g.get("defi") or {}
+            proposition = (f"Défi niveau {g['niveau']} réussi : {d.get('bonnes')}/"
+                           f"{d.get('total')}. " + message_deux_fois(g["niveau"], restantes))
         with st.container(border=True):
             st.markdown("##### Mon conseil pour progresser")
             st.write(proposition)

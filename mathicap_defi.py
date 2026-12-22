@@ -146,7 +146,7 @@ SEUIL_EXERCICE_ENTRAINEMENT = 0.75  # 3 bonnes réponses sur 4
 
 
 def entrainement_sur(niveau, notions, sac=None, deja_vues=None, maximum=5,
-                     defi_reussi=False):
+                     defi_reussi=False, obligatoires=()):
     """Série d'entraînement sur les notions ratées du Défi (5 exercices au plus).
 
     `notions` : libellés d'opérations (N1-N2) ou noms de sous-chapitres (N3-N5).
@@ -179,7 +179,8 @@ def entrainement_sur(niveau, notions, sac=None, deja_vues=None, maximum=5,
         exercice[MARQUEUR_ENTRAINEMENT] = {
             "version": 1, "niveau": niveau, "defi_reussi": bool(defi_reussi),
             "notions": list(notions)[:maximum],
-            "notion": exercice.pop("_mc_notion_entrainement", None)}
+            "notion": exercice.pop("_mc_notion_entrainement", None),
+            "obligatoires": [n for n in obligatoires if n in notions]}
     return exercices
 
 
@@ -224,8 +225,16 @@ def fin_entrainement(exercices, statuts_par_exercice):
         else:
             message = (f"Bravo, tu as progressé sur {notions}. Retente ta chance "
                        f"demain avec un nouveau Défi niveau {niveau}.")
-        return {"reussi": True, "message": message, "a_revoir": []}
+        return {"reussi": True, "message": message, "a_revoir": [], "obligatoires": []}
     revoir = ", ".join(n if n == "cette notion" else f"« {n} »" for n in a_revoir)
+    manquees = [n for n in info.get("obligatoires") or [] if n in a_revoir]
+    if info.get("defi_reussi") and manquees:
+        noms = ", ".join(f"« {n} »" for n in manquees)
+        message = (f"Pas encore sur {noms}. Cette notion a été ratée à deux Défis : "
+                   "relis la correction et le cours, puis refais un entraînement "
+                   f"dessus pour valider ton passage au niveau {niveau + 1}.")
+        return {"reussi": False, "message": message, "a_revoir": a_revoir,
+                "obligatoires": manquees}
     if info.get("defi_reussi"):
         message = (f"Ton Défi niveau {niveau} reste réussi : tu peux passer au niveau "
                    f"{niveau + 1}. {revoir} "
@@ -236,7 +245,7 @@ def fin_entrainement(exercices, statuts_par_exercice):
         message = (f"Pas encore sur {revoir}. Relis la correction et le cours, puis "
                    "refais un exercice dessus. Retente ta chance demain avec un "
                    f"nouveau Défi niveau {niveau}.")
-    return {"reussi": False, "message": message, "a_revoir": a_revoir}
+    return {"reussi": False, "message": message, "a_revoir": a_revoir, "obligatoires": []}
 
 
 def message_entrainement(exercices, statuts_par_exercice):
@@ -274,3 +283,132 @@ def _notion_du_champ(champ, exercice):
         if fiche:
             return fiche["libelle"]
     return champ.get("mathicap_partie")
+
+
+# ---------------------------------------------------------------------------
+# Notion ratée à deux Défis réussis (Amor, 22/12/2026, choix 1a 2a 3a)
+# ---------------------------------------------------------------------------
+# 1a : entre N1 et N2, même opération (code N1-MLT = N2-MLT) ; dès qu'un des
+#      deux Défis est en N3-N5, même sous-chapitre.
+# 2a : le passage n'est conseillé qu'après un entraînement réussi sur cette
+#      notion (aucun blocage de navigation).
+# 3a : un entraînement réussi (3/4 au moins) sur la notion entre les deux
+#      Défis efface l'échec du premier.
+
+def _operation_et_partie(niveau, nom):
+    if niveau in (1, 2):
+        repertoire = b1.COMPETENCES_N1 if niveau == 1 else b2.COMPETENCES_N2
+        for code, fiche in repertoire.items():
+            if fiche["libelle"] == nom:
+                return code.split("-", 1)[1], fiche["partie"]
+    return None, nom
+
+
+def meme_notion(niveau_a, nom_a, niveau_b, nom_b):
+    operation_a, partie_a = _operation_et_partie(niveau_a, nom_a)
+    operation_b, partie_b = _operation_et_partie(niveau_b, nom_b)
+    if operation_a and operation_b:
+        return operation_a == operation_b
+    return partie_a == partie_b
+
+
+def historique(series):
+    """Défis et exercices d'entraînement évalués, du plus ancien au plus récent.
+
+    `series` : lignes de series_exercices (exercices, reponses, created_at,
+    code_reprise). Résultats comptés sur les premières réponses (règle N1-N5).
+    """
+    from mathicap_tableau_bilan import CLE_PREMIERES_REPONSES, repartition_avant_correction
+    sortie = []
+    for serie in series or []:
+        if not isinstance(serie, dict):
+            continue
+        exercices = serie.get("exercices") if isinstance(serie.get("exercices"), list) else []
+        reponses = serie.get("reponses") if isinstance(serie.get("reponses"), dict) else {}
+        premieres = reponses.get(CLE_PREMIERES_REPONSES)
+        premieres = premieres if isinstance(premieres, dict) else {}
+        date = str(serie.get("created_at") or "")
+        for rang, exercice in enumerate(exercices, 1):
+            if not isinstance(exercice, dict):
+                continue
+            defi = est_defi(exercice)
+            info = exercice.get(MARQUEUR_ENTRAINEMENT)
+            if not defi and not isinstance(info, dict):
+                continue
+            fiche = premieres.get(str(rang))
+            champs = fiche.get("champs") if isinstance(fiche, dict) else None
+            repartition = (repartition_avant_correction(exercice, champs)
+                           if isinstance(champs, dict) else None)
+            if not repartition:
+                continue
+            statuts = [bool(x) for x in repartition]
+            niveau = exercice.get("mathicap_niveau")
+            commun = {"niveau": niveau, "date": date, "code": serie.get("code_reprise")}
+            if defi:
+                r = resultat(exercice, statuts)
+                sortie.append(dict(commun, type="defi", reussi=r["reussi"], ratees=r["ratees"]))
+            else:
+                notion = info.get("notion")
+                liste = info.get("notions") or []
+                if not notion and len(liste) == len(exercices):
+                    notion = liste[rang - 1]
+                if notion:
+                    sortie.append(dict(
+                        commun, type="entrainement", notion=notion,
+                        reussi=sum(statuts) >= SEUIL_EXERCICE_ENTRAINEMENT * len(statuts)))
+    return sorted(sortie, key=lambda e: e["date"])
+
+
+def _entraine_entre(histo, niveau, nom, debut, fin):
+    return any(e["type"] == "entrainement" and e["reussi"]
+               and debut < e["date"] and (fin is None or e["date"] < fin)
+               and meme_notion(e["niveau"], e["notion"], niveau, nom)
+               for e in histo)
+
+
+def ratees_deux_fois(histo, niveau, ratees, date=None):
+    """Notions ratées à ce Défi réussi (niveau, date) déjà ratées à un Défi
+    réussi d'un niveau inférieur, sans entraînement réussi entre les deux."""
+    sortie = []
+    for nom in ratees:
+        for d in histo:
+            if (d["type"] != "defi" or not d["reussi"] or type(d["niveau"]) is not int
+                    or d["niveau"] >= niveau or (date and d["date"] >= date)):
+                continue
+            if not any(meme_notion(d["niveau"], r, niveau, nom) for r in d["ratees"]):
+                continue
+            if not _entraine_entre(histo, niveau, nom, d["date"], date):
+                sortie.append(nom)
+                break
+    return sortie
+
+
+def obligations(histo, niveau, ratees, date=None):
+    """{"deux_fois": [...], "restantes": [...]} pour un Défi réussi : les
+    notions restantes n'ont pas encore d'entraînement réussi après ce Défi."""
+    deux_fois = ratees_deux_fois(histo, niveau, ratees, date)
+    restantes = [nom for nom in deux_fois
+                 if not _entraine_entre(histo, niveau, nom, date or "", None)]
+    return {"deux_fois": deux_fois, "restantes": restantes}
+
+
+def obligations_par_niveau(histo):
+    """{niveau: notions restantes} d'après le dernier Défi de chaque niveau."""
+    derniers = {}
+    for e in histo:
+        if e["type"] == "defi":
+            derniers[e["niveau"]] = e
+    sortie = {}
+    for niveau, d in derniers.items():
+        if d["reussi"] and d["ratees"]:
+            restantes = obligations(histo, niveau, d["ratees"], d["date"])["restantes"]
+            if restantes:
+                sortie[niveau] = restantes
+    return sortie
+
+
+def message_deux_fois(niveau, restantes):
+    noms = ", ".join(f"« {n} »" for n in restantes)
+    verbe = "est ratée" if len(restantes) == 1 else "sont ratées"
+    return (f"Attention : {noms} {verbe} pour la 2e fois. Réussis l'entraînement "
+            f"sur cette notion pour valider ton passage au niveau {niveau + 1}.")
