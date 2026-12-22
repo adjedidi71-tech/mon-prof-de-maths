@@ -31,8 +31,11 @@ MINIMUM_QUESTIONS_BLOCAGE_N1_N5 = 8
 # Sinon le statut est « a_completer » et le conseil nomme ce qui reste.
 CHAPITRE_COUVERTURE = "1. Opérations"
 NIVEAU_MAX_COUVERTURE = 5
-MINIMUM_QUESTIONS_COUVERTURE = 8
-MINIMUM_JOURS_COUVERTURE = 2
+# Allègement validé par Amor le 22/12/2026 (risque d'ennui) : chaque notion
+# vue sur au moins 1 exercice (4 questions), sans condition de jours. Une
+# notion faible se rattrape au niveau suivant (mêmes notions de N1 à N5).
+MINIMUM_QUESTIONS_COUVERTURE = 4
+MINIMUM_JOURS_COUVERTURE = 1
 PARTIES_CHAPITRE_1 = (
     "Addition, soustraction et multiplication de nombres décimaux",
     "Division euclidienne, multiples et diviseurs",
@@ -57,6 +60,27 @@ def notions_attendues(chapitre, niveau):
         return [f["libelle"] for f in repertoire.values()
                 if isinstance(f, dict) and f.get("libelle")]
     return list(PARTIES_CHAPITRE_1)
+
+
+SEUIL_DEFI = 0.8
+
+
+def dernier_defi(lignes):
+    """Dernier Défi de passage évalué : {"bonnes", "total", "reussi", "ratees", "date"}."""
+    defis = [p for p in lignes if p.get("defi") and p.get("questions_pedagogiques")]
+    if not defis:
+        return None
+    p = max(defis, key=lambda x: x.get("date") or "")
+    qs = p["questions_pedagogiques"]
+    bonnes = sum(bool(q["bonne"]) for q in qs)
+    ratees = []
+    for q in qs:
+        if not q["bonne"]:
+            nom = (q.get("competences") or [None])[0] if p["niveau"] <= 2 else q.get("notion")
+            if nom and nom not in ratees:
+                ratees.append(nom)
+    return {"bonnes": bonnes, "total": len(qs), "date": p.get("date"),
+            "reussi": bool(qs) and bonnes >= SEUIL_DEFI * len(qs), "ratees": ratees}
 
 
 def _jour_local(date):
@@ -156,6 +180,10 @@ def questions_pedagogiques(exercice, resultats_champs):
                                        "bonnes_champs": [], "competences": set(),
                                        "explicite": numero_fiable})
         g["bonnes_champs"].append(bool(statut))
+        # Défi de passage (22/12/2026) : chaque question porte sa partie.
+        partie = champ.get("mathicap_partie")
+        if isinstance(partie, str) and partie.strip():
+            g["notion"] = partie.strip()[:100]
         competence = champ.get("mathicap_competence")
         if isinstance(competence, str) and competence.strip():
             g["competences"].add(competence.strip()[:100])
@@ -173,7 +201,8 @@ def questions_pedagogiques(exercice, resultats_champs):
         {"numero": numero, "bonne": all(g["bonnes_champs"]),
          "competences": (sorted(g["competences"])
                          if g["competences"] else etiquettes.get(numero, [])),
-         "explicite": numero_fiable}
+         "explicite": numero_fiable,
+         **({"notion": g["notion"]} if g.get("notion") else {})}
         for numero, g in sorted(groupes.items())
     ]
     libre = any(c.get("type") == "texte_libre" for c in champs)
@@ -246,10 +275,13 @@ def resumer_questions(points):
                 g["total"] += 1
                 g["bonnes"] += int(q["bonne"])
         partie = p.get("notion")
-        if isinstance(partie, str) and partie.strip():
-            g = notions[partie.strip()]
-            g["total"] += len(qs)
-            g["bonnes"] += sum(q["bonne"] for q in qs)
+        for q in qs:
+            # Une question peut porter sa propre partie (Défi de passage).
+            nom = q.get("notion") or partie
+            if isinstance(nom, str) and nom.strip():
+                g = notions[nom.strip()]
+                g["total"] += 1
+                g["bonnes"] += int(q["bonne"])
 
     return {"questions": q_total, "questions_bonnes": q_bonnes,
             "champs": total_champs, "champs_bons": bonnes_champs,
@@ -301,6 +333,8 @@ def _cible_entrainement(points, difficultes):
     # Choisir un exercice portant réellement sur la même famille de tâches,
     # pas simplement un exercice où la dernière réponse est incorrecte.
     for p in points:
+        if p.get("defi"):
+            continue  # Le Défi n'a pas de « même modèle » à refaire.
         qs = p.get("questions_pedagogiques", [])
         if nature == "famille":
             erreurs = [q for q in qs if not q["bonne"] and label in q["competences"]]
@@ -309,7 +343,8 @@ def _cible_entrainement(points, difficultes):
                        and _etape(q, qs, p["niveau"]) == label]
         else:
             erreurs = [q for q in qs if not q["bonne"] and (
-                label in q["competences"] or label == f"Notion : {p.get('notion', '')}"
+                label in q["competences"]
+                or label == f"Notion : {q.get('notion') or p.get('notion', '')}"
             )]
         if erreurs:
             return {"code_reprise": p.get("code_reprise"),
@@ -397,8 +432,13 @@ def analyser_bilan(points):
                 couverture["manquantes"]
                 or couverture["jours"] < MINIMUM_JOURS_COUVERTURE):
             eligible = "a_completer"
+        # Défi de passage (22/12/2026) : le dernier Défi du niveau, s'il est
+        # réussi, suffit pour conseiller le niveau suivant.
+        defi = dernier_defi(lignes) if niveau <= NIVEAU_MAX_COUVERTURE else None
+        if defi and defi["reussi"]:
+            eligible = "defi_reussi"
         sorties.append({
-            "couverture": couverture,
+            "couverture": couverture, "defi": defi,
             "chapitre": chapitre, "niveau": niveau,
             "points": lignes, "stats": stats, "recents": recents,
             "difficultes": difficultes,
@@ -448,6 +488,7 @@ def _proposition_a_completer(g, n, taux, a_surveiller):
         nature = "opération" if n in (1, 2) else "partie"
         visibles = manquantes[:4]
         liste = ", ".join(
+            f"« {nom} » (pas encore travaillée)" if not total else
             f"« {nom} » ({total} question{'s' if total > 1 else ''} sur "
             f"{MINIMUM_QUESTIONS_COUVERTURE})" for nom, total in visibles)
         reste = len(manquantes) - len(visibles)
@@ -455,8 +496,8 @@ def _proposition_a_completer(g, n, taux, a_surveiller):
             liste += f" et {reste} autre{'s' if reste > 1 else ''} {nature}{'s' if reste > 1 else ''}"
         phrases.append(
             f"Avant de passer au niveau {n + 1}, travaille encore : {liste}. "
-            f"Chaque {nature} du niveau doit être vue sur au moins "
-            f"{MINIMUM_QUESTIONS_COUVERTURE} questions.")
+            f"Chaque {nature} du niveau doit être travaillée dans au moins "
+            "un exercice.")
     if c["jours"] < MINIMUM_JOURS_COUVERTURE and manquantes:
         phrases.append(
             "Fais-en une partie un autre jour : le niveau suivant demande "
@@ -515,6 +556,13 @@ def _conseil_n1_n6(g):
             f"Tu as réussi {taux} % des questions, sans notion faible. "
             f"Tu peux envisager le niveau {n + 1}, tout en continuant à "
             "consolider tes acquis.")
+    elif statut == "defi_reussi":
+        d = g["defi"]
+        proposition = (f"Défi niveau {n} réussi : {d['bonnes']}/{d['total']}. "
+                       f"Tu peux passer au niveau {n + 1}.")
+        if d["ratees"]:
+            proposition += " À surveiller : " + ", ".join(
+                f"« {nom} »" for nom in d["ratees"]) + "."
     elif statut == "a_completer":
         proposition = _proposition_a_completer(g, n, taux, a_surveiller)
     elif faibles:

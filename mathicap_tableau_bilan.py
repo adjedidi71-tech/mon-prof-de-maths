@@ -327,6 +327,7 @@ def _point_avant_correction(ev, serie, fiche, code):
         "exercice_id": exercice.get("id"),
         "code_reprise": code, "serie_id": serie.get("id"),
         "entrainement_cible": bool(exercice.get("mathicap_entrainement_cible_v1")),
+        "defi": bool(exercice.get("mathicap_defi_v1")),
         "avant_correction": ev.get("evenement") == "correction",
         "cases": cases_affichage(exercice, saisies),
         "detail": _source_detail(exercice, saisies, reponses.get(str(numero))),
@@ -417,6 +418,7 @@ def calculer_bilan(series_filtrees, evenements):
             "entrainement_cible": bool(
                 exercice.get("mathicap_entrainement_cible_v1")
             ),
+            "defi": bool(exercice.get("mathicap_defi_v1")),
             "cases": cases_affichage(exercice, ev.get("reponses_evaluables") or {}),
             "detail": _source_detail(exercice, ev.get("reponses_evaluables") or {},
                                      reponses_actuelles.get(str(numero))),
@@ -734,6 +736,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
                     "progression_sous_reserve_redaction": "Passage envisageable, rédaction à vérifier",
                     "a_consolider": "Consolider",
                     "a_completer": "Bon taux, niveau à compléter",
+                    "defi_reussi": "Défi réussi",
                     "analyse_incomplete": "Données à compléter",
                     "encourageant": "Résultats encourageants",
                     "progression_envisageable": "Passage envisageable",

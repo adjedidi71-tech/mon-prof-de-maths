@@ -1,0 +1,124 @@
+"""Défi de passage N1-N5 (validé par Amor le 22/12/2026, choix 1a 2a 3a 4a)."""
+import ast
+import random
+import unittest
+
+import mathicap_defi as d
+from mathicap_adaptatif import PARTIES_CHAPITRE_1, analyser_bilan, conseil_argumente
+from mathicap_diagnostic import premier_bilan
+from mathicap_saisie import groupes_questions
+from mathicap_tableau_bilan import calculer_bilan
+
+CH = "1. Opérations"
+
+
+def bonne(v):
+    return str(v).replace(".", ",")
+
+
+def bilan_defi(defi, fausses=0, date="2026-12-22T10:00:00+00:00"):
+    champs = {}
+    for i, groupe in enumerate(groupes_questions(defi["champs_reponse"])):
+        for c in groupe:
+            champs[c["id"]] = "0" if i < fausses else bonne(c["attendu"])
+    b = premier_bilan(defi, {"champs": champs})
+    ev = {"code_reprise": "DEF", "numero_exercice": 1, "evenement": "verification",
+          "complet": b["complet"], "bonnes": b["bonnes"], "total": b["total"],
+          "reponses_evaluables": b["reponses"], "chapitre": CH,
+          "niveau": defi["mathicap_niveau"], "enregistre_le": date}
+    serie = {"id": 1, "code_reprise": "DEF", "exercices": [defi],
+             "reponses": {"__mc_diag_actif_v1": True, "1": {"type": "banque", "champs": champs}}}
+    points = calculer_bilan([{"serie": serie, "numero": 1}], [ev])["points"]
+    return analyser_bilan(points)[0]
+
+
+class TestComposition(unittest.TestCase):
+    def test_nombre_de_questions_et_notions(self):
+        for graine in range(15):
+            random.seed(graine)
+            for niveau, attendu in ((1, 10), (2, 11), (3, 10), (4, 10), (5, 10)):
+                defi = d.composer_defi(niveau)
+                self.assertIsNotNone(defi)
+                self.assertTrue(d.est_defi(defi))
+                questions = groupes_questions(defi["champs_reponse"])
+                self.assertEqual(len(questions), attendu)
+                lignes = defi["enonce"].split("\n\n")
+                self.assertEqual(len(lignes), attendu + 1)
+                self.assertEqual(len(defi["correction"].split("\n\n")), attendu)
+                for i, g in enumerate(questions, 1):
+                    self.assertTrue(lignes[i].startswith(f"{i}. "))
+                    self.assertTrue(all(c["question"] == i and c["id"].startswith(f"calcul_{i}")
+                                        for c in g))
+                if niveau <= 2:
+                    self.assertFalse(any(str(c.get("gabarit")).endswith("-T")
+                                         for c in defi["champs_reponse"]))
+                else:
+                    parties = [g[0]["mathicap_partie"] for g in questions]
+                    self.assertEqual(sorted(set(parties)), sorted(PARTIES_CHAPITRE_1))
+                    self.assertTrue(all(parties.count(p) == 2 for p in PARTIES_CHAPITRE_1))
+
+    def test_pas_de_question_deja_vue(self):
+        random.seed(4)
+        vues = set()
+        for _ in range(5):
+            defi = d.composer_defi(2, deja_vues=vues)
+            lignes = {l.split(". ", 1)[1] for l in defi["enonce"].split("\n\n")[1:]}
+            self.assertFalse(lignes & vues)
+            vues |= lignes
+
+    def test_affichage_en_ligne_reconnu(self):
+        arbre = ast.parse(open("app.py", encoding="utf-8").read())
+        import mathicap_saisie
+        ns = {"_mc_groupes_questions": mathicap_saisie.groupes_questions}
+        for n in arbre.body:
+            if isinstance(n, ast.FunctionDef) and n.name == "_mc_calculs_en_ligne":
+                exec(compile(ast.Module([n], []), "app.py", "exec"), ns)
+        random.seed(1)
+        for niveau in range(1, 6):
+            consigne, lignes = ns["_mc_calculs_en_ligne"](d.composer_defi(niveau))
+            self.assertTrue(consigne.endswith(":"))
+
+
+class TestResultat(unittest.TestCase):
+    def test_reussi_a_80_pour_cent(self):
+        random.seed(2)
+        defi = d.composer_defi(1)
+        r = d.resultat(defi, [False, False] + [True] * 8)
+        self.assertTrue(r["reussi"])
+        self.assertEqual(len(r["ratees"]), 2)
+        self.assertFalse(d.resultat(defi, [False] * 3 + [True] * 7)["reussi"])
+        defi2 = d.composer_defi(2)
+        self.assertTrue(d.resultat(defi2, [False, False] + [True] * 9)["reussi"])  # 9/11
+        self.assertFalse(d.resultat(defi2, [False] * 3 + [True] * 8)["reussi"])  # 8/11
+
+    def test_diagnostic_defi_reussi(self):
+        random.seed(3)
+        for niveau in (1, 2, 3, 5):
+            g = bilan_defi(d.composer_defi(niveau), fausses=1)
+            self.assertEqual(g["statut"], "defi_reussi", niveau)
+            _, _, p = conseil_argumente(g)
+            self.assertIn(f"Défi niveau {niveau} réussi", p)
+            self.assertIn(f"Tu peux passer au niveau {niveau + 1}", p)
+            self.assertIn("À surveiller", p)
+
+    def test_diagnostic_defi_rate(self):
+        random.seed(5)
+        g = bilan_defi(d.composer_defi(3), fausses=4)
+        self.assertNotEqual(g["statut"], "defi_reussi")
+        self.assertIsNone(g["cible"])  # pas de « même modèle » pour un Défi
+        # notions par question : 2 par partie
+        self.assertEqual(sorted(g["stats"]["notions"]), sorted(PARTIES_CHAPITRE_1))
+        self.assertTrue(all(v["total"] == 2 for v in g["stats"]["notions"].values()))
+
+    def test_entrainement_sur_notions_ratees(self):
+        random.seed(6)
+        ex = d.entrainement_sur(1, ["Diviseurs", "Multiples"])
+        self.assertEqual([e["mathicap_competence"] for e in ex], ["N1-DVS", "N1-MLT"])
+        ex = d.entrainement_sur(4, ["Priorités opératoires"])
+        self.assertEqual(ex[0]["mathicap_partie"], "Priorités opératoires")
+        self.assertEqual(ex[0]["mathicap_niveau"], 4)
+        self.assertIsNone(d.composer_defi(6))
+
+
+if __name__ == "__main__":
+    unittest.main()
