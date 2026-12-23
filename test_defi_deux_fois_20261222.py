@@ -146,8 +146,34 @@ class Branchement(unittest.TestCase):
         self.assertIn('"obligatoires": list(restantes)', source)
         self.assertIn('obligatoires=commande_defi.get("obligatoires") or ()', source)
         tableau = open("mathicap_tableau_bilan.py", encoding="utf-8").read()
-        self.assertIn("message_deux_fois(g[\"niveau\"], restantes)", tableau)
+        self.assertIn("proposition_avec_obligations(g, proposition, obligations_defi)", tableau)
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Audit20261223(unittest.TestCase):
+    def test_libelles_renumerotes(self):
+        random.seed(3)
+        for n in (1, 2, 3, 4, 5):
+            ex = d.composer_defi(n, {}, set())
+            for c in ex["champs_reponse"]:
+                self.assertTrue(c["libelle"].endswith(f" {c['question']}"), c["libelle"])
+
+    def test_proposition_avec_obligations(self):
+        g = {"niveau": 3, "statut": "defi_reussi", "defi": {"bonnes": 8, "total": 10}}
+        p = d.proposition_avec_obligations(g, "X", {3: ["Priorités opératoires"]})
+        self.assertIn("« Priorités opératoires » est ratée pour la 2e fois", p)
+        self.assertEqual(d.proposition_avec_obligations(g, "X", {}), "X")
+        self.assertEqual(d.proposition_avec_obligations(dict(g, statut="encourageant"), "X",
+                                                        {3: ["a"]}), "X")
+
+    def test_sources(self):
+        app = open("app.py", encoding="utf-8").read()
+        self.assertIn("questions_attendues = len(_mc_groupes_questions(evaluables))", app)
+        self.assertIn("proposition_avec_obligations(\n                    _groupes_profil[0]", app)
+        self.assertIn("Deux façons de passer au niveau suivant.", app)
+        self.assertIn('st.subheader(f"🎯 Défi niveau {exercice.get(\'mathicap_niveau\')}")', app)
+        self.assertNotIn("Un entraînement automatique pour cette notion n'est pas",
+                         open("mathicap_tableau_bilan.py", encoding="utf-8").read())

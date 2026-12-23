@@ -704,7 +704,9 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
             st.caption(f"{somme['questions_bonnes']}/{somme['questions']} questions")
         with col_finale:
             st.metric("Exercices évalués", str(len(points)))
-            st.caption(f"sur {travailles} travaillé(s)")
+            nb_defis = sum(1 for p in points if p.get("defi"))
+            st.caption(f"sur {travailles} travaillé(s)"
+                       + (f" · dont {nb_defis} Défi(s)" if nb_defis else ""))
         with col_volume:
             st.metric("Correction consultée", str(consultes))
             st.caption("exercice(s), avant la vérification")
@@ -742,12 +744,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         g = groupes[0]
         stats = g["stats"]
         constat, interpretation, proposition = conseil_argumente(g)
-        restantes = (obligations_defi or {}).get(g["niveau"])
-        if g.get("statut") == "defi_reussi" and restantes:
-            from mathicap_defi import message_deux_fois
-            d = g.get("defi") or {}
-            proposition = (f"Défi niveau {g['niveau']} réussi : {d.get('bonnes')}/"
-                           f"{d.get('total')}. " + message_deux_fois(g["niveau"], restantes))
+        from mathicap_defi import proposition_avec_obligations
+        proposition = proposition_avec_obligations(g, proposition, obligations_defi)
         with st.container(border=True):
             st.markdown("##### Mon conseil pour progresser")
             st.write(proposition)
@@ -790,7 +788,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         gauche, droite = st.columns([4, 1.5], gap="small")
         with gauche:
             st.markdown("##### Répartition de mes réponses")
-            st.caption(f"{len(points_tableau)} exercices évalués, du plus récent au plus ancien")
+            st.caption(f"{len(points_tableau)} exercices évalués, du plus récent au plus ancien"
+                       + (" · les Défis sont dans « Mes Défis », plus bas" if defis else ""))
         with droite:
             selection, (debut, fin) = _tranche_choisie(st, eleve_id, points_tableau)
         st.html(_html_tableau(selection))
@@ -950,7 +949,10 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                          if apres["questions"] else "—")},
         ], hide_index=True, width="stretch")
     cible = g["cible"]
-    if (cible and g["statut"] in ("a_consolider", "echantillon_insuffisant")
+    # Audit du 23/12 : le bouton reste proposé quand une difficulté répétée
+    # existe, même après un Défi réussi (sinon message contradictoire).
+    if (cible and g["statut"] in ("a_consolider", "echantillon_insuffisant",
+                                  "defi_reussi", "encourageant", "a_completer")
             and cible["chapitre"] == "1. Opérations"):
         st.caption("Exercices ciblés : même modèle et même niveau que l'exercice "
                    "où cette difficulté a été observée. Ils permettront une "
@@ -960,6 +962,6 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                      type="primary"):
             return cible
     elif g["difficultes"]:
-        st.caption("Un entraînement automatique pour cette notion n'est pas "
-                   "encore disponible. Tu peux créer une nouvelle série au même niveau.")
+        st.caption("Pour retravailler cette notion, crée une nouvelle série "
+                   "au même niveau.")
     return None

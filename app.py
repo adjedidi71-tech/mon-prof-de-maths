@@ -84,6 +84,56 @@ def connexion_supabase_privee():
 supabase_privee = connexion_supabase_privee()
 
 
+def _mc_historique_defis():
+    """Historique Défis + entraînements de l'élève (lu dans Supabase, 60 s)."""
+    eleve_id = st.session_state.get("eleve_id")
+    if not eleve_id:
+        return []
+    memo = st.session_state.get("_mc_defi_historique_v1")
+    if (isinstance(memo, dict) and memo.get("eleve_id") == eleve_id
+            and time.monotonic() - memo.get("lu_a", -9999) < 60):
+        return memo["histo"]
+    try:
+        resultat = (
+            supabase_privee.table("series_exercices")
+            .select("code_reprise, exercices, reponses, created_at")
+            .eq("eleve_id", eleve_id)
+            .order("created_at", desc=True)
+            .limit(300)
+            .execute()
+        )
+        histo = _mc_defi.historique(resultat.data or [])
+    except Exception:
+        return []
+    st.session_state["_mc_defi_historique_v1"] = {
+        "eleve_id": eleve_id, "lu_a": time.monotonic(), "histo": histo}
+    return histo
+
+
+def _mc_obligations_defi(niveau, ratees):
+    """Notions ratées à deux Défis réussis (règle 1a 2a 3a du 22/12)."""
+    if not ratees:
+        return {"deux_fois": [], "restantes": []}
+    from datetime import datetime, timezone
+    histo = _mc_historique_defis()
+    code = st.session_state.get("code_actuel")
+    date = next((e["date"] for e in histo if e["type"] == "defi" and e.get("code") == code),
+                None) or datetime.now(timezone.utc).isoformat()
+    return _mc_defi.obligations(histo, niveau, ratees, date)
+
+
+def _mc_genre_serie(exercices):
+    """Libellé « Défi de passage » ou « Entraînement après Défi » (Mes séries)."""
+    exercices = [ex for ex in (exercices or []) if isinstance(ex, dict)]
+    if exercices and all(_mc_defi.est_defi(ex) for ex in exercices):
+        return "🎯 Défi de passage"
+    if exercices and all(ex.get(_mc_defi.MARQUEUR_ENTRAINEMENT) for ex in exercices):
+        return "Entraînement après Défi"
+    return None
+
+
+
+
 # Gestion des mots de passe : API publique Supabase Auth, sans accès administrateur.
 def _mathicap_client_auth_temporaire():
     # Un client par opération évite de partager la session d'un élève avec un autre.
@@ -4413,6 +4463,13 @@ if est_connecte and st.query_params.get("vue") == "profil":
             _constat_profil, _interpretation_profil, _conseil_profil = (
                 conseil_argumente(_groupes_profil[0])
             )
+            try:
+                # Même règle « notion ratée à deux Défis » que Mes séries.
+                _conseil_profil = _mc_defi.proposition_avec_obligations(
+                    _groupes_profil[0], _conseil_profil,
+                    _mc_defi.obligations_par_niveau(_mc_historique_defis()))
+            except Exception:
+                pass
             with st.container(border=True):
                 st.markdown("**Mon conseil pour progresser**")
                 st.write(_conseil_profil)
@@ -4930,17 +4987,34 @@ if page_mathicap == "Exercices":
             # Défi de passage (Amor, 22/12/2026) : chapitre 1, N1 à N5.
             if chapitre == "1. Opérations" and niveau_reel in _mc_defi.NIVEAUX:
                 with st.container(key="mathicap_action_defi"):
+                    # Audit du 23/12 : le style général rendait ce bouton
+                    # comme un simple lien ; encadré visible et explication
+                    # des deux chemins (séries ou Défi).
+                    st.html(
+                        "<style>.st-key-mathicap_defi_niveau,"
+                        ".st-key-mathicap_defi_niveau [data-testid=stButton]{width:100% !important;}"
+                        ".st-key-mathicap_defi_niveau button{width:100% !important;"
+                        "border:2px solid #D99416 !important;background:#FFF3D9 !important;"
+                        "color:#7A4E00 !important;font-weight:700 !important;"
+                        "min-height:3rem !important;border-radius:.6rem !important;"
+                        "text-decoration:none !important;}"
+                        ".st-key-mathicap_defi_niveau button p{font-weight:700 !important;"
+                        "text-decoration:none !important;}</style>")
+                    st.caption(
+                        "**Deux façons de passer au niveau suivant.** "
+                        "1) Fais des séries : quand chaque notion du niveau est "
+                        "travaillée et que tu réussis 80 % des questions, « Mon conseil "
+                        "pour progresser » te propose le niveau suivant. "
+                        "2) Tu penses déjà maîtriser ce niveau ? Passe le Défi : "
+                        f"{10 if niveau_reel != 2 else 11} questions, une par notion ; "
+                        f"{8 if niveau_reel != 2 else 9} bonnes réponses ou plus et tu "
+                        "peux passer au niveau suivant. Un Défi par jour.")
                     demande_defi = st.button(
                         f"🎯 Passer le Défi niveau {niveau_reel}",
                         key="mathicap_defi_niveau",
                         type="secondary",
                         width="stretch",
                     )
-                    st.caption(
-                        "Tu penses maîtriser ce niveau ? "
-                        f"{10 if niveau_reel != 2 else 11} questions, une par notion. "
-                        f"{8 if niveau_reel != 2 else 9} bonnes réponses ou plus : "
-                        "tu peux passer au niveau suivant. Un Défi par jour.")
 
 import secrets
 import string
@@ -5118,54 +5192,6 @@ _mc_emplacement_serie_inline = None
 _mc_fiche_serie_inline = None
 _mc_carte_hote_inline = None
 _mc_choix_serie_inline = None
-
-def _mc_historique_defis():
-    """Historique Défis + entraînements de l'élève (lu dans Supabase, 60 s)."""
-    eleve_id = st.session_state.get("eleve_id")
-    if not eleve_id:
-        return []
-    memo = st.session_state.get("_mc_defi_historique_v1")
-    if (isinstance(memo, dict) and memo.get("eleve_id") == eleve_id
-            and time.monotonic() - memo.get("lu_a", -9999) < 60):
-        return memo["histo"]
-    try:
-        resultat = (
-            supabase_privee.table("series_exercices")
-            .select("code_reprise, exercices, reponses, created_at")
-            .eq("eleve_id", eleve_id)
-            .order("created_at", desc=True)
-            .limit(300)
-            .execute()
-        )
-        histo = _mc_defi.historique(resultat.data or [])
-    except Exception:
-        return []
-    st.session_state["_mc_defi_historique_v1"] = {
-        "eleve_id": eleve_id, "lu_a": time.monotonic(), "histo": histo}
-    return histo
-
-
-def _mc_obligations_defi(niveau, ratees):
-    """Notions ratées à deux Défis réussis (règle 1a 2a 3a du 22/12)."""
-    if not ratees:
-        return {"deux_fois": [], "restantes": []}
-    from datetime import datetime, timezone
-    histo = _mc_historique_defis()
-    code = st.session_state.get("code_actuel")
-    date = next((e["date"] for e in histo if e["type"] == "defi" and e.get("code") == code),
-                None) or datetime.now(timezone.utc).isoformat()
-    return _mc_defi.obligations(histo, niveau, ratees, date)
-
-
-def _mc_genre_serie(exercices):
-    """Libellé « Défi de passage » ou « Entraînement après Défi » (Mes séries)."""
-    exercices = [ex for ex in (exercices or []) if isinstance(ex, dict)]
-    if exercices and all(_mc_defi.est_defi(ex) for ex in exercices):
-        return "🎯 Défi de passage"
-    if exercices and all(ex.get(_mc_defi.MARQUEUR_ENTRAINEMENT) for ex in exercices):
-        return "Entraînement après Défi"
-    return None
-
 
 if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
     # La rubrique « Mes séries » ouvre directement la liste enregistrée.
@@ -7275,7 +7301,9 @@ def _mc_sim_original_termine(numero, exercice):
             ))
             for champ in evaluables
         )
-        questions_attendues = len(evaluables)
+        # Cases jumelles (division euclidienne) : 2 cases = 1 question notée
+        # (audit du 23/12 : sinon l'exercice similaire n'était jamais proposé).
+        questions_attendues = len(_mc_groupes_questions(evaluables))
     else:
         # Aucun champ évaluable : une rédaction libre ne peut pas être vérifiée
         # automatiquement. Ne pas la faire passer pour une réponse corrigée.
@@ -7383,7 +7411,9 @@ def _mc_sim_bloc(numero, exercice):
                 _mc_sim_afficher_variante(numero, variante, derniere=True)
 
         if not disponibles:
-            st.caption("Exercices similaires disponibles pour les modèles vérifiés du chapitre 1. Les séries anciennes sans notion identifiée restent inchangées.")
+            if not (_mc_defi.est_defi(exercice)
+                    or exercice.get(_mc_defi.MARQUEUR_ENTRAINEMENT)):
+                st.caption("Exercices similaires disponibles pour les modèles vérifiés du chapitre 1. Les séries anciennes sans notion identifiée restent inchangées.")
             return
 
         limite = _mc_sim_limite(exercice)
@@ -8306,7 +8336,11 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
             etiquettes.extend([titre_chapitre_ouvert, etiquette_niveau])
             if categorie_ouverte:
                 etiquettes.append(categorie_ouverte)
-            etiquettes.append(f"{len(exercices_ouverts)} exercice(s)")
+            genre_ouvert = _mc_genre_serie(exercices_ouverts)
+            if genre_ouvert:
+                etiquettes.append(genre_ouvert)
+            if not (genre_ouvert or "").startswith("🎯"):
+                etiquettes.append(f"{len(exercices_ouverts)} exercice(s)")
             etiquettes_html = "".join(
                 f"<span>{escape(etiquette)}</span>" for etiquette in etiquettes
             )
@@ -8362,7 +8396,13 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                 )
             for numero, exercice in enumerate(st.session_state.exercices_actuels, start=1):
                 with st.container(border=True, key=f"mc_exercice_famille_{numero}"):
-                    st.subheader(f"Exercice {numero}")           
+                    if _mc_defi.est_defi(exercice):
+                        st.subheader(f"🎯 Défi niveau {exercice.get('mathicap_niveau')}")
+                        st.caption("Réponds à toutes les questions avant de cliquer sur "
+                                   "« Vérifier mes réponses » : une case vide compte "
+                                   "comme une erreur, et tu n'as qu'un essai par jour.")
+                    else:
+                        st.subheader(f"Exercice {numero}")
                     calculs_en_ligne = _mc_calculs_en_ligne(exercice)
                     est_distributivite = calculs_en_ligne is not None
 

@@ -123,6 +123,10 @@ def composer_defi(niveau, sac=None, deja_vues=None):
             if "libelle" in nouveau and suffixe:
                 nouveau["libelle"] = ("Quotient" if suffixe == "_quotient" else "Reste") \
                     + f" du calcul {i}"
+            elif isinstance(nouveau.get("libelle"), str):
+                # Le numéro du modèle d'origine (« calcul 3 ») devient celui
+                # de la question du Défi (audit du 23/12).
+                nouveau["libelle"] = re.sub(r"\d+\s*$", str(i), nouveau["libelle"])
             nouveau["mathicap_partie"] = partie
             champs.append(nouveau)
             if champ.get("gabarit"):
@@ -412,3 +416,14 @@ def message_deux_fois(niveau, restantes):
     verbe = "est ratée" if len(restantes) == 1 else "sont ratées"
     return (f"Attention : {noms} {verbe} pour la 2e fois. Réussis l'entraînement "
             f"sur cette notion pour valider ton passage au niveau {niveau + 1}.")
+
+
+def proposition_avec_obligations(g, proposition, obligations):
+    """Conseil « Défi réussi » corrigé si une notion ratée à deux Défis attend
+    encore son entraînement (même texte dans Mes séries et Mon profil)."""
+    restantes = (obligations or {}).get(g.get("niveau"))
+    if g.get("statut") != "defi_reussi" or not restantes:
+        return proposition
+    d = g.get("defi") or {}
+    return (f"Défi niveau {g['niveau']} réussi : {d.get('bonnes')}/{d.get('total')}. "
+            + message_deux_fois(g["niveau"], restantes))

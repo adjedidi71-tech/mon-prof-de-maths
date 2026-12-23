@@ -560,9 +560,16 @@ def _conseil_n1_n6(g):
         d = g["defi"]
         proposition = (f"Défi niveau {n} réussi : {d['bonnes']}/{d['total']}. "
                        f"Tu peux passer au niveau {n + 1}.")
-        if d["ratees"]:
+        # Audit du 23/12 : les notions faibles des exercices (même après le
+        # Défi) sont aussi nommées, sans retirer le droit de passer.
+        noms = list(d["ratees"])
+        for diff in faibles + a_surveiller:
+            nom = _nom_difficulte(diff)
+            if nom not in noms:
+                noms.append(nom)
+        if noms:
             proposition += " À surveiller : " + ", ".join(
-                f"« {nom} »" for nom in d["ratees"]) + "."
+                f"« {nom} »" for nom in noms) + "."
     elif statut == "a_completer":
         proposition = _proposition_a_completer(g, n, taux, a_surveiller)
     elif faibles:
