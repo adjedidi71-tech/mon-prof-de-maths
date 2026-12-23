@@ -76,6 +76,28 @@ class Melange(unittest.TestCase):
         mono["mathicap_niveau"] = 1  # posé par l'appli
         self.assertEqual(m.compter_notions([mono], 1), {lib: 4})
 
+    def test_exercices_cibles_melanges(self):
+        # Demande d'Amor du 23/12 : 3 exercices mélangés sur les notions à retravailler.
+        trois = ["Multiples", "Diviseurs", "Divisibilité par 2, 3, 4, 5, 9 et 10"]
+        for _ in range(10):
+            serie = m.exercices_cibles(1, trois, 3, {}, set())
+            self.assertEqual(len(serie), 3)
+            total = m.compter_notions(serie, 1)
+            self.assertEqual(set(total), set(trois))
+            self.assertEqual(sorted(total.values()), [4, 4, 4])  # 12 questions
+            for ex in serie:
+                self.assertEqual(len(m.compter_notions([ex], 1)), 3)
+            cinq = list(m.PARTIES_N3_N5) if hasattr(m, "PARTIES_N3_N5") else [
+                n for n, _ in m.notions_du_niveau(4)]
+            for ex in m.exercices_cibles(4, cinq, 3, {}, set()):
+                self.assertEqual(len(m.compter_notions([ex], 4)), 4)  # jamais 2 fois
+        une = m.exercices_cibles(3, ["Priorités opératoires"], 3, {}, set())
+        self.assertEqual(m.compter_notions(une, 3), {"Priorités opératoires": 12})
+        self.assertEqual(m.exercices_cibles(1, ["Inconnue"]), [])
+        tableau = Path(__file__).with_name("mathicap_tableau_bilan.py").read_text()
+        self.assertIn("return dict(cible, notions=notions)", tableau)
+        self.assertIn("_mc_melange.exercices_cibles(", APP)
+
     def test_branchement_app(self):
         self.assertIn("exercices_melanges = _mc_melange.generer_serie(", APP)
         self.assertIn("comptes=_mc_comptes_notions_ch1(niveau_reel)", APP)

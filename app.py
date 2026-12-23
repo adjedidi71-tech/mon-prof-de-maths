@@ -8356,11 +8356,30 @@ if page_mathicap == "Exercices":
             deja = {str(original.get("enonce", "")).strip()}
             nouveaux = []
             notion_ciblee = None
-            if _mc_melange.est_melange(original):
+            notions_ciblees = [n for n in (commande_ciblee.get("notions") or [])
+                               if isinstance(n, str)][:10]
+            if (notions_ciblees and original.get("mathicap_chapitre") == "1. Opérations"
+                    and original.get("mathicap_niveau") in _mc_melange.NIVEAUX):
+                # N1-N5 (demande d'Amor du 23/12/2026) : 3 exercices mélangés
+                # sur les notions à retravailler, à tour de rôle.
+                nouveaux = _mc_melange.exercices_cibles(
+                    original["mathicap_niveau"], notions_ciblees, 3, _mc_sac_tirage(),
+                    _mc_questions_vues_ch1(original["mathicap_niveau"]))
+                for ex_cible in nouveaux:
+                    ex_cible["mathicap_chapitre"] = original["mathicap_chapitre"]
+                    ex_cible["mathicap_niveau"] = original["mathicap_niveau"]
+                    ex_cible["mathicap_entrainement_cible_v1"] = {
+                        "version": 1, "code_source": code_origine,
+                        "numero_source": numero_origine,
+                        "etape": str(commande_ciblee.get("etape", ""))[:100],
+                        "notions": notions_ciblees,
+                    }
+                st.session_state["_mc_diag_notions_ciblees_v1"] = notions_ciblees
+            elif _mc_melange.est_melange(original):
                 # Exercices ciblés : une seule notion, même depuis un exercice
                 # mélangé (validé par Amor le 23/12/2026).
                 notion_ciblee = str(commande_ciblee.get("etape", "")).removeprefix("Notion : ")
-            for _indice in range(3):
+            for _indice in range(0 if nouveaux else 3):
                 if notion_ciblee is not None:
                     ex_cible = _mc_melange.exercice_mono(
                         original["mathicap_niveau"], notion_ciblee, _mc_sac_tirage(),
@@ -8415,10 +8434,17 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                 "de ta part. Tes réponses enregistrées ont été conservées."
             )
         if st.session_state.pop("_mc_diag_entrainement_cree_v1", False):
-            st.info("Trois exercices du même modèle et du même niveau ont été "
-                    "générés pour retravailler ta difficulté. Les premières "
-                    "réponses vérifiées seront ajoutées à ton bilan ; tes "
-                    "résultats précédents restent inchangés.")
+            notions_ciblees = st.session_state.pop("_mc_diag_notions_ciblees_v1", None)
+            if notions_ciblees:
+                st.info("Trois exercices ont été générés pour retravailler "
+                        + ", ".join(f"« {n} »" for n in notions_ciblees)
+                        + ". Les premières réponses vérifiées seront ajoutées à "
+                        "ton bilan ; tes résultats précédents restent inchangés.")
+            else:
+                st.info("Trois exercices du même modèle et du même niveau ont été "
+                        "générés pour retravailler ta difficulté. Les premières "
+                        "réponses vérifiées seront ajoutées à ton bilan ; tes "
+                        "résultats précédents restent inchangés.")
         if st.session_state.pop("mc_diag_erreur_premier_evenement", False):
             st.error(
                 "Suivi pédagogique momentanément indisponible. "

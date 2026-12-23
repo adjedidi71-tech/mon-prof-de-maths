@@ -70,16 +70,17 @@ def style_question(question):
 
 
 def plan_styles(niveau, noms):
-    """{notion: style voulu} ; la division euclidienne reste en « calcul »
-    (pas de question à trou ni d'autre style dans ses modèles)."""
+    """Style voulu pour chaque question (même ordre que `noms`) ; la division
+    euclidienne reste en « calcul » (pas de question à trou ni d'autre style
+    dans ses modèles). Liste vide en N1-N2."""
     if niveau < 3:
-        return {}
+        return []
     voulus = ["trou"] + (["autre"] if niveau >= 4 else [])
-    candidates = [n for n in noms if n != EUCLIDIENNE]
-    random.shuffle(candidates)
-    plan = {nom: "calcul" for nom in noms}
-    for nom, style in zip(candidates, voulus):
-        plan[nom] = style
+    rangs = [i for i, n in enumerate(noms) if n != EUCLIDIENNE]
+    random.shuffle(rangs)
+    plan = ["calcul"] * len(noms)
+    for rang, style in zip(rangs, voulus):
+        plan[rang] = style
     return plan
 
 
@@ -104,14 +105,14 @@ def exercice_sur(niveau, noms, sac=None, deja_vues=None):
     cles = dict(notions_du_niveau(niveau))
     morceaux = []
     plan = plan_styles(niveau, noms)
-    for nom in noms:
+    for rang, nom in enumerate(noms):
         cle = cles.get(nom)
         if cle is None:
             return None
         fabrique = _fabrique(niveau, cle, sac)
         choix = None
         if plan:
-            choix = _choisir_style(fabrique, vues, _partie_de(niveau, cle), plan[nom])
+            choix = _choisir_style(fabrique, vues, _partie_de(niveau, cle), plan[rang])
         if choix is None:
             choix = d._choisir(fabrique, 1, vues, _partie_de(niveau, cle))
         if choix is None:
@@ -192,6 +193,40 @@ def compter_notions(exercices, niveau):
             if nom:
                 comptes[nom] = comptes.get(nom, 0) + max(1, len(par_question))
     return comptes
+
+
+def exercices_cibles(niveau, notions, nombre=3, sac=None, deja_vues=None):
+    """Exercices ciblés N1-N5 (demande d'Amor du 23/12/2026, remplace le
+    mono-notion) : exercices mélangés dont les questions portent seulement
+    sur les notions à retravailler, à tour de rôle. Avec moins de 4 notions,
+    une notion revient dans le même exercice ; avec une seule, l'exercice
+    porte sur elle seule. [] si une notion est inconnue."""
+    connues = dict(notions_du_niveau(niveau)) if niveau in NIVEAUX else {}
+    notions = [n for n in dict.fromkeys(notions or []) if n in connues]
+    if not notions:
+        return []
+    vues = set(deja_vues or ())
+    sac = {} if sac is None else sac
+    file = []
+    exercices = []
+    for _ in range(nombre):
+        noms = []
+        while len(noms) < QUESTIONS_PAR_EXERCICE:
+            if not file:
+                file = random.sample(notions, len(notions))
+                file.sort(key=lambda n: n in noms)
+            nom = file.pop(0)
+            if (nom in noms and len(notions) >= QUESTIONS_PAR_EXERCICE
+                    and any(n not in noms for n in file)):
+                file.append(nom)  # 4 notions ou plus : jamais deux fois
+                continue
+            noms.append(nom)
+        exercice = exercice_sur(niveau, noms, sac, vues)
+        if exercice is None:
+            return []
+        exercice[MARQUEUR]["cible"] = True
+        exercices.append(exercice)
+    return exercices
 
 
 def exercice_mono(niveau, nom, sac=None, deja_vues=None):

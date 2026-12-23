@@ -985,13 +985,23 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
     if (cible and g["statut"] in ("a_consolider", "echantillon_insuffisant",
                                   "defi_reussi", "encourageant", "a_completer")
             and cible["chapitre"] == "1. Opérations"):
-        st.caption("Exercices ciblés : même modèle et même niveau que l'exercice "
-                   "où cette difficulté a été observée. Ils permettront une "
-                   "nouvelle première vérification autonome.")
+        # N1-N5 (demande d'Amor du 23/12/2026) : 3 exercices mélangés dont
+        # les questions portent sur toutes les notions à retravailler.
+        from mathicap_adaptatif import _nom_difficulte
+        tri = sorted(g["difficultes"], key=lambda x: not x.get("bloquante", True))
+        notions = list(dict.fromkeys(_nom_difficulte(x) for x in tri))
+        if 1 <= g["niveau"] <= 5 and notions:
+            st.caption("Exercices ciblés : 3 exercices du niveau " + str(g["niveau"])
+                       + " sur " + ", ".join(f"« {n} »" for n in notions)
+                       + ". Ils permettront une nouvelle première vérification autonome.")
+        else:
+            st.caption("Exercices ciblés : même modèle et même niveau que l'exercice "
+                       "où cette difficulté a été observée. Ils permettront une "
+                       "nouvelle première vérification autonome.")
         if st.button("Générer 3 exercices pour m'améliorer",
                      key=f"mathicap_entrainement_adaptatif_{g['niveau']}",
                      type="primary"):
-            return cible
+            return dict(cible, notions=notions) if 1 <= g["niveau"] <= 5 else cible
     elif g["difficultes"]:
         st.caption("Pour retravailler cette notion, crée une nouvelle série "
                    "au même niveau.")
