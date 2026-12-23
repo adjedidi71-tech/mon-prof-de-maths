@@ -106,6 +106,20 @@ def composer_defi(niveau, sac=None, deja_vues=None):
                 return None
             morceaux += choix
         consigne = CONSIGNE_N3_N5
+    exercice = assembler(morceaux, consigne, niveau)
+    exercice.update({
+        "id": f"DEFI-N{niveau}",
+        "mathicap_partie": PARTIE_DEFI,
+        MARQUEUR: {"version": 1},
+    })
+    return exercice
+
+
+def assembler(morceaux, consigne, niveau):
+    """Exercice à questions numérotées 1..n à partir de questions prises dans
+    d'autres exercices : [((ligne, correction, champs), notion)].
+    Chaque case garde sa notion (champ `mathicap_partie`, et `competence`
+    en N1-N2) pour un diagnostic question par question."""
     lignes, corrections, champs, gabarits = [], [], [], []
     for i, ((ligne, correction, champs_source), partie) in enumerate(morceaux, 1):
         lignes.append(f"{i}. {ligne}")
@@ -132,7 +146,6 @@ def composer_defi(niveau, sac=None, deja_vues=None):
             if champ.get("gabarit"):
                 gabarits.append(champ["gabarit"])
     return {
-        "id": f"DEFI-N{niveau}",
         "enonce": consigne + "\n\n" + "\n\n".join(lignes),
         "correction": "\n\n".join(corrections),
         "reponse_attendue": None,
@@ -140,8 +153,6 @@ def composer_defi(niveau, sac=None, deja_vues=None):
         "mathicap_gabarits": gabarits,
         "mathicap_chapitre": CHAPITRE,
         "mathicap_niveau": niveau,
-        "mathicap_partie": PARTIE_DEFI,
-        MARQUEUR: {"version": 1},
     }
 
 
@@ -150,7 +161,7 @@ SEUIL_EXERCICE_ENTRAINEMENT = 0.75  # 3 bonnes réponses sur 4
 
 
 def entrainement_sur(niveau, notions, sac=None, deja_vues=None, maximum=5,
-                     defi_reussi=False, obligatoires=()):
+                     defi_reussi=False, obligatoires=(), score=None):
     """Série d'entraînement sur les notions ratées du Défi (5 exercices au plus).
 
     `notions` : libellés d'opérations (N1-N2) ou noms de sous-chapitres (N3-N5).
@@ -185,7 +196,26 @@ def entrainement_sur(niveau, notions, sac=None, deja_vues=None, maximum=5,
             "notions": list(notions)[:maximum],
             "notion": exercice.pop("_mc_notion_entrainement", None),
             "obligatoires": [n for n in obligatoires if n in notions]}
+        if score and not defi_reussi:
+            # Score du Défi raté : au moins 60 % → le Défi peut être rattrapé
+            # par l'entraînement (validé par Amor le 23/12/2026).
+            exercice[MARQUEUR_ENTRAINEMENT]["defi_bonnes"] = int(score[0])
+            exercice[MARQUEUR_ENTRAINEMENT]["defi_total"] = int(score[1])
     return exercices
+
+
+SEUIL_RATTRAPAGE = 0.6  # Défi raté à 60 % au moins : rattrapable
+
+
+def rattrapable(bonnes, total):
+    return bool(total) and bonnes < SEUIL * total and bonnes >= SEUIL_RATTRAPAGE * total
+
+
+def _rattrapable_info(info):
+    try:
+        return rattrapable(int(info.get("defi_bonnes")), int(info.get("defi_total")))
+    except (TypeError, ValueError):
+        return False
 
 
 def fin_entrainement(exercices, statuts_par_exercice):
@@ -226,9 +256,12 @@ def fin_entrainement(exercices, statuts_par_exercice):
         if info.get("defi_reussi"):
             message = (f"Bravo, tu as retravaillé {notions}. Ton Défi niveau {niveau} "
                        f"est confirmé : tu peux passer au niveau {niveau + 1}.")
+        elif _rattrapable_info(info):
+            message = (f"Bravo, tu as rattrapé {notions}. Ton niveau {niveau} est "
+                       f"validé : tu peux passer au niveau {niveau + 1}.")
         else:
-            message = (f"Bravo, tu as progressé sur {notions}. Retente ta chance "
-                       f"demain avec un nouveau Défi niveau {niveau}.")
+            message = ("Bravo pour ces progrès. Pour valider le niveau, réussis un "
+                       f"nouveau Défi niveau {niveau}, disponible demain.")
         return {"reussi": True, "message": message, "a_revoir": [], "obligatoires": []}
     revoir = ", ".join(n if n == "cette notion" else f"« {n} »" for n in a_revoir)
     manquees = [n for n in info.get("obligatoires") or [] if n in a_revoir]
@@ -245,10 +278,16 @@ def fin_entrainement(exercices, statuts_par_exercice):
                    f"{'demande' if len(a_revoir) == 1 else 'demandent'} encore un "
                    "peu de travail : relis la correction et le cours, puis refais un "
                    "exercice dessus quand tu veux.")
+    elif _rattrapable_info(info):
+        message = (f"Pas encore sur {revoir}. Relis la correction et le cours, puis "
+                   "refais un entraînement dessus : s'il est réussi, ton niveau "
+                   f"{niveau} sera validé.")
+        return {"reussi": False, "message": message, "a_revoir": a_revoir,
+                "obligatoires": [], "rattrapage": True}
     else:
         message = (f"Pas encore sur {revoir}. Relis la correction et le cours, puis "
-                   "refais un exercice dessus. Retente ta chance demain avec un "
-                   f"nouveau Défi niveau {niveau}.")
+                   "refais un exercice dessus. Pour valider le niveau, réussis un "
+                   f"nouveau Défi niveau {niveau}, disponible demain.")
     return {"reussi": False, "message": message, "a_revoir": a_revoir, "obligatoires": []}
 
 
@@ -350,7 +389,8 @@ def historique(series):
             commun = {"niveau": niveau, "date": date, "code": serie.get("code_reprise")}
             if defi:
                 r = resultat(exercice, statuts)
-                sortie.append(dict(commun, type="defi", reussi=r["reussi"], ratees=r["ratees"]))
+                sortie.append(dict(commun, type="defi", reussi=r["reussi"], ratees=r["ratees"],
+                                   bonnes=r["bonnes"], total=r["total"]))
             else:
                 notion = info.get("notion")
                 liste = info.get("notions") or []
@@ -427,3 +467,76 @@ def proposition_avec_obligations(g, proposition, obligations):
     d = g.get("defi") or {}
     return (f"Défi niveau {g['niveau']} réussi : {d.get('bonnes')}/{d.get('total')}. "
             + message_deux_fois(g["niveau"], restantes))
+
+
+def etat_niveau(histo, niveau):
+    """État du dernier Défi d'un niveau (validé par Amor le 23/12/2026).
+
+    {"dernier": Défi, "echecs": Défis ratés de suite, "restantes": notions
+    ratées au dernier Défi sans exercice d'entraînement réussi (3/4) depuis,
+    "rattrape": Défi raté à 60 % au moins puis toutes ses notions réussies
+    à l'entraînement = niveau validé, "a_reussir": dès le 2e échec de suite,
+    notions à réussir avant le prochain Défi} ou None sans Défi évalué.
+    """
+    defis = [e for e in histo or [] if e["type"] == "defi" and e["niveau"] == niveau]
+    if not defis:
+        return None
+    dernier = defis[-1]
+    echecs = 0
+    for d in reversed(defis):
+        if d["reussi"]:
+            break
+        echecs += 1
+    # Seuls les entraînements de CE niveau comptent (passage local du 23/12 :
+    # un entraînement N4 ne doit pas rouvrir le Défi N3).
+    du_niveau = [e for e in histo or [] if e["niveau"] == niveau]
+    restantes = [] if dernier["reussi"] else [
+        nom for nom in dernier["ratees"]
+        if not _entraine_entre(du_niveau, niveau, nom, dernier["date"], None)]
+    rattrape = (not dernier["reussi"] and not restantes and bool(dernier["ratees"])
+                and rattrapable(dernier.get("bonnes", 0), dernier.get("total", 0)))
+    return {"dernier": dernier, "echecs": echecs, "restantes": restantes,
+            "rattrape": rattrape,
+            "a_reussir": restantes if echecs >= 2 and not rattrape else []}
+
+
+def etats_par_niveau(histo):
+    niveaux = {e["niveau"] for e in histo or [] if e["type"] == "defi"}
+    return {n: etat_niveau(histo, n) for n in niveaux}
+
+
+def message_trop_tot(restantes):
+    noms = ", ".join(f"« {n} »" for n in restantes)
+    return ("Ce Défi est encore un peu tôt. Ce n'est pas grave : entraîne-toi sur "
+            f"{noms}, le Défi reviendra dès que tu "
+            + ("l'auras réussie." if len(restantes) == 1 else "les auras réussies."))
+
+
+def proposition_niveau(g, proposition, etats):
+    """Conseil corrigé par le Défi rattrapé ou par la règle du 2e échec."""
+    etat = (etats or {}).get(g.get("niveau"))
+    if not etat or g.get("statut") == "defi_reussi":
+        return proposition
+    n = g["niveau"]
+    d = etat["dernier"]
+    if etat["rattrape"]:
+        noms = ", ".join(f"« {x} »" for x in d["ratees"])
+        return (f"Défi niveau {n} rattrapé : {d['bonnes']}/{d['total']}, puis "
+                f"entraînement réussi sur {noms}. Ton niveau {n} est validé : "
+                f"tu peux passer au niveau {n + 1}.")
+    if d["reussi"]:
+        return proposition
+    debut = proposition.split(f" Dernier Défi niveau {n} :")[0]
+    fin = f"{debut} Dernier Défi niveau {n} : {d['bonnes']}/{d['total']}. "
+    if etat["a_reussir"] and not rattrapable(d["bonnes"], d["total"]):
+        return (fin + message_trop_tot(etat["a_reussir"])
+                + f" Tu peux aussi continuer les séries d'exercices du niveau {n} : "
+                  "elles mènent elles aussi au niveau suivant.")
+    if etat["restantes"]:
+        noms = ", ".join(f"« {x} »" for x in etat["restantes"])
+        if rattrapable(d["bonnes"], d["total"]):
+            return (fin + f"Tu es tout près : réussis l'entraînement sur {noms} "
+                    f"et ton niveau {n} sera validé.")
+        return (fin + f"Entraîne-toi sur {noms}, puis réussis un nouveau Défi "
+                "pour valider le niveau.")
+    return fin + "Tu as retravaillé ses notions : tu peux repasser le Défi."

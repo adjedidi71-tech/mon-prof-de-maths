@@ -1,0 +1,208 @@
+"""Exercices mélangés, chapitre 1, niveaux 1 à 5 (validé par Amor le 23/12/2026).
+
+Chaque exercice de série contient 4 questions de 4 notions différentes :
+opérations (compétences) en N1-N2, sous-chapitres (parties) en N3-N5. Les
+notions passent à tour de rôle : une notion ne revient qu'une fois toutes les
+autres passées, d'après l'historique de l'élève (comptes par question).
+
+Les questions sont prises dans les modèles existants (aucun nouvel exercice),
+avec le même assemblage que le Défi de passage. Chaque case garde sa notion
+pour le diagnostic. Les exercices ciblés, l'exercice similaire d'une notion
+et l'entraînement après un Défi restent sur une seule notion.
+"""
+
+import random
+import re
+
+import banque_n1_n6 as b
+import banque_n1_competences as b1
+import banque_n2_competences as b2
+import mathicap_defi as d
+
+NIVEAUX = (1, 2, 3, 4, 5)
+MARQUEUR = "mathicap_melange_v1"
+PARTIE_MELANGE = "Exercice mélangé"
+QUESTIONS_PAR_EXERCICE = 4
+
+
+def est_melange(exercice):
+    return isinstance(exercice, dict) and isinstance(exercice.get(MARQUEUR), dict)
+
+
+def notions_du_niveau(niveau):
+    """[(nom affiché, clé de génération)] dans l'ordre du cours."""
+    if niveau in (1, 2):
+        repertoire = b1.COMPETENCES_N1 if niveau == 1 else b2.COMPETENCES_N2
+        return [(f["libelle"], code) for code, f in repertoire.items()]
+    from mathicap_adaptatif import PARTIES_CHAPITRE_1
+    return [(p, p) for p in PARTIES_CHAPITRE_1]
+
+
+def _fabrique(niveau, cle, sac):
+    if niveau == 1:
+        return lambda: b1.generer_competence(cle, sac)
+    if niveau == 2:
+        return lambda: b2.generer_competence(cle, sac)
+    return lambda: b.generer(cle, niveau, sac)
+
+
+def _partie_de(niveau, cle):
+    if niveau == 1:
+        return b1.COMPETENCES_N1[cle]["partie"]
+    if niveau == 2:
+        return b2.COMPETENCES_N2[cle]["partie"]
+    return cle
+
+
+# Styles des questions N3-N5 (Amor, 17-18/12/2026) : comme un exercice
+# classique, 1 question à trou par exercice, et en N4-N5 1 question
+# « erreur à corriger » ou « comparer » ; le reste en « Calcule ».
+EUCLIDIENNE = "Division euclidienne, multiples et diviseurs"
+
+
+def style_question(question):
+    gabarit = str((question[2][0] if question[2] else {}).get("gabarit", ""))
+    if re.search(r"-T\d*$", gabarit):
+        return "trou"
+    if gabarit.endswith(("-B", "-C")):
+        return "autre"
+    return "calcul"
+
+
+def plan_styles(niveau, noms):
+    """{notion: style voulu} ; la division euclidienne reste en « calcul »
+    (pas de question à trou ni d'autre style dans ses modèles)."""
+    if niveau < 3:
+        return {}
+    voulus = ["trou"] + (["autre"] if niveau >= 4 else [])
+    candidates = [n for n in noms if n != EUCLIDIENNE]
+    random.shuffle(candidates)
+    plan = {nom: "calcul" for nom in noms}
+    for nom, style in zip(candidates, voulus):
+        plan[nom] = style
+    return plan
+
+
+def _choisir_style(fabrique, vues, partie, style, essais=30):
+    for _ in range(essais):
+        questions = d._questions(fabrique()) or []
+        bonnes = [q for q in questions if q[0] not in vues
+                  and style_question(q) == style]
+        if bonnes:
+            q = random.choice(bonnes)
+            vues.add(q[0])
+            return [(q, partie)]
+    return None
+
+
+def exercice_sur(niveau, noms, sac=None, deja_vues=None):
+    """Un exercice mélangé sur les notions `noms` (une question chacune)."""
+    if niveau not in NIVEAUX:
+        return None
+    sac = {} if sac is None else sac
+    vues = deja_vues if deja_vues is not None else set()
+    cles = dict(notions_du_niveau(niveau))
+    morceaux = []
+    plan = plan_styles(niveau, noms)
+    for nom in noms:
+        cle = cles.get(nom)
+        if cle is None:
+            return None
+        fabrique = _fabrique(niveau, cle, sac)
+        choix = None
+        if plan:
+            choix = _choisir_style(fabrique, vues, _partie_de(niveau, cle), plan[nom])
+        if choix is None:
+            choix = d._choisir(fabrique, 1, vues, _partie_de(niveau, cle))
+        if choix is None:
+            return None
+        morceaux += choix
+    consigne = d.CONSIGNES.get(niveau, d.CONSIGNE_N3_N5)
+    exercice = d.assembler(morceaux, consigne, niveau)
+    exercice.update({
+        "id": f"MEL-N{niveau}",
+        "mathicap_partie": PARTIE_MELANGE,
+        MARQUEUR: {"version": 1, "niveau": niveau, "notions": list(noms)},
+    })
+    return exercice
+
+
+def ordre_tour_de_role(niveau, comptes=None):
+    """Notions du niveau, les moins travaillées d'abord (tirage au hasard
+    entre notions également travaillées)."""
+    noms = [nom for nom, _ in notions_du_niveau(niveau)]
+    comptes = comptes or {}
+    random.shuffle(noms)
+    return sorted(noms, key=lambda n: comptes.get(n, 0))
+
+
+def generer_serie(niveau, nombre, sac=None, comptes=None, deja_vues=None):
+    """`nombre` exercices mélangés de 4 notions différentes, à tour de rôle."""
+    if niveau not in NIVEAUX:
+        return []
+    vues = set(deja_vues or ())
+    file = ordre_tour_de_role(niveau, comptes)
+    tous = [nom for nom, _ in notions_du_niveau(niveau)]
+    exercices = []
+    for _ in range(nombre):
+        choisies = []
+        while len(choisies) < QUESTIONS_PAR_EXERCICE:
+            if not file:
+                # Nouveau tour : toutes les notions repassent, au hasard,
+                # sans répéter une notion déjà dans cet exercice en tête.
+                file = random.sample(tous, len(tous))
+                file.sort(key=lambda n: n in choisies)
+            nom = file.pop(0)
+            if nom not in choisies:
+                choisies.append(nom)
+        exercice = exercice_sur(niveau, choisies, sac, vues)
+        if exercice is None:
+            return []
+        exercices.append(exercice)
+    return exercices
+
+
+def compter_notions(exercices, niveau):
+    """{notion: questions déjà tirées} pour les exercices d'un niveau.
+
+    Compte question par question (exercices mélangés, Défis) et exercice
+    par exercice pour les anciens exercices à une seule notion.
+    """
+    comptes = {}
+    libelles = {cle: nom for nom, cle in notions_du_niveau(niveau)} if niveau in (1, 2) else {}
+    for ex in exercices or []:
+        if not isinstance(ex, dict) or ex.get("mathicap_niveau") != niveau:
+            continue
+        champs = [c for c in ex.get("champs_reponse") or [] if isinstance(c, dict)]
+        par_question = {}
+        for c in champs:
+            q = c.get("question")
+            if q is None or q in par_question:
+                continue
+            nom = (libelles.get(c.get("competence")) if niveau in (1, 2)
+                   else c.get("mathicap_partie"))
+            par_question[q] = nom
+        if est_melange(ex) or d.est_defi(ex):
+            for nom in par_question.values():
+                if nom:
+                    comptes[nom] = comptes.get(nom, 0) + 1
+        else:
+            nom = (libelles.get(ex.get("mathicap_competence")) if niveau in (1, 2)
+                   else ex.get("mathicap_partie"))
+            if nom:
+                comptes[nom] = comptes.get(nom, 0) + max(1, len(par_question))
+    return comptes
+
+
+def exercice_mono(niveau, nom, sac=None, deja_vues=None):
+    """Exercice classique sur UNE notion (exercices ciblés depuis un exercice
+    mélangé), ou None."""
+    cle = dict(notions_du_niveau(niveau)).get(nom)
+    if cle is None:
+        return None
+    vues = set(deja_vues or ())
+    fabrique = _fabrique(niveau, cle, sac if sac is not None else {})
+    exercice = b.sans_repetition(fabrique, vues)
+    if isinstance(exercice, dict) and niveau >= 3:
+        exercice.setdefault("mathicap_partie", nom)
+    return exercice

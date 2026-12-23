@@ -1,0 +1,314 @@
+"""Lot validé par Amor le 23/12/2026 : exercices mélangés N1-N5, seuils du
+conseil par niveau, Défi rattrapé et règle du 2e échec de suite (3a)."""
+
+import re
+import unittest
+from pathlib import Path
+
+import mathicap_defi as d
+import mathicap_melange as m
+from mathicap_adaptatif import analyser_bilan, conseil_argumente
+
+CH = "1. Opérations"
+APP = Path(__file__).with_name("app.py").read_text(encoding="utf-8")
+
+
+def notions_de(exercice, niveau):
+    return [n for n, _ in m.compter_notions([exercice], niveau).items() for _ in range(_)]
+
+
+class Melange(unittest.TestCase):
+    def test_quatre_notions_differentes_par_exercice(self):
+        for niveau in m.NIVEAUX:
+            for graine in range(15):
+                serie = m.generer_serie(niveau, 5, {}, comptes={}, deja_vues=set())
+                self.assertEqual(len(serie), 5)
+                for ex in serie:
+                    self.assertTrue(m.est_melange(ex))
+                    vues = m.compter_notions([ex], niveau)
+                    self.assertEqual(len(vues), 4, (niveau, vues))
+                    self.assertEqual(sum(vues.values()), 4)
+                    numeros = {c.get("question") for c in ex["champs_reponse"]}
+                    self.assertEqual(numeros, {1, 2, 3, 4})
+
+    def test_tour_de_role_une_notion_ne_revient_pas_trop_tot(self):
+        # N1 : 10 notions, 5 exercices = chaque notion 2 fois exactement.
+        for _ in range(10):
+            serie = m.generer_serie(1, 5, {}, comptes={}, deja_vues=set())
+            comptes = m.compter_notions(serie, 1)
+            self.assertEqual(sorted(comptes.values()), [2] * 10)
+            # Les 10 premières questions couvrent les 10 notions.
+            premieres = m.compter_notions(serie[:2], 1)
+            self.assertEqual(len(premieres), 8)
+        # N3-N5 : 5 parties, 5 exercices = 4 questions par partie.
+        for niveau in (3, 4, 5):
+            comptes = m.compter_notions(m.generer_serie(niveau, 5, {}, {}, set()), niveau)
+            self.assertEqual(sorted(comptes.values()), [4] * 5)
+
+    def test_tour_de_role_suit_l_historique(self):
+        serie = m.generer_serie(2, 2, {}, comptes={}, deja_vues=set())
+        comptes = m.compter_notions(serie, 2)
+        suite = m.generer_serie(2, 1, {}, comptes=comptes, deja_vues=set())
+        nouvelles = m.compter_notions(suite, 2)
+        # 8 notions vues sur 11 : les 3 restantes passent en premier.
+        manquantes = {n for n, _ in m.notions_du_niveau(2)} - set(comptes)
+        self.assertTrue(manquantes <= set(nouvelles))
+
+    def test_styles_varies_n3_n5(self):
+        attendu = {3: ["calcul", "calcul", "calcul", "trou"],
+                   4: ["autre", "calcul", "calcul", "trou"],
+                   5: ["autre", "calcul", "calcul", "trou"]}
+        for niveau in (3, 4, 5):
+            for ex in m.generer_serie(niveau, 10, {}, {}, set()):
+                styles = sorted(m.style_question(q) for q in d._questions(ex))
+                self.assertEqual(styles, attendu[niveau])
+
+    def test_exercice_similaire_et_cible(self):
+        ex = m.generer_serie(4, 1, {}, {}, set())[0]
+        noms = ex[m.MARQUEUR]["notions"]
+        autre = m.exercice_sur(4, noms, {})
+        self.assertEqual(set(m.compter_notions([autre], 4)), set(noms))
+        mono = m.exercice_mono(4, noms[0], {})
+        self.assertFalse(m.est_melange(mono))
+        self.assertEqual(mono.get("mathicap_partie"), noms[0])
+        lib = m.notions_du_niveau(1)[0][0]
+        mono = m.exercice_mono(1, lib, {})
+        mono["mathicap_niveau"] = 1  # posé par l'appli
+        self.assertEqual(m.compter_notions([mono], 1), {lib: 4})
+
+    def test_branchement_app(self):
+        self.assertIn("exercices_melanges = _mc_melange.generer_serie(", APP)
+        self.assertIn("comptes=_mc_comptes_notions_ch1(niveau_reel)", APP)
+        self.assertIn("if _mc_melange.est_melange(exercice):\n        return True", APP)
+        self.assertIn("_mc_melange.exercice_mono(", APP)
+        # La fonction est définie avant son usage de haut niveau.
+        self.assertLess(APP.index("def _mc_comptes_notions_ch1("),
+                        APP.index("exercices_melanges = _mc_melange.generer_serie("))
+
+
+def point(niveau, notions, resultats, date, numero=1):
+    """Exercice mélangé : une notion par question."""
+    qs = []
+    for i, (nom, r) in enumerate(zip(notions, resultats), 1):
+        q = {"numero": i, "bonne": r, "explicite": True,
+             "competences": [nom] if niveau <= 2 else []}
+        if niveau > 2:
+            q["notion"] = nom
+        qs.append(q)
+    return {"chapitre": CH, "niveau": niveau, "date": date,
+            "questions_pedagogiques": qs, "total": len(qs), "bonnes": sum(resultats),
+            "notion": m.PARTIE_MELANGE, "numero_question_fiable": True,
+            "avec_texte_libre": False, "code_reprise": "X", "numero": numero}
+
+
+def serie_points(niveau, rate=None, combien=1):
+    """5 (N1) / 6 (N2) / 5 (N3-N5) exercices mélangés ; `rate` : notion ratée
+    `combien` fois (sur ses 2 ou 4 questions)."""
+    noms = [n for n, _ in m.notions_du_niveau(niveau)]
+    file, pts, faits = [], [], {}
+    nb = 6 if niveau == 2 else 5
+    for k in range(nb):
+        groupe = []
+        while len(groupe) < 4:
+            if not file:
+                file = list(noms)
+            nom = file.pop(0)
+            if nom not in groupe:
+                groupe.append(nom)
+            else:
+                file.append(nom)
+        res = []
+        for nom in groupe:
+            faits[nom] = faits.get(nom, 0) + 1
+            res.append(not (nom == rate and faits[nom] <= combien))
+        pts.append(point(niveau, groupe, res, f"2026-12-23T1{k}:00:00+00:00", k + 1))
+    return pts
+
+
+def groupe(points):
+    gs = analyser_bilan(points)
+    assert len(gs) == 1
+    return gs[0]
+
+
+class Conseil(unittest.TestCase):
+    def test_niveau_suivant_apres_5_ou_6_exercices(self):
+        self.assertEqual(groupe(serie_points(1))["statut"], "encourageant")
+        self.assertEqual(groupe(serie_points(2))["statut"], "encourageant")
+        for n in (3, 4, 5):
+            self.assertEqual(groupe(serie_points(n))["statut"], "encourageant")
+
+    def test_4_exercices_ne_suffisent_pas_en_n1(self):
+        g = groupe(serie_points(1)[:4])
+        self.assertNotEqual(g["statut"], "encourageant")
+        _, _, p = conseil_argumente(g)
+        self.assertNotIn("Tu peux envisager le niveau 2", p)
+
+    def test_n1_zero_sur_deux_bloque(self):
+        lib = m.notions_du_niveau(1)[4][0]
+        g = groupe(serie_points(1, rate=lib, combien=2))
+        _, _, p = conseil_argumente(g)
+        self.assertIn("Reste au niveau 1", p)
+        self.assertIn(f"« {lib} »", p)
+
+    def test_n1_un_sur_deux_signale_sans_bloquer(self):
+        lib = m.notions_du_niveau(1)[4][0]
+        g = groupe(serie_points(1, rate=lib, combien=1))
+        self.assertEqual(g["statut"], "encourageant")
+        _, _, p = conseil_argumente(g)
+        self.assertIn("Tu peux envisager le niveau 2", p)
+        self.assertIn(f"« {lib} » (1 réussie(s) sur 2)", p)
+
+    def test_n1_un_sur_deux_confirme_sur_quatre_bloque(self):
+        lib = m.notions_du_niveau(1)[4][0]
+        pts = serie_points(1, rate=lib, combien=1)
+        # 5 nouveaux exercices : la notion revient 2 fois, ratée 1 fois.
+        suite = serie_points(1, rate=lib, combien=1)
+        for k, p in enumerate(suite):
+            p["date"] = f"2026-12-24T1{k}:00:00+00:00"
+        g = groupe(pts + suite)
+        _, _, p = conseil_argumente(g)
+        self.assertIn("Reste au niveau 1", p)  # 2/4 : confirmé
+
+    def test_n3_n5_inchanges(self):
+        g = groupe(serie_points(4, rate="Priorités opératoires", combien=2))
+        _, _, p = conseil_argumente(g)
+        self.assertIn("Tu peux envisager le niveau 5", p)  # 2/4 : signalé
+        g = groupe(serie_points(4, rate="Priorités opératoires", combien=3))
+        _, _, p = conseil_argumente(g)
+        self.assertIn("Reste au niveau 4", p)  # 1/4 : bloque
+
+
+def defi(niveau, date, bonnes, total, ratees, code="D"):
+    return {"type": "defi", "niveau": niveau, "date": date, "code": code,
+            "reussi": bonnes >= 0.8 * total, "ratees": ratees,
+            "bonnes": bonnes, "total": total}
+
+
+def entr(niveau, date, notion, reussi=True):
+    return {"type": "entrainement", "niveau": niveau, "date": date, "code": "E",
+            "notion": notion, "reussi": reussi}
+
+
+class Rattrapage(unittest.TestCase):
+    def test_seuil(self):
+        self.assertTrue(d.rattrapable(6, 10))
+        self.assertTrue(d.rattrapable(7, 11))   # N2 : au plus 4 notions ratées
+        self.assertFalse(d.rattrapable(5, 10))
+        self.assertFalse(d.rattrapable(6, 11))
+        self.assertFalse(d.rattrapable(8, 10))  # Défi réussi
+
+    def test_messages_fin_entrainement(self):
+        ex = d.entrainement_sur(3, ["Priorités opératoires", "Distributivité simple"], {},
+                                defi_reussi=False, score=(7, 10))
+        fin = d.fin_entrainement(ex, [[True] * 4, [True, True, True, False]])
+        self.assertEqual(fin["message"], "Bravo, tu as rattrapé « Priorités opératoires », "
+                         "« Distributivité simple ». Ton niveau 3 est validé : tu peux passer "
+                         "au niveau 4.")
+        fin = d.fin_entrainement(ex, [[True] * 4, [True, True, False, False]])
+        self.assertFalse(fin["reussi"])
+        self.assertTrue(fin["rattrapage"])
+        self.assertEqual(fin["a_revoir"], ["Distributivité simple"])
+        self.assertIn("s'il est réussi, ton niveau 3 sera validé", fin["message"])
+        ex = d.entrainement_sur(3, ["Priorités opératoires"], {}, score=(5, 10))
+        fin = d.fin_entrainement(ex, [[True] * 4])
+        self.assertEqual(fin["message"], "Bravo pour ces progrès. Pour valider le niveau, "
+                         "réussis un nouveau Défi niveau 3, disponible demain.")
+        self.assertNotIn("Retente", fin["message"])
+
+    def test_etat_rattrape(self):
+        h = [defi(1, "2026-12-23T10", 7, 10, ["Multiples", "Diviseurs"]),
+             entr(1, "2026-12-23T11", "Multiples")]
+        e = d.etat_niveau(h, 1)
+        self.assertFalse(e["rattrape"])
+        self.assertEqual(e["restantes"], ["Diviseurs"])
+        e = d.etat_niveau(h + [entr(1, "2026-12-23T12", "Diviseurs")], 1)
+        self.assertTrue(e["rattrape"])
+        self.assertEqual(e["a_reussir"], [])
+        # Sous 60 % : jamais rattrapé.
+        h = [defi(1, "2026-12-23T10", 5, 10, ["Multiples"]),
+             entr(1, "2026-12-23T11", "Multiples")]
+        self.assertFalse(d.etat_niveau(h, 1)["rattrape"])
+
+    def test_deuxieme_echec(self):
+        h = [defi(2, "2026-12-22T10", 5, 11, ["Multiples"], "A")]
+        self.assertEqual(d.etat_niveau(h, 2)["a_reussir"], [])  # 1er échec
+        h.append(defi(2, "2026-12-23T10", 4, 11, ["Diviseurs", "Multiples"], "B"))
+        e = d.etat_niveau(h, 2)
+        self.assertEqual(e["echecs"], 2)
+        self.assertEqual(e["a_reussir"], ["Diviseurs", "Multiples"])
+        h.append(entr(2, "2026-12-23T11", "Diviseurs"))
+        h.append(entr(2, "2026-12-23T12", "Multiples", reussi=False))
+        self.assertEqual(d.etat_niveau(h, 2)["a_reussir"], ["Multiples"])
+        h.append(entr(2, "2026-12-23T13", "Multiples"))
+        self.assertEqual(d.etat_niveau(h, 2)["a_reussir"], [])  # Défi rouvert
+        # 3e échec : même règle.
+        h.append(defi(2, "2026-12-24T10", 5, 11, ["Diviseurs"], "C"))
+        self.assertEqual(d.etat_niveau(h, 2)["a_reussir"], ["Diviseurs"])
+        # Un Défi réussi remet le compteur à zéro.
+        h.append(defi(2, "2026-12-25T10", 10, 11, [], "D"))
+        h.append(defi(2, "2026-12-26T10", 5, 11, ["Diviseurs"], "E"))
+        self.assertEqual(d.etat_niveau(h, 2)["a_reussir"], [])
+
+    def test_message_trop_tot(self):
+        self.assertEqual(
+            d.message_trop_tot(["Diviseurs"]),
+            "Ce Défi est encore un peu tôt. Ce n'est pas grave : entraîne-toi sur "
+            "« Diviseurs », le Défi reviendra dès que tu l'auras réussie.")
+        self.assertIn("les auras réussies.", d.message_trop_tot(["A", "B"]))
+
+    def test_conseil(self):
+        g = {"niveau": 1, "statut": "a_consolider"}
+        h = [defi(1, "2026-12-23T10", 7, 10, ["Multiples"]),
+             entr(1, "2026-12-23T11", "Multiples")]
+        p = d.proposition_niveau(g, "Texte. Dernier Défi niveau 1 : 7/10. Retente.",
+                                 d.etats_par_niveau(h))
+        self.assertEqual(p, "Défi niveau 1 rattrapé : 7/10, puis entraînement réussi sur "
+                         "« Multiples ». Ton niveau 1 est validé : tu peux passer au "
+                         "niveau 2.")
+        h = [defi(1, "2026-12-22T10", 5, 10, ["Multiples"], "A"),
+             defi(1, "2026-12-23T10", 5, 10, ["Multiples"], "B")]
+        p = d.proposition_niveau(g, "Texte. Dernier Défi niveau 1 : 5/10. Retente.",
+                                 d.etats_par_niveau(h))
+        self.assertTrue(p.startswith("Texte. Dernier Défi niveau 1 : 5/10. Ce Défi est "
+                                     "encore un peu tôt."))
+        self.assertIn("séries d'exercices du niveau 1", p)
+        self.assertNotIn("Retente", p)
+        g = {"niveau": 1, "statut": "defi_reussi"}
+        self.assertEqual(d.proposition_niveau(g, "X", d.etats_par_niveau(h)), "X")
+        # Défi rouvert après l'entraînement : plus de « retente demain ».
+        h.append(entr(1, "2026-12-23T11", "Multiples"))
+        g = {"niveau": 1, "statut": "a_consolider"}
+        p = d.proposition_niveau(g, "Texte. Dernier Défi niveau 1 : 5/10. Retente.",
+                                 d.etats_par_niveau(h))
+        self.assertEqual(p, "Texte. Dernier Défi niveau 1 : 5/10. Tu as retravaillé ses "
+                         "notions : tu peux repasser le Défi.")
+        # Un entraînement d'un autre niveau ne compte pas.
+        h = [defi(3, "2026-12-22T10", 5, 10, ["Priorités opératoires"], "A"),
+             defi(3, "2026-12-23T10", 5, 10, ["Priorités opératoires"], "B"),
+             entr(4, "2026-12-23T11", "Priorités opératoires")]
+        self.assertEqual(d.etat_niveau(h, 3)["a_reussir"], ["Priorités opératoires"])
+        # 2e échec mais Défi rattrapable : le conseil parle du rattrapage.
+        h = [defi(3, "2026-12-22T10", 5, 10, ["Priorités opératoires"], "A"),
+             defi(3, "2026-12-23T10", 7, 10, ["Priorités opératoires"], "B")]
+        p = d.proposition_niveau({"niveau": 3, "statut": "a_consolider"}, "Texte.",
+                                 d.etats_par_niveau(h))
+        self.assertIn("Tu es tout près : réussis l'entraînement sur « Priorités "
+                      "opératoires » et ton niveau 3 sera validé.", p)
+
+    def test_branchement_app(self):
+        self.assertIn('key="mathicap_defi_avant"', APP)
+        self.assertIn('_mc_etat_garde["a_reussir"]', APP)
+        self.assertIn("_mc_defi.proposition_niveau(", APP)
+        self.assertIn('"score": [r["bonnes"], r["total"]]', APP)
+        self.assertIn("score=commande_defi.get(\"score\")", APP)
+        self.assertLess(APP.index("def _mc_etat_defi("),
+                        APP.index('_mc_etat_bouton = _mc_etat_defi(niveau_reel)'))
+        tableau = Path(__file__).with_name("mathicap_tableau_bilan.py").read_text()
+        self.assertIn("proposition_niveau(g, proposition, etats_defi)", tableau)
+        self.assertIn("etats_defi=_mc_etats_niveaux", APP)
+        self.assertNotRegex(APP, re.compile(r"Retente ta chance demain avec un nouveau Défi\.\""))
+
+
+if __name__ == "__main__":
+    unittest.main()

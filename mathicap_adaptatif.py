@@ -36,6 +36,17 @@ NIVEAU_MAX_COUVERTURE = 5
 # notion faible se rattrape au niveau suivant (mêmes notions de N1 à N5).
 MINIMUM_QUESTIONS_COUVERTURE = 4
 MINIMUM_JOURS_COUVERTURE = 1
+# Exercices mélangés (validé par Amor le 23/12/2026) : en N1-N2, 2 questions
+# par opération suffisent (5 exercices en N1, 6 en N2) ; une opération à
+# 0/2 bloque, à 1/2 elle est signalée et bloque si elle se confirme sur 4
+# questions. N3-N5 gardent 4 questions par partie (5 exercices).
+MINIMUM_QUESTIONS_COUVERTURE_N1_N2 = 2
+MINIMUM_QUESTIONS_NOTION_N1_N2 = 2
+MINIMUM_QUESTIONS_BLOCAGE_N1_N2 = 4
+
+
+def minimum_couverture(niveau):
+    return MINIMUM_QUESTIONS_COUVERTURE_N1_N2 if niveau in (1, 2) else MINIMUM_QUESTIONS_COUVERTURE
 PARTIES_CHAPITRE_1 = (
     "Addition, soustraction et multiplication de nombres décimaux",
     "Division euclidienne, multiples et diviseurs",
@@ -106,7 +117,7 @@ def couverture_niveau(chapitre, niveau, stats, lignes):
     vues = stats["competences"] if niveau in (1, 2) else stats["notions"]
     manquantes = [(nom, (vues.get(nom) or {}).get("total", 0)) for nom in attendues]
     manquantes = [(nom, total) for nom, total in manquantes
-                  if total < MINIMUM_QUESTIONS_COUVERTURE]
+                  if total < minimum_couverture(niveau)]
     manquantes.sort(key=lambda m: m[1])  # Les moins travaillées d'abord.
     jours = {_jour_local(p.get("date")) for p in lignes} - {None}
     return {"manquantes": manquantes, "jours": len(jours)}
@@ -115,7 +126,9 @@ def couverture_niveau(chapitre, niveau, stats, lignes):
 def _est_bloquante(difficulte, niveau):
     if niveau >= 6:
         return True
-    return (difficulte["total"] >= MINIMUM_QUESTIONS_BLOCAGE_N1_N5
+    confirme = (MINIMUM_QUESTIONS_BLOCAGE_N1_N2 if niveau in (1, 2)
+                else MINIMUM_QUESTIONS_BLOCAGE_N1_N5)
+    return (difficulte["total"] >= confirme
             or 4 * difficulte["erreurs"] >= 3 * difficulte["total"])
 
 
@@ -385,7 +398,8 @@ def analyser_bilan(points):
         else:
             # N1-N6 : tout l'historique du niveau (C1 b), seuils du 20/12.
             # En N1-N2, l'opération (plus précise) remplace la notion.
-            reglage = {"minimum": MINIMUM_QUESTIONS_NOTION_N1_N6,
+            reglage = {"minimum": (MINIMUM_QUESTIONS_NOTION_N1_N2 if niveau in (1, 2)
+                                   else MINIMUM_QUESTIONS_NOTION_N1_N6),
                        "erreurs_minimum": 1}
             familles = _difficultes_significatives(
                 stats["competences"], nature="famille", **reglage)
@@ -490,14 +504,14 @@ def _proposition_a_completer(g, n, taux, a_surveiller):
         liste = ", ".join(
             f"« {nom} » (pas encore travaillée)" if not total else
             f"« {nom} » ({total} question{'s' if total > 1 else ''} sur "
-            f"{MINIMUM_QUESTIONS_COUVERTURE})" for nom, total in visibles)
+            f"{minimum_couverture(n)})" for nom, total in visibles)
         reste = len(manquantes) - len(visibles)
         if reste:
             liste += f" et {reste} autre{'s' if reste > 1 else ''} {nature}{'s' if reste > 1 else ''}"
         phrases.append(
             f"Avant de passer au niveau {n + 1}, travaille encore : {liste}. "
-            f"Chaque {nature} du niveau doit être travaillée dans au moins "
-            "un exercice.")
+            f"Chaque {nature} du niveau doit être travaillée sur au moins "
+            f"{minimum_couverture(n)} questions.")
     if c["jours"] < MINIMUM_JOURS_COUVERTURE and manquantes:
         phrases.append(
             "Fais-en une partie un autre jour : le niveau suivant demande "
@@ -532,7 +546,7 @@ def _conseil_n1_n6(g):
             f"{d['total']} questions" for d in (faibles + a_surveiller)[:3])
         interpretation = (
             f"Sur l'ensemble de tes exercices du niveau {n}, les erreurs "
-            f"se répètent ici : {details}. Ce constat ne suffit pas à "
+            f"portent surtout sur : {details}. Ce constat ne suffit pas à "
             "identifier la cause des erreurs.")
     else:
         interpretation = (
@@ -593,7 +607,8 @@ def _conseil_n1_n6(g):
         d = g["defi"]
         proposition += (f" Dernier Défi niveau {n} : {d['bonnes']}/{d['total']}."
                         + (" Entraîne-toi sur " + ", ".join(f"« {nom} »" for nom in d["ratees"])
-                           + ", puis retente ta chance demain avec un nouveau Défi." if d["ratees"] else ""))
+                           + ", puis réussis un nouveau Défi pour valider le niveau."
+                           if d["ratees"] else ""))
     return constat, interpretation, proposition
 
 

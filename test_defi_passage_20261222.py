@@ -153,7 +153,7 @@ class TestRetoursAmor(unittest.TestCase):
         self.assertIn("Ton Défi niveau 1 est confirmé : tu peux passer au niveau 2", m)
         ex = d.entrainement_sur(3, ["Priorités opératoires"], defi_reussi=False)
         m = d.message_entrainement(ex, [[True] * 4])
-        self.assertIn("Retente ta chance demain avec un nouveau Défi niveau 3.", m)
+        self.assertIn("Pour valider le niveau, réussis un nouveau Défi niveau 3, disponible demain.", m)
         self.assertIsNone(d.message_entrainement([{"id": "x"}], [[True] * 4]))
 
     def test_fin_entrainement_rate(self):
@@ -170,8 +170,8 @@ class TestRetoursAmor(unittest.TestCase):
         ex = d.entrainement_sur(4, ["Priorités opératoires"], defi_reussi=False)
         fin = d.fin_entrainement(ex, [[True, False, False, False]])
         self.assertEqual(fin["message"], "Pas encore sur « Priorités opératoires ». Relis la "
-                         "correction et le cours, puis refais un exercice dessus. Retente "
-                         "ta chance demain avec un nouveau Défi niveau 4.")
+                         "correction et le cours, puis refais un exercice dessus. Pour valider "
+                         "le niveau, réussis un nouveau Défi niveau 4, disponible demain.")
 
     def test_tableau_mes_defis_et_conseil_si_echec(self):
         from mathicap_tableau_bilan import lignes_defis
@@ -183,4 +183,4 @@ class TestRetoursAmor(unittest.TestCase):
         self.assertEqual(lignes[0]["Date"], "22/12")
         _, _, p = conseil_argumente(g)
         self.assertIn("Dernier Défi niveau 1 : 6/10", p)
-        self.assertIn("puis retente ta chance demain avec un nouveau Défi", p)
+        self.assertIn("puis réussis un nouveau Défi pour valider le niveau", p)

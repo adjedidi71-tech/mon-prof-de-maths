@@ -658,7 +658,8 @@ def hauteur_tableau(lignes):
     return 35 * (max(1, lignes) + 1) + 3
 
 
-def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_defi=None):
+def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_defi=None,
+                            etats_defi=None):
     """Affichage automatique dans Mes séries, après les filtres, avant la liste."""
     st.markdown("#### Mon bilan de compétences")
     st.caption("Tes premières réponses, avant vérification ou consultation de la correction · niveaux 1 à 9")
@@ -744,8 +745,9 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         g = groupes[0]
         stats = g["stats"]
         constat, interpretation, proposition = conseil_argumente(g)
-        from mathicap_defi import proposition_avec_obligations
+        from mathicap_defi import proposition_avec_obligations, proposition_niveau
         proposition = proposition_avec_obligations(g, proposition, obligations_defi)
+        proposition = proposition_niveau(g, proposition, etats_defi)
         with st.container(border=True):
             st.markdown("##### Mon conseil pour progresser")
             st.write(proposition)
@@ -966,6 +968,17 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
             return {"defi_obligation": True, "niveau": g["niveau"],
                     "notions": list(restantes)}
         return None
+    etat = (etats_defi or {}).get(g["niveau"])
+    if etat and etat["a_reussir"] and g["statut"] != "defi_reussi":
+        # 2e échec de suite au Défi (choix 3a du 23/12/2026) : l'entraînement
+        # qui rouvre le Défi se lance aussi d'ici.
+        noms = ", ".join(f"« {n} »" for n in etat["a_reussir"])
+        if st.button(f"M'entraîner sur {noms}",
+                     key=f"mathicap_defi_avant_{g['niveau']}", type="primary"):
+            d = etat["dernier"]
+            return {"defi_obligation": True, "niveau": g["niveau"],
+                    "notions": list(etat["a_reussir"]), "defi_reussi": False,
+                    "score": [d.get("bonnes"), d.get("total")]}
     cible = g["cible"]
     # Audit du 23/12 : le bouton reste proposé quand une difficulté répétée
     # existe, même après un Défi réussi (sinon message contradictoire).
