@@ -97,6 +97,7 @@ class Melange(unittest.TestCase):
         tableau = Path(__file__).with_name("mathicap_tableau_bilan.py").read_text()
         self.assertIn("return dict(cible, notions=notions)", tableau)
         self.assertIn("_mc_melange.exercices_cibles(", APP)
+        self.assertIn('return "Exercices ciblés"', APP)  # liste des séries
 
     def test_branchement_app(self):
         self.assertIn("exercices_melanges = _mc_melange.generer_serie(", APP)

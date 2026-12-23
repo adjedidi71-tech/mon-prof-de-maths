@@ -147,6 +147,9 @@ def _mc_genre_serie(exercices):
         return "🎯 Défi de passage"
     if exercices and all(ex.get(_mc_defi.MARQUEUR_ENTRAINEMENT) for ex in exercices):
         return "Entraînement après Défi"
+    # Test d'Amor du 23/12 : les exercices ciblés se distinguent aussi.
+    if exercices and all(ex.get("mathicap_entrainement_cible_v1") for ex in exercices):
+        return "Exercices ciblés"
     return None
 
 
