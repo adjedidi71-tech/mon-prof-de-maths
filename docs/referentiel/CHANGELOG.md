@@ -33,6 +33,8 @@ Modèle d'entrée :
 
 ## Entrées
 
+- 2026-12-23 — VALIDÉ (Amor, maquette) et mis en œuvre : Ma progression écrit les unités (« 14 exercices sur 16 », « 45 questions sur 56 »), l'origine des questions (exercices, Défi avec son résultat) et le détail des exercices enregistrés (Défi, entraînement, ciblés, séries) ; liste des séries : « Exercices ciblés » ; corrections des multiples N1 avec « Rappel : les multiples de k sont les nombres de la table de k » (Amor préfère les corrections qui rappellent le cours).
+
 - 2026-12-23 — VALIDÉ (Amor, après son test) et mis en œuvre : en N1-N5, les 3 exercices ciblés sont mélangés sur les notions à retravailler (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
 
 - 2026-12-23 — VALIDÉ (Amor) et mis en œuvre : exercices mélangés N1-N5 (4 notions par exercice, à tour de rôle), niveau suivant après 2 questions par notion en N1-N2 et 4 en N3-N5, notion faible N1-N2 (0/2 bloque, 1/2 signalé), « Défi rattrapé » (Défi ≥ 60 % + entraînement réussi = niveau validé), 2e échec de suite = Défi après entraînement réussi sur les notions ratées (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
