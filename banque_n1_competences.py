@@ -383,13 +383,21 @@ def _non_multiple(minimum, maximum, k):
             return n
 
 
+def _rappel_multiples(k):
+    """Rappel du cours en tête de correction (souhait d'Amor du 23/12/2026,
+    comme pour la divisibilité)."""
+    return (f"Rappel : les multiples de {k} sont les nombres de la table de {k} "
+            f"({k}, {2 * k}, {3 * k}…).")
+
+
 def mlt_g1(rang):
     """plus petit multiple de k plus grand que n"""
     k = random.randint(2, 9)
     n = _non_multiple(11, 90, k)
     m = (n // k + 1) * k
     expr = f"Le plus petit multiple de {k} plus grand que {n}"
-    return expr, m, (f"{k} × {m // k - 1} = {m - k}, trop petit ; {k} × {m // k} = {m}. "
+    return expr, m, (f"{_rappel_multiples(k)} {k} × {m // k - 1} = {m - k}, trop petit ; "
+                     f"{k} × {m // k} = {m}. "
                      f"C'est le premier multiple de {k} après {n}. Réponse : {m}.")
 
 
@@ -399,8 +407,9 @@ def mlt_g2(rang):
     n = _non_multiple(20, 99, k)
     m = (n // k) * k
     expr = f"Le plus grand multiple de {k} plus petit que {n}"
-    return expr, m, (f"{k} × {m // k} = {m} et {k} × {m // k + 1} = {m + k}, trop grand. "
-                     f"Réponse : {m}.")
+    return expr, m, (f"{_rappel_multiples(k)} {k} × {m // k} = {m} et "
+                     f"{k} × {m // k + 1} = {m + k}, trop grand. "
+                     f"C'est le dernier multiple de {k} avant {n}. Réponse : {m}.")
 
 
 def mlt_g3(rang):
@@ -409,12 +418,14 @@ def mlt_g3(rang):
     if random.random() < 0.5:
         m = (10 // k + 1) * k if 10 % k else 10
         expr = f"Le plus petit multiple de {k} qui a deux chiffres"
-        return expr, m, (f"{k} × {m // k - 1} = {m - k} n'a qu'un chiffre ; "
-                         f"{k} × {m // k} = {m}. Réponse : {m}.")
+        return expr, m, (f"{_rappel_multiples(k)} {k} × {m // k - 1} = {m - k} n'a "
+                         f"qu'un chiffre ; {k} × {m // k} = {m}. C'est le premier "
+                         f"multiple de {k} à deux chiffres. Réponse : {m}.")
     m = (99 // k) * k
     expr = f"Le plus grand multiple de {k} qui a deux chiffres"
-    return expr, m, (f"{k} × {m // k} = {m} et {k} × {m // k + 1} = {m + k}, "
-                     f"qui a trois chiffres. Réponse : {m}.")
+    return expr, m, (f"{_rappel_multiples(k)} {k} × {m // k} = {m} et "
+                     f"{k} × {m // k + 1} = {m + k}, qui a trois chiffres. C'est le "
+                     f"dernier multiple de {k} à deux chiffres. Réponse : {m}.")
 
 
 # ---------------------------------------------------------------------------

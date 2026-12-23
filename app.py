@@ -140,6 +140,49 @@ def _mc_etat_defi(niveau, courant=None):
     return _mc_defi.etat_niveau(histo, niveau)
 
 
+def _pluriel(n, mot, pluriel=None):
+    return f"{n} {mot if n <= 1 else (pluriel or mot + 's')}"
+
+
+def _mc_detail_genres(compteurs):
+    """« Enregistrés à ce niveau : 1 Défi et 2 exercices d'entraînement. »
+    (vide si tous les exercices viennent de séries classiques)."""
+    compteurs = compteurs or {}
+    if not any(compteurs.get(g) for g in ("defi", "apres_defi", "cible")):
+        return ""
+    morceaux = []
+    if compteurs.get("defi"):
+        morceaux.append(_pluriel(compteurs["defi"], "Défi"))
+    if compteurs.get("apres_defi"):
+        morceaux.append(_pluriel(compteurs["apres_defi"], "exercice") + " d'entraînement")
+    if compteurs.get("cible"):
+        morceaux.append(_pluriel(compteurs["cible"], "exercice ciblé", "exercices ciblés"))
+    if compteurs.get("serie"):
+        morceaux.append(_pluriel(compteurs["serie"], "exercice") + " de séries")
+    texte = (", ".join(morceaux[:-1]) + " et " + morceaux[-1]) if len(morceaux) > 1 else morceaux[0]
+    return f"Enregistrés : {texte}. "
+
+
+def _mc_origine_questions(points, questions):
+    """« 56 questions vérifiées dans 14 exercices » ; un Défi seul est nommé
+    avec son résultat (maquette validée par Amor le 23/12/2026)."""
+    defis = [p for p in points if p.get("defi")]
+    autres = len(points) - len(defis)
+    debut = f"{_pluriel(questions, 'question')} vérifiée{'s' if questions > 1 else ''}"
+    if len(defis) == 1 and not autres:
+        p = defis[0]
+        qs = p.get("questions_pedagogiques") or []
+        bonnes, total = sum(bool(q.get("bonne")) for q in qs), len(qs)
+        etat = "réussi" if total and bonnes >= 0.8 * total else "pas encore réussi"
+        return f"{debut} : celles du Défi niveau {p.get('niveau')} ({etat}, {bonnes}/{total})."
+    parts = []
+    if autres:
+        parts.append(_pluriel(autres, "exercice"))
+    if defis:
+        parts.append(_pluriel(len(defis), "Défi"))
+    return f"{debut} dans " + " et ".join(parts) + "."
+
+
 def _mc_genre_serie(exercices):
     """Libellé « Défi de passage » ou « Entraînement après Défi » (Mes séries)."""
     exercices = [ex for ex in (exercices or []) if isinstance(ex, dict)]
@@ -3852,12 +3895,23 @@ def _mathicap_statistiques_progression(series):
             chapitre_valide = isinstance(chapitre, str) and bool(chapitre.strip())
             niveau_valide = type(niveau) is int and 1 <= niveau <= 9
 
+            # Nature de l'exercice (maquette validée par Amor le 23/12/2026).
+            if _mc_defi.est_defi(exercice):
+                genre = "defi"
+            elif exercice.get(_mc_defi.MARQUEUR_ENTRAINEMENT):
+                genre = "apres_defi"
+            elif exercice.get("mathicap_entrainement_cible_v1"):
+                genre = "cible"
+            else:
+                genre = "serie"
+
             if chapitre_valide:
                 compteurs = statistiques["par_chapitre"].setdefault(
                     chapitre, {"total": 0, "avec_reponse": 0}
                 )
                 compteurs["total"] += 1
                 compteurs["avec_reponse"] += int(a_repondu)
+                compteurs[genre] = compteurs.get(genre, 0) + 1
 
             if niveau_valide:
                 compteurs = statistiques["par_niveau"].setdefault(
@@ -3872,6 +3926,7 @@ def _mathicap_statistiques_progression(series):
                 )
                 compteurs["total"] += 1
                 compteurs["avec_reponse"] += int(a_repondu)
+                compteurs[genre] = compteurs.get(genre, 0) + 1
             else:
                 statistiques["non_classes"] += 1
 
@@ -4437,11 +4492,12 @@ if est_connecte and st.query_params.get("vue") == "profil":
         _act_faits = _activite["avec_reponse"] if _activite else 0
         _act_pct = round(100 * _act_faits / _act_total) if _act_total else None
         _act_valeur = (
-            f"{_act_faits} / {_act_total} · {_act_pct} %"
+            f"{_act_faits} exercice{'s' if _act_faits > 1 else ''} sur {_act_total} · {_act_pct} %"
             if _act_pct is not None else "Aucun exercice"
         )
         _act_note = (
-            "Au moins une réponse saisie dans les exercices enregistrés. "
+            _mc_detail_genres(_activite)
+            + "Un exercice compte dès qu'une réponse est saisie. "
             "Cela ne mesure pas la maîtrise."
             if _act_total else "Aucun exercice enregistré pour cette sélection."
         )
@@ -4482,12 +4538,13 @@ if est_connecte and st.query_params.get("vue") == "profil":
             if _questions_autonomes else None
         )
         _autonome_valeur = (
-            f"{_bonnes_autonomes} / {_questions_autonomes} · {_pct_autonome} %"
+            f"{_bonnes_autonomes} question{'s' if _bonnes_autonomes > 1 else ''} sur "
+            f"{_questions_autonomes} · {_pct_autonome} %"
             if _pct_autonome is not None else "Pas encore évaluée"
         )
         _autonome_note = (
-            f"{_exos_autonomes} exercice(s) · tes premières réponses, avant "
-            "vérification ou consultation de la correction."
+            _mc_origine_questions(_points_profil, _questions_autonomes)
+            + " On compte ta première réponse à chaque question, avant la correction."
             if _questions_autonomes else
             "Aucune première vérification autonome complète pour cette sélection."
         )
