@@ -33,6 +33,8 @@ Modèle d'entrée :
 
 ## Entrées
 
+- 2026-12-23 — Mis en œuvre (audit d'Amor) : explications Défi / séries, présentation du Défi, conseil identique Mon profil / Mes séries, correctif exercice similaire division euclidienne (REGLES_PROGRESSION_DIAGNOSTIC § 11 quinquies).
+
 - 2026-12-22 — VALIDÉ (Amor, 1a 2a 3a) et mis en œuvre : notion ratée à deux Défis réussis = entraînement obligatoire pour valider le passage (REGLES_PROGRESSION_DIAGNOSTIC § 11 quinquies).
 
 - 2026-12-22 — Mis en œuvre (test d'Amor) : entraînement facultatif après un Défi réussi ; message de fin aussi quand un exercice d'entraînement est raté (passage maintenu si le Défi est réussi) (REGLES_PROGRESSION_DIAGNOSTIC § 11 quinquies).
