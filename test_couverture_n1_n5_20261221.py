@@ -78,7 +78,7 @@ class TestCouverture(unittest.TestCase):
         _, _, p = conseil_argumente(groupe)
         self.assertIn(f"« {libelles[5]} » (pas encore travaillée)", p)
         self.assertIn("et 1 autre opération", p)
-        self.assertIn("Chaque opération du niveau doit être travaillée dans au moins un exercice", p)
+        self.assertIn("Chaque opération du niveau doit être travaillée sur au moins 2 questions", p)
         pts = [point(1, "x", [True] * 4, jour, competence=lib) for lib in libelles]
         self.assertEqual(g(pts)["statut"], "encourageant")  # 10 exercices, 1 jour
 
