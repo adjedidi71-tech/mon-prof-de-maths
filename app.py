@@ -1337,6 +1337,34 @@ st.markdown("""
     max-width: 600px !important;
 }
 /* Exception au style global « boutons en texte » : action de génération. */
+.st-key-mathicap_action_defi {
+    width: min(100%, 600px) !important;
+    margin: 2px 0 4px !important;
+}
+.st-key-mathicap_defi_niveau,
+.st-key-mathicap_defi_niveau [data-testid="stButton"] { width: 100% !important; }
+.st-key-mathicap_defi_niveau [data-testid="stButton"] button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-height: 52px !important;
+    padding: 12px 18px !important;
+    border: 2px solid #D99416 !important;
+    border-radius: 12px !important;
+    background: #FFF3D9 !important;
+    color: #7A4E00 !important;
+    text-decoration: none !important;
+}
+.st-key-mathicap_defi_niveau [data-testid="stButton"] button p {
+    color: #7A4E00 !important;
+    font-size: 1.05rem !important;
+    font-weight: 750 !important;
+    text-decoration: none !important;
+}
+.st-key-mathicap_defi_niveau [data-testid="stButton"] button:hover {
+    background: #FFE7B3 !important;
+}
 .st-key-mathicap_action_generer {
     width: min(100%, 600px) !important;
     margin: 5px 0 8px !important;
@@ -4797,6 +4825,7 @@ def _mathicap_changement_chapitre_exercices():
 # Hors de la rubrique Exercices, aucun clic de génération n'est possible.
 demande_generation = False
 demande_defi = False
+zone_message_defi = None
 if page_mathicap == "Exercices":
     with st.container(key="mathicap_reglages_exercices"):
         # Deux raccourcis utiles, sans perdre la série en cours ni refaire de requête.
@@ -4990,21 +5019,11 @@ if page_mathicap == "Exercices":
                     # Audit du 23/12 : le style général rendait ce bouton
                     # comme un simple lien ; encadré visible et explication
                     # des deux chemins (séries ou Défi).
-                    st.html(
-                        "<style>.st-key-mathicap_defi_niveau,"
-                        ".st-key-mathicap_defi_niveau [data-testid=stButton]{width:100% !important;}"
-                        ".st-key-mathicap_defi_niveau button{width:100% !important;"
-                        "border:2px solid #D99416 !important;background:#FFF3D9 !important;"
-                        "color:#7A4E00 !important;font-weight:700 !important;"
-                        "min-height:3rem !important;border-radius:.6rem !important;"
-                        "text-decoration:none !important;}"
-                        ".st-key-mathicap_defi_niveau button p{font-weight:700 !important;"
-                        "text-decoration:none !important;}</style>")
                     st.caption(
                         "**Deux façons de passer au niveau suivant.** "
                         "1) Fais des séries : quand chaque notion du niveau est "
-                        "travaillée et que tu réussis 80 % des questions, « Mon conseil "
-                        "pour progresser » te propose le niveau suivant. "
+                        "travaillée et que tu réussis 80\u00a0% des questions, «\u00a0Mon conseil "
+                        "pour progresser\u00a0» te propose le niveau suivant. "
                         "2) Tu penses déjà maîtriser ce niveau ? Passe le Défi : "
                         f"{10 if niveau_reel != 2 else 11} questions, une par notion ; "
                         f"{8 if niveau_reel != 2 else 9} bonnes réponses ou plus et tu "
@@ -5015,6 +5034,9 @@ if page_mathicap == "Exercices":
                         type="secondary",
                         width="stretch",
                     )
+                    # Messages du Défi (déjà passé, connexion…) sous le bouton,
+                    # dans le cadre des réglages (capture d'Amor du 23/12).
+                    zone_message_defi = st.empty()
 
 import secrets
 import string
@@ -5570,6 +5592,18 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                 st, supabase_privee, st.session_state["eleve_id"], fiches_visibles,
                 obligations_defi=_mc_oblig_niveaux,
             )
+            if isinstance(demande_ciblee, dict) and demande_ciblee.get("defi_obligation"):
+                st.session_state["_mc_defi_entrainement_v1"] = {
+                    "eleve_id": st.session_state["eleve_id"],
+                    "niveau": demande_ciblee["niveau"],
+                    "notions": demande_ciblee["notions"],
+                    "defi_reussi": True, "obligatoires": demande_ciblee["notions"],
+                }
+                st.session_state["afficher_series"] = False
+                st.session_state["_mathicap_ouvrir_serie"] = True
+                st.query_params["vue"] = "exercices"
+                st.query_params.pop("serie_id", None)
+                st.rerun()
             if demande_ciblee:
                 # Ne pas générer sur la page Mes séries : les générateurs et
                 # la sauvegarde ne sont accessibles que sur la page Exercices.
@@ -8110,13 +8144,14 @@ def _mc_defi_deja_fait_aujourdhui(niveau):
 
 if page_mathicap == "Exercices" and demande_defi:
     if not st.session_state.get("eleve_id"):
-        st.info("Connecte-toi pour passer le Défi : ton résultat doit être enregistré.",
-                width=500)
+        (zone_message_defi or st).info(
+            "Connecte-toi pour passer le Défi : ton résultat doit être enregistré.")
     else:
         try:
             if _mc_defi_deja_fait_aujourdhui(niveau_reel):
-                st.info(f"Tu as déjà passé le Défi niveau {niveau_reel} aujourd'hui. "
-                        "Reviens demain, ou entraîne-toi d'ici là.", width=500)
+                (zone_message_defi or st).info(
+                    f"Tu as déjà passé le Défi niveau {niveau_reel} aujourd'hui. "
+                    "Reviens demain, ou entraîne-toi d'ici là.", icon="📅")
             else:
                 defi = _mc_defi.composer_defi(
                     niveau_reel, _mc_sac_tirage(), _mc_questions_vues_ch1(niveau_reel))
@@ -8128,7 +8163,7 @@ if page_mathicap == "Exercices" and demande_defi:
                 _mc_activer_serie([defi], code_defi)
                 st.toast(f"Défi niveau {niveau_reel} prêt. Bonne chance !", icon="🎯", duration=3)
         except Exception:
-            st.error("Impossible de préparer le Défi pour le moment.")
+            (zone_message_defi or st).error("Impossible de préparer le Défi pour le moment.")
 
 if page_mathicap == "Exercices":
     commande_defi = st.session_state.pop("_mc_defi_entrainement_v1", None)
@@ -8399,7 +8434,7 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                     if _mc_defi.est_defi(exercice):
                         st.subheader(f"🎯 Défi niveau {exercice.get('mathicap_niveau')}")
                         st.caption("Réponds à toutes les questions avant de cliquer sur "
-                                   "« Vérifier mes réponses » : une case vide compte "
+                                   "«\u00a0Vérifier mes réponses\u00a0» : une case vide compte "
                                    "comme une erreur, et tu n'as qu'un essai par jour.")
                     else:
                         st.subheader(f"Exercice {numero}")

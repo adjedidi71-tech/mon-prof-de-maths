@@ -809,8 +809,16 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         )
     if defis:
         st.markdown("##### Mes Défis")
+        # Colonnes courtes resserrées : les notions ratées restent lisibles.
         st.dataframe(lignes_defis(defis), hide_index=True, width="stretch",
-                     height=hauteur_tableau(len(defis)))
+                     height=hauteur_tableau(len(defis)),
+                     column_config={
+                         "Date": st.column_config.TextColumn(width=60),
+                         "Niveau": st.column_config.NumberColumn(width=60),
+                         "Score": st.column_config.TextColumn(width=60),
+                         "Résultat": st.column_config.TextColumn(width=90),
+                         "Notions ratées": st.column_config.TextColumn(width="large"),
+                     })
     details = [p for p in selection + defis if isinstance(p.get("detail"), dict)]
     if n1_n5 and details:
         with st.expander("Voir le détail d'un exercice", expanded=False):
@@ -948,6 +956,16 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
              "Réussite": (f"{round(100 * apres['questions_bonnes']/apres['questions'])} %"
                          if apres["questions"] else "—")},
         ], hide_index=True, width="stretch")
+    restantes = (obligations_defi or {}).get(g["niveau"])
+    if g["statut"] == "defi_reussi" and restantes:
+        # Notion ratée à deux Défis : l'entraînement obligatoire se lance
+        # aussi d'ici (audit du 23/12).
+        noms = ", ".join(f"« {n} »" for n in restantes)
+        if st.button(f"M'entraîner sur {noms}",
+                     key=f"mathicap_defi_obligation_{g['niveau']}", type="primary"):
+            return {"defi_obligation": True, "niveau": g["niveau"],
+                    "notions": list(restantes)}
+        return None
     cible = g["cible"]
     # Audit du 23/12 : le bouton reste proposé quand une difficulté répétée
     # existe, même après un Défi réussi (sinon message contradictoire).
