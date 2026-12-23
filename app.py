@@ -6632,9 +6632,7 @@ def _mc_afficher_bilan_uniforme(bilan, *, reponse_redigee=False):
     if total <= 0:
         return
     accord = "bonne réponse" if bonnes == 1 else "bonnes réponses"
-    message = f"Résultat : {bonnes} {accord} sur {total}"
-    if bonnes < total:
-        message += ". Tu peux réessayer."
+    message = f"Résultat : {bonnes} {accord} sur {total}."
     couleur = "#16803c" if bonnes == total else "#17609c"
     st.markdown(
         f'<span style="color:{couleur};font-weight:500">{message}</span>',
