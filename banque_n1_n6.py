@@ -1,3 +1,4 @@
+import re
 """MathiCap - banque locale des niveaux N1 à N6 du chapitre 1 (lot 1, 2/12/2026).
 
 Référentiel N1-N9 validé par Amor le 2 décembre 2026 :
@@ -326,6 +327,60 @@ def piocher(sac, cle, elements, nombre):
         sac[cle] = reserve
         choisis.append(choix)
     return choisis
+
+
+def piocher_equilibre(comptes, elements, nombre):
+    """Tirage « à tour de rôle » fondé sur l'historique de l'élève.
+
+    Test d'Amor du 21/12/2026 : le sac de `piocher` vit dans la session ; il
+    repart à zéro à chaque reconnexion (Reboot, fermeture de page), et
+    certaines notions sortaient bien plus souvent que d'autres. Ici, on prend
+    toujours un des éléments les MOINS tirés jusque-là (égalité : au hasard),
+    sans doublon dans un même tirage tant que c'est possible.
+    `comptes` : {élément: nombre de fois déjà tiré}, lu dans les séries
+    enregistrées de l'élève.
+    """
+    elements = list(elements)
+    comptes = {e: int((comptes or {}).get(e, 0)) for e in elements}
+    choisis = []
+    while len(choisis) < nombre and elements:
+        libres = [e for e in elements if e not in choisis] or elements
+        minimum = min(comptes[e] for e in libres)
+        choix = random.choice([e for e in libres if comptes[e] == minimum])
+        comptes[choix] += 1
+        choisis.append(choix)
+    return choisis
+
+
+def questions_de(exercice):
+    """Textes des questions d'un exercice (« 1. 47 × 1 000 » → « 47 × 1 000 »)."""
+    enonce = exercice.get("enonce") if isinstance(exercice, dict) else None
+    if not isinstance(enonce, str):
+        return set()
+    lignes = [re.sub(r"^\s*\d+\.\s*", "", l).strip()
+              for l in enonce.split("\n") if re.match(r"^\s*\d+\.", l)]
+    return {l for l in lignes if l} or {enonce.strip()}
+
+
+def sans_repetition(fabrique, deja_vues, essais=30):
+    """Exercice dont aucune question n'a déjà été posée à l'élève.
+
+    Test d'Amor du 21/12/2026 : des questions revenaient avec les mêmes
+    valeurs d'une série à l'autre. On retire l'exercice (même compétence ou
+    même partie) jusqu'à `essais` fois ; si le choix de valeurs est épuisé,
+    on garde l'essai qui répète le moins de questions. `deja_vues` (ensemble
+    de textes) est complété avec les questions retenues.
+    """
+    meilleur, repetees_min = None, None
+    for _ in range(max(1, essais)):
+        exercice = fabrique()
+        repetees = len(questions_de(exercice) & deja_vues)
+        if meilleur is None or repetees < repetees_min:
+            meilleur, repetees_min = exercice, repetees
+        if repetees == 0:
+            break
+    deja_vues |= questions_de(meilleur)
+    return meilleur
 
 
 def _exercice_calcul(niveau, gabarits, consigne, identifiant, sac=None, trou=None):

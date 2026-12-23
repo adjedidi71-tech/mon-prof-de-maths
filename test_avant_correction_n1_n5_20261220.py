@@ -147,9 +147,10 @@ class TestRegleIntermediaire(unittest.TestCase):
 
     def test_deux_sur_quatre_signale_seulement(self):
         g = self.groupe(3, [[True, True, False, False]])
-        self.assertEqual(g["statut"], "encourageant")
+        # Non bloquant ; depuis le 21/12, le niveau doit encore être couvert.
+        self.assertEqual(g["statut"], "a_completer")
         _, _, p = conseil_argumente(g)
-        self.assertIn("Tu peux envisager le niveau 4", p)
+        self.assertNotIn("Reste au niveau", p)
         self.assertIn("À surveiller : « Division par un nombre décimal » (2 réussie(s) sur 4)", p)
 
     def test_un_sur_quatre_bloque(self):

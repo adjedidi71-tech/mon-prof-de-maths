@@ -772,6 +772,10 @@ def afficher_qcm(aller_vers=None):
         st.progress(score / 100, text=f'{score} % de bonnes réponses')
         if bonnes >= 8:
             st.success('Très bon travail !', width=850)
+            # Défi de passage (Amor, 22/12/2026) : il sert aussi de test de départ.
+            st.info('Tu as bien compris le cours. Pour savoir à quel niveau '
+                    'commencer les exercices, essaie le Défi niveau 3 dans la '
+                    'page Exercices (Mes automatismes, difficulté 3).', width=850)
         elif bonnes >= 5:
             st.info('Bon début ! Tu peux revoir tes réponses et progresser.', width=850)
         else:

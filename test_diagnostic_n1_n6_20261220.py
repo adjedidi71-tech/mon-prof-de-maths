@@ -39,7 +39,9 @@ class TestDiagnosticN1N6(unittest.TestCase):
         _, _, p = conseil_argumente(groupe(pts))
         self.assertIn("16/20", p)
         pts.append(point(3, DEC, [True] * 4, "2026-12-20T05"))
-        self.assertEqual(groupe(pts)["statut"], "encourageant")
+        # Lot du 21/12 : 20 questions suffisent pour un conseil, mais une
+        # seule partie vue sur un seul jour → « a_completer ».
+        self.assertEqual(groupe(pts)["statut"], "a_completer")
 
     def test_notion_faible_sur_un_exercice_bloque_le_niveau_suivant(self):
         pts = [point(3, DEC, [True] * 4, f"2026-12-20T0{i}") for i in range(5)]
@@ -58,7 +60,7 @@ class TestDiagnosticN1N6(unittest.TestCase):
         self.assertTrue(g["difficultes"])
         g = groupe(base + [point(4, DIV, [True, True, True, False], "2026-12-20T08")])
         self.assertFalse(g["difficultes"])
-        self.assertEqual(g["statut"], "encourageant")
+        self.assertEqual(g["statut"], "a_completer")  # couverture (21/12)
 
     def test_tout_l_historique_et_pas_seulement_12_exercices(self):
         ancien = point(5, DIV, [False] * 4, "2026-12-01T00")

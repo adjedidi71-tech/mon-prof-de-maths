@@ -327,6 +327,8 @@ def _point_avant_correction(ev, serie, fiche, code):
         "exercice_id": exercice.get("id"),
         "code_reprise": code, "serie_id": serie.get("id"),
         "entrainement_cible": bool(exercice.get("mathicap_entrainement_cible_v1")),
+        "defi": bool(exercice.get("mathicap_defi_v1")),
+        "apres_defi": bool(exercice.get("mathicap_defi_entrainement_v1")),
         "avant_correction": ev.get("evenement") == "correction",
         "cases": cases_affichage(exercice, saisies),
         "detail": _source_detail(exercice, saisies, reponses.get(str(numero))),
@@ -417,6 +419,8 @@ def calculer_bilan(series_filtrees, evenements):
             "entrainement_cible": bool(
                 exercice.get("mathicap_entrainement_cible_v1")
             ),
+            "defi": bool(exercice.get("mathicap_defi_v1")),
+            "apres_defi": bool(exercice.get("mathicap_defi_entrainement_v1")),
             "cases": cases_affichage(exercice, ev.get("reponses_evaluables") or {}),
             "detail": _source_detail(exercice, ev.get("reponses_evaluables") or {},
                                      reponses_actuelles.get(str(numero))),
@@ -564,6 +568,8 @@ def _html_tableau(points):
     for p in recents:
         type_ligne = "P" if p["niveau"] >= 7 else "Ex"
         titre = f"N{p['niveau']} · S{p['serie']} · {type_ligne}{p['numero']}"
+        if p.get("apres_defi"):
+            titre += " · après Défi"
         if modifie_apres_correction(p):
             titre += " 📖"
         cases = p.get("cases")
@@ -608,7 +614,51 @@ def _html_tableau(points):
     <table class='mc-heat'><thead><tr><th scope='col'>Exercice</th>""" + titres + "</tr></thead><tbody>" + "".join(lignes) + "</tbody></table></div>"
 
 
-def afficher_tableau_series(st, client, eleve_id, series_filtrees):
+def lignes_par_notion(vues, chapitre, niveau):
+    """[(notion, {"bonnes", "total"})] dans l'ordre du cours.
+
+    Chapitre 1, N1-N5 (demande d'Amor du 21/12/2026) : les notions du niveau
+    pas encore travaillées apparaissent aussi, avec 0/0.
+    """
+    from mathicap_adaptatif import notions_attendues
+    attendues = notions_attendues(chapitre, niveau) or []
+    vide = {"bonnes": 0, "total": 0}
+    lignes = [(nom, vues.get(nom, vide)) for nom in attendues]
+    lignes += [(nom, v) for nom, v in sorted(vues.items()) if nom not in attendues]
+    return lignes
+
+
+def lignes_defis(defis):
+    """Une ligne par Défi de passage : date, niveau, score, résultat, notions ratées."""
+    from mathicap_adaptatif import SEUIL_DEFI, _jour_local
+    lignes = []
+    for p in sorted(defis, key=lambda x: x.get("date") or "", reverse=True):
+        qs = p.get("questions_pedagogiques") or []
+        bonnes = sum(bool(q["bonne"]) for q in qs)
+        ratees = []
+        for q in qs:
+            if not q["bonne"]:
+                nom = ((q.get("competences") or [None])[0] if p["niveau"] <= 2
+                       else q.get("notion"))
+                if nom and nom not in ratees:
+                    ratees.append(nom)
+        jour = _jour_local(p.get("date"))
+        lignes.append({
+            "Date": f"{jour[8:10]}/{jour[5:7]}" if jour else "—",
+            "Niveau": p["niveau"],
+            "Score": f"{bonnes}/{len(qs)}",
+            "Résultat": "Réussi" if qs and bonnes >= SEUIL_DEFI * len(qs) else "Pas encore",
+            "Notions ratées": ", ".join(ratees) or "—",
+        })
+    return lignes
+
+
+def hauteur_tableau(lignes):
+    """Hauteur d'un st.dataframe qui affiche toutes ses lignes (35 px chacune)."""
+    return 35 * (max(1, lignes) + 1) + 3
+
+
+def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_defi=None):
     """Affichage automatique dans Mes séries, après les filtres, avant la liste."""
     st.markdown("#### Mon bilan de compétences")
     st.caption("Tes premières réponses, avant vérification ou consultation de la correction · niveaux 1 à 9")
@@ -654,7 +704,9 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
             st.caption(f"{somme['questions_bonnes']}/{somme['questions']} questions")
         with col_finale:
             st.metric("Exercices évalués", str(len(points)))
-            st.caption(f"sur {travailles} travaillé(s)")
+            nb_defis = sum(1 for p in points if p.get("defi"))
+            st.caption(f"sur {travailles} travaillé(s)"
+                       + (f" · dont {nb_defis} Défi(s)" if nb_defis else ""))
         with col_volume:
             st.metric("Correction consultée", str(consultes))
             st.caption("exercice(s), avant la vérification")
@@ -692,6 +744,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
         g = groupes[0]
         stats = g["stats"]
         constat, interpretation, proposition = conseil_argumente(g)
+        from mathicap_defi import proposition_avec_obligations
+        proposition = proposition_avec_obligations(g, proposition, obligations_defi)
         with st.container(border=True):
             st.markdown("##### Mon conseil pour progresser")
             st.write(proposition)
@@ -714,6 +768,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
                     "verification_humaine_necessaire": "Vérifier les réponses rédigées",
                     "progression_sous_reserve_redaction": "Passage envisageable, rédaction à vérifier",
                     "a_consolider": "Consolider",
+                    "a_completer": "Bon taux, niveau à compléter",
+                    "defi_reussi": "Défi réussi",
                     "analyse_incomplete": "Données à compléter",
                     "encourageant": "Résultats encourageants",
                     "progression_envisageable": "Passage envisageable",
@@ -721,36 +777,56 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
             } for grp in groupes
         ], hide_index=True, width="stretch")
 
-    # Pagination visuelle, indépendante du calcul précédent.
-    gauche, droite = st.columns([4, 1.5], gap="small")
-    with gauche:
-        st.markdown("##### Répartition de mes réponses")
-        st.caption(f"{len(points)} exercices évalués, du plus récent au plus ancien")
-    with droite:
-        selection, (debut, fin) = _tranche_choisie(st, eleve_id, points)
-    st.html(_html_tableau(selection))
+    # Défis de passage (22/12/2026) : tableau à part, pour ne pas créer de
+    # colonnes vides (10 questions) dans la répartition des exercices.
+    defis = [p for p in points if p.get("defi")]
+    points_tableau = [p for p in points if not p.get("defi")]
     n1_n5 = _tous_n1_n5(points)
-    if n1_n5:
+    selection, debut, fin = [], 0, 0
+    if points_tableau:
+        # Pagination visuelle, indépendante du calcul précédent.
+        gauche, droite = st.columns([4, 1.5], gap="small")
+        with gauche:
+            st.markdown("##### Répartition de mes réponses")
+            st.caption(f"{len(points_tableau)} exercices évalués, du plus récent au plus ancien"
+                       + (" · les Défis sont dans « Mes Défis », plus bas" if defis else ""))
+        with droite:
+            selection, (debut, fin) = _tranche_choisie(st, eleve_id, points_tableau)
+        st.html(_html_tableau(selection))
+    if points_tableau and n1_n5:
         st.caption(
-            f"Lignes {debut + 1} à {fin} sur {len(points)} · "
+            f"Lignes {debut + 1} à {fin} sur {len(points_tableau)} · "
             "✓ juste · × fausse · ○ vide, comptée fausse · case coupée : "
             "division euclidienne à moitié juste (comptée fausse) · — "
             "illisible, non comptée · 📖 réponse modifiée après l'ouverture de la "
             "correction (seule la réponse d'avant compte)."
         )
-    else:
+    elif points_tableau:
         st.caption(
-            f"Lignes {debut + 1} à {fin} sur {len(points)} · "
+            f"Lignes {debut + 1} à {fin} sur {len(points_tableau)} · "
             "✓ correcte · × incorrecte · — champ absent. "
             "C1, C2… désignent les champs de réponse, pas nécessairement des questions distinctes."
         )
-    details = [p for p in selection if isinstance(p.get("detail"), dict)]
+    if defis:
+        st.markdown("##### Mes Défis")
+        # Colonnes courtes resserrées : les notions ratées restent lisibles.
+        st.dataframe(lignes_defis(defis), hide_index=True, width="stretch",
+                     height=hauteur_tableau(len(defis)),
+                     column_config={
+                         "Date": st.column_config.TextColumn(width=60),
+                         "Niveau": st.column_config.NumberColumn(width=60),
+                         "Score": st.column_config.TextColumn(width=60),
+                         "Résultat": st.column_config.TextColumn(width=90),
+                         "Notions ratées": st.column_config.TextColumn(width="large"),
+                     })
+    details = [p for p in selection + defis if isinstance(p.get("detail"), dict)]
     if n1_n5 and details:
         with st.expander("Voir le détail d'un exercice", expanded=False):
             choix = st.selectbox(
                 "Exercice", list(range(len(details))),
                 format_func=lambda i: (f"N{details[i]['niveau']} · S{details[i]['serie']}"
-                                       f" · Ex{details[i]['numero']}"
+                                       + (" · Défi" if details[i].get("defi")
+                                          else f" · Ex{details[i]['numero']}")
                                        + (" 📖" if modifie_apres_correction(details[i]) else "")),
                 key=f"mc_bilan_detail_{eleve_id}")
             st.dataframe(lignes_detail(details[choix]["detail"]),
@@ -808,8 +884,12 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
             {colonne: nom,
              "Partie notée correcte": f"{v['bonnes']}/{v['total']}",
              "Erreurs": v["total"] - v["bonnes"]}
-            for nom, v in sorted(stats["competences"].items())
-        ], hide_index=True, width="stretch")
+            for nom, v in lignes_par_notion(
+                stats["competences"], g["chapitre"], g["niveau"])
+        ], hide_index=True, width="stretch",
+            # Toutes les lignes visibles, sans barre de défilement (Amor, 21/12).
+            height=hauteur_tableau(len(lignes_par_notion(
+                stats["competences"], g["chapitre"], g["niveau"]))))
         st.caption("Ce tableau indique où apparaissent les erreurs ; "
                    "il ne permet pas, à lui seul, d'en connaître la cause.")
     if g["niveau"] >= 7 and stats["etapes"]:
@@ -827,8 +907,12 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
         st.dataframe([
             {"Notion": nom, "Partie notée correcte": f"{v['bonnes']}/{v['total']}",
              "Erreurs": v["total"] - v["bonnes"]}
-            for nom, v in sorted(stats["notions"].items())
-        ], hide_index=True, width="stretch")
+            for nom, v in lignes_par_notion(
+                stats["notions"], g["chapitre"], g["niveau"])
+        ], hide_index=True, width="stretch",
+            # Toutes les lignes visibles, sans barre de défilement (Amor, 21/12).
+            height=hauteur_tableau(len(lignes_par_notion(
+                stats["notions"], g["chapitre"], g["niveau"]))))
 
     if g["niveau"] >= 7:
         st.caption(
@@ -872,8 +956,21 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
              "Réussite": (f"{round(100 * apres['questions_bonnes']/apres['questions'])} %"
                          if apres["questions"] else "—")},
         ], hide_index=True, width="stretch")
+    restantes = (obligations_defi or {}).get(g["niveau"])
+    if g["statut"] == "defi_reussi" and restantes:
+        # Notion ratée à deux Défis : l'entraînement obligatoire se lance
+        # aussi d'ici (audit du 23/12).
+        noms = ", ".join(f"« {n} »" for n in restantes)
+        if st.button(f"M'entraîner sur {noms}",
+                     key=f"mathicap_defi_obligation_{g['niveau']}", type="primary"):
+            return {"defi_obligation": True, "niveau": g["niveau"],
+                    "notions": list(restantes)}
+        return None
     cible = g["cible"]
-    if (cible and g["statut"] in ("a_consolider", "echantillon_insuffisant")
+    # Audit du 23/12 : le bouton reste proposé quand une difficulté répétée
+    # existe, même après un Défi réussi (sinon message contradictoire).
+    if (cible and g["statut"] in ("a_consolider", "echantillon_insuffisant",
+                                  "defi_reussi", "encourageant", "a_completer")
             and cible["chapitre"] == "1. Opérations"):
         st.caption("Exercices ciblés : même modèle et même niveau que l'exercice "
                    "où cette difficulté a été observée. Ils permettront une "
@@ -883,6 +980,6 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees):
                      type="primary"):
             return cible
     elif g["difficultes"]:
-        st.caption("Un entraînement automatique pour cette notion n'est pas "
-                   "encore disponible. Tu peux créer une nouvelle série au même niveau.")
+        st.caption("Pour retravailler cette notion, crée une nouvelle série "
+                   "au même niveau.")
     return None
