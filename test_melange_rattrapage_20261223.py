@@ -99,6 +99,17 @@ class Melange(unittest.TestCase):
         self.assertIn("_mc_melange.exercices_cibles(", APP)
         self.assertIn('return "Exercices ciblés"', APP)  # liste des séries
 
+    def test_retours_23_12_soir(self):
+        # Bouton d'entraînement d'un Défi ouvert dans Mes séries : renvoi vers Exercices.
+        i = APP.index('isinstance(st.session_state.get("_mc_defi_entrainement_v1"), dict)):')
+        self.assertIn('st.query_params["vue"] = "exercices"', APP[i:i + 400])
+        self.assertLess(i, APP.index('commande_defi = st.session_state.pop("_mc_defi_entrainement_v1"'))
+        # Tour de rôle : seuls les exercices vérifiés comptent.
+        i = APP.index("def _mc_comptes_notions_ch1(")
+        self.assertIn("str(rang) in premieres", APP[i:i + 2500])
+        tableau = Path(__file__).with_name("mathicap_tableau_bilan.py").read_text()
+        self.assertIn('not etat["dernier"]["reussi"] and etat["restantes"]', tableau)
+
     def test_branchement_app(self):
         self.assertIn("exercices_melanges = _mc_melange.generer_serie(", APP)
         self.assertIn("comptes=_mc_comptes_notions_ch1(niveau_reel)", APP)

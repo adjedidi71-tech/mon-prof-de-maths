@@ -969,15 +969,17 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                     "notions": list(restantes)}
         return None
     etat = (etats_defi or {}).get(g["niveau"])
-    if etat and etat["a_reussir"] and g["statut"] != "defi_reussi":
-        # 2e échec de suite au Défi (choix 3a du 23/12/2026) : l'entraînement
-        # qui rouvre le Défi se lance aussi d'ici.
-        noms = ", ".join(f"« {n} »" for n in etat["a_reussir"])
+    if (etat and not etat["dernier"]["reussi"] and etat["restantes"]
+            and not etat["rattrape"] and g["statut"] != "defi_reussi"):
+        # Dernier Défi raté (rattrapage, 2e échec de suite…) : l'entraînement
+        # sur ses notions se lance aussi d'ici (test d'Amor du 23/12 : le
+        # bouton sous le Défi disparaît quand on replie la série).
+        noms = ", ".join(f"« {n} »" for n in etat["restantes"])
         if st.button(f"M'entraîner sur {noms}",
                      key=f"mathicap_defi_avant_{g['niveau']}", type="primary"):
             d = etat["dernier"]
             return {"defi_obligation": True, "niveau": g["niveau"],
-                    "notions": list(etat["a_reussir"]), "defi_reussi": False,
+                    "notions": list(etat["restantes"]), "defi_reussi": False,
                     "score": [d.get("bonnes"), d.get("total")]}
     cible = g["cible"]
     # Audit du 23/12 : le bouton reste proposé quand une difficulté répétée

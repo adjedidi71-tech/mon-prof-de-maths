@@ -4821,6 +4821,17 @@ if est_connecte and st.query_params.get("vue") == "profil":
 # L'ancien drapeau ne doit plus déplacer automatiquement l'élève.
 st.session_state.pop("_mathicap_ouvrir_serie", None)
 
+# Bouton « M'entraîner sur ces notions » d'un Défi ouvert dans Mes séries
+# (test d'Amor du 23/12) : la série d'entraînement se crée sur la page
+# Exercices ; sans ce renvoi, le clic restait sans effet.
+if (_vue_mathicap != "exercices"
+        and isinstance(st.session_state.get("_mc_defi_entrainement_v1"), dict)):
+    st.session_state["afficher_series"] = False
+    st.query_params["vue"] = "exercices"
+    st.query_params.pop("serie_id", None)
+    st.query_params.pop("ms_hote", None)
+    st.rerun()
+
 # Tableau de bord : lecture du compte connecté, jamais d'un autre élève.
 # Seules les séries sauvegardées sont comptées ; aucune note inventée.
 @st.cache_data(ttl=30, show_spinner=False)
@@ -6562,7 +6573,7 @@ def _mc_comptes_notions_ch1(niveau):
     try:
         resultat = (
             supabase_privee.table("series_exercices")
-            .select("exercices")
+            .select("exercices, reponses")
             .eq("eleve_id", eleve_id)
             .order("created_at", desc=True)
             .limit(300)
@@ -6570,9 +6581,21 @@ def _mc_comptes_notions_ch1(niveau):
         )
     except Exception:
         return None
-    exercices = [ex for ligne in resultat.data or [] if isinstance(ligne, dict)
-                 for ex in (ligne.get("exercices") or []) if isinstance(ex, dict)
-                 and ex.get("mathicap_chapitre") == "1. Opérations"]
+    from mathicap_tableau_bilan import CLE_PREMIERES_REPONSES
+    exercices = []
+    for ligne in resultat.data or []:
+        if not isinstance(ligne, dict):
+            continue
+        reponses = ligne.get("reponses") if isinstance(ligne.get("reponses"), dict) else {}
+        premieres = reponses.get(CLE_PREMIERES_REPONSES)
+        premieres = premieres if isinstance(premieres, dict) else {}
+        for rang, ex in enumerate(ligne.get("exercices") or [], 1):
+            # Test d'Amor du 23/12 : seules les notions vraiment travaillées
+            # (exercice vérifié) comptent ; un exercice tiré mais pas fait ne
+            # repousse pas sa notion à la fin du tour.
+            if (isinstance(ex, dict) and ex.get("mathicap_chapitre") == "1. Opérations"
+                    and str(rang) in premieres):
+                exercices.append(ex)
     return _mc_melange.compter_notions(exercices, niveau)
 
 
