@@ -8,6 +8,8 @@ jamais notés automatiquement et bloquent toute conclusion de maîtrise complèt
 
 from collections import defaultdict
 from mathicap_competences import competences_par_question
+from mathicap_problemes import (PROBLEMES_CONSEIL, conseil as _conseil_problemes,
+                                difficultes_n6)
 from mathicap_saisie import groupes_questions
 
 # Lot « diagnostic N1-N6 » (validé par Amor le 20/12/2026) :
@@ -21,7 +23,7 @@ MINIMUM_QUESTIONS_NOTION_N1_N6 = 4
 # faible bloque le niveau suivant si l'échec est net (au moins 75 %
 # d'erreurs, ex. 1/4) ou s'il se confirme sur au moins 8 questions ;
 # sinon (ex. 2/4 sur un seul exercice) elle est seulement signalée.
-# N6 garde la règle du 20/12 matin : toute notion faible bloque.
+# N6-N9 : règles du 24/12/2026, voir mathicap_problemes.
 MINIMUM_QUESTIONS_BLOCAGE_N1_N5 = 8
 # Lot « couverture » (validé par Amor le 21/12/2026 : 1a, 2a, 3a), chapitre 1,
 # N1-N5 seulement. Le conseil « niveau suivant » demande en plus :
@@ -124,8 +126,6 @@ def couverture_niveau(chapitre, niveau, stats, lignes):
 
 
 def _est_bloquante(difficulte, niveau):
-    if niveau >= 6:
-        return True
     confirme = (MINIMUM_QUESTIONS_BLOCAGE_N1_N2 if niveau in (1, 2)
                 else MINIMUM_QUESTIONS_BLOCAGE_N1_N5)
     return (difficulte["total"] >= confirme
@@ -224,6 +224,8 @@ def questions_pedagogiques(exercice, resultats_champs):
 
 def _etape(question, questions, niveau):
     """Niveaux 7-9 uniquement : positions dans un problème, pas compétences."""
+    if niveau >= 7 and question.get("etape"):
+        return question["etape"]
     if niveau < 7 or len(questions) < 2 or not all(q["explicite"] for q in questions):
         return None
     if question["numero"] == questions[0]["numero"]:
@@ -278,6 +280,8 @@ def resumer_questions(points):
                 position = positions[q["numero"]]
                 position["total"] += 1
                 position["bonnes"] += int(q["bonne"])
+            if q.get("hors_difficulte"):
+                continue  # case vide après une question ratée (N6-N9)
             etape = _etape(q, qs, niveau)
             if etape:
                 g = etapes[etape]
@@ -350,9 +354,11 @@ def _cible_entrainement(points, difficultes):
             continue  # Le Défi n'a pas de « même modèle » à refaire.
         qs = p.get("questions_pedagogiques", [])
         if nature == "famille":
-            erreurs = [q for q in qs if not q["bonne"] and label in q["competences"]]
+            erreurs = [q for q in qs if not q["bonne"] and label in q["competences"]
+                       and not q.get("hors_difficulte")]
         elif nature == "etape":
             erreurs = [q for q in qs if not q["bonne"]
+                       and not q.get("hors_difficulte")
                        and _etape(q, qs, p["niveau"]) == label]
         else:
             erreurs = [q for q in qs if not q["bonne"] and (
@@ -368,11 +374,12 @@ def _cible_entrainement(points, difficultes):
     return None
 
 
-def analyser_bilan(points):
+def analyser_bilan(points, a_terminer=()):
     """Retourne une synthèse par chapitre ET niveau, jamais de mélange des niveaux.
 
-    Les statistiques portent sur les premières vérifications valides déjà
-    filtrées par l'appelant. La tendance récente est évaluée sur 12 problèmes.
+    Les statistiques portent sur les premières réponses valides déjà filtrées
+    par l'appelant. N6-N9 (24/12/2026) : le conseil porte sur les 6 derniers
+    problèmes. `a_terminer` : [(chapitre, niveau)] des problèmes incomplets.
     """
     groupes = defaultdict(list)
     for point in points:
@@ -384,8 +391,10 @@ def analyser_bilan(points):
     for (chapitre, niveau), lignes in sorted(groupes.items(), key=lambda item: (item[0][0], item[0][1])):
         # Trier même si des données arrivent hors ordre.
         lignes = sorted(lignes, key=lambda p: p.get("date") or "", reverse=True)
+        fenetre = ([p for p in lignes if p.get("questions_pedagogiques")]
+                   [:PROBLEMES_CONSEIL] if niveau >= 6 else lignes)
         stats = resumer_questions(lignes)
-        recents = resumer_questions(lignes[:12])
+        recents = resumer_questions(fenetre if niveau >= 6 else lignes[:12])
         # Une famille de tâches et une étape sont deux lectures distinctes :
         # conserver les DEUX permet de repérer une dernière question souvent
         # ratée, même lorsqu'elle couvre des familles mathématiques variées.
@@ -395,6 +404,8 @@ def analyser_bilan(points):
             etapes = _difficultes_significatives(
                 recents["etapes"], nature="etape")
             difficultes = familles + etapes
+        elif niveau == 6:
+            difficultes = difficultes_n6(lignes)
         else:
             # N1-N6 : tout l'historique du niveau (C1 b), seuils du 20/12.
             # En N1-N2, l'opération (plus précise) remplace la notion.
@@ -417,16 +428,23 @@ def analyser_bilan(points):
         taux = (stats["questions_bonnes"] / stats["questions"]
                 if stats["questions"] else None)
         eligible = None
-        if niveau >= 7:
-            if stats["problemes_entierement_renseignes"] < 6 or stats["questions"] < 20:
+        manquantes_n6 = []
+        if niveau >= 6:
+            if niveau == 6 and chapitre == CHAPITRE_COUVERTURE:
+                manquantes_n6 = [nom for nom in PARTIES_CHAPITRE_1
+                                 if not stats["notions"].get(nom)]
+            if len(fenetre) < PROBLEMES_CONSEIL:
                 eligible = "echantillon_insuffisant"
-            elif taux is None or taux < .8 or difficultes:
+            elif (5 * recents["questions_bonnes"] < 4 * recents["questions"]
+                    or any(d.get("bloquante", True) for d in difficultes)):
                 eligible = "a_consolider"
-            elif recents["sans_numerotation"] > 0:
-                eligible = "analyse_incomplete"
-            elif stats["problemes_avec_texte_libre"]:
-                # Les résultats numériques seuls ne certifient pas une
-                # rédaction, mais ne doivent pas non plus effacer les progrès.
+            elif manquantes_n6:
+                eligible = "a_completer"
+            elif niveau == 6:
+                eligible = "encourageant"
+            elif recents["problemes_avec_texte_libre"]:
+                # Anciennes séries : les résultats numériques seuls ne
+                # certifient pas une rédaction.
                 eligible = "progression_sous_reserve_redaction"
             else:
                 eligible = "progression_envisageable"
@@ -453,39 +471,18 @@ def analyser_bilan(points):
             eligible = "defi_reussi"
         sorties.append({
             "couverture": couverture, "defi": defi,
+            "notions_manquantes": manquantes_n6,
+            "a_terminer": sum(1 for x in a_terminer
+                              if tuple(x) == (chapitre, niveau)),
             "chapitre": chapitre, "niveau": niveau,
             "points": lignes, "stats": stats, "recents": recents,
             "difficultes": difficultes,
-            "cible": _cible_entrainement(lignes, difficultes),
+            "cible": _cible_entrainement(
+                fenetre if niveau >= 7 else lignes, difficultes),
             "statut": eligible, "taux": taux,
             "avant": avant_stats, "apres": apres_stats,
         })
     return sorties
-
-
-def _fragilite_resolution_finale(g):
-    """Conseil de vigilance, distinct d'une difficulté répétée bloquante.
-
-    Un écart modéré sur la synthèse ne doit pas être ignoré quand la moyenne
-    dépasse 80 %, ni transformer des réponses rédigées en erreurs.
-    """
-    if g.get("niveau", 0) < 7:
-        return None
-    etapes = g.get("stats", {}).get("etapes", {})
-    finale = etapes.get("Résolution finale") or {}
-    total = finale.get("total", 0)
-    bonnes = finale.get("bonnes", 0)
-    # Échantillon minimal : éviter un message pour 1 ou 2 réponses.
-    if total < 6 or not 0 <= bonnes <= total:
-        return None
-    if bonnes / total >= 0.75:
-        return None
-    # Cette information est un signal d'attention, pas un diagnostic causal.
-    return (f"Sur les questions de résolution finale automatiquement évaluables, "
-            f"tu as réussi {bonnes} réponses sur {total} "
-            f"({round(100 * bonnes / total)} %). "
-            "Cette étape mérite encore un entraînement, sans que cela "
-            "constitue à lui seul un blocage de progression.")
 
 
 def _nom_difficulte(d):
@@ -533,8 +530,8 @@ def _reussies_sur(d):
     return f"{bonnes} réussie{'s' if bonnes > 1 else ''} sur {d['total']}"
 
 
-def _conseil_n1_n6(g):
-    """N1-N6 (lot du 20/12/2026) : textes sans contradiction, notions nommées."""
+def _conseil_n1_n5(g):
+    """N1-N5 (lot du 20/12/2026) : textes sans contradiction, notions nommées."""
     s = g["stats"]
     n = g["niveau"]
     nb = s["questions"]
@@ -618,91 +615,6 @@ def _conseil_n1_n6(g):
 
 
 def conseil_argumente(g):
-    """Conseil actionnable : réussite, fragilités, réserve et prochaine étape."""
-    s = g["stats"]
-    n = g["niveau"]
-    if n <= 6:
-        return _conseil_n1_n6(g)
-    nb = s["questions"]
-    taux = round(100 * s["questions_bonnes"] / nb) if nb else 0
-    constat = (f"Niveau {n} : {s['questions_bonnes']}/{nb} questions "
-               f"automatiquement évaluables réussies ({taux} %) "
-               f"sur {len(g['points'])} exercice(s) suivi(s).")
-    fragilite = _fragilite_resolution_finale(g)
-    if g["difficultes"]:
-        d = g["difficultes"][0]
-        sujet = ("les tâches de type" if d.get("nature") == "famille"
-                 else "l'étape" if d.get("nature") == "etape"
-                 else "la notion")
-        interpretation = (
-            f"Sur les 12 derniers exercices au maximum, les erreurs se répètent "
-            f"sur {sujet} « {d['label']} » : "
-            f"{d['erreurs']} erreurs sur {d['total']} questions évaluées. "
-            "Ce constat ne suffit pas à identifier la cause des erreurs."
-        )
-    elif fragilite:
-        interpretation = fragilite
-    elif n >= 7 and g["recents"]["sans_numerotation"]:
-        interpretation = (
-            "Certaines questions ne possèdent pas de numéro pédagogique fiable ; "
-            "l'analyse des étapes peut être incomplète."
-        )
-    else:
-        interpretation = (
-            "Aucune difficulté répétée importante n'a été détectée "
-            "sur les réponses automatiquement évaluables."
-        )
-    statut = g["statut"]
-    if statut == "echantillon_insuffisant":
-        if n >= 7:
-            proposition = (
-                f"Continue au niveau {n} : "
-                f"{s['problemes_entierement_renseignes']}/6 problèmes "
-                f"entièrement renseignés et {s['questions']}/20 questions "
-                "automatiquement évaluables. Il faut davantage de résultats "
-                "pour donner un conseil de passage fiable."
-            )
-        else:
-            proposition = (
-                "Continue à t'entraîner au même niveau : il faut davantage "
-                "de réponses pour établir une tendance."
-            )
-    elif statut == "progression_sous_reserve_redaction":
-        ouverture = (f"Tu peux envisager le niveau {n + 1} "
-                     if n < 9 else "Tu as atteint les critères du niveau 9")
-        proposition = (
-            ouverture + ": les critères quantitatifs "
-            "et le taux de réussite sur les questions automatiquement notées "
-            "sont atteints, sans difficulté répétée importante détectée. "
-        )
-        if fragilite:
-            proposition += (
-                f"Avant de commencer, consolide la résolution finale avec "
-                f"quelques problèmes complets du niveau {n}. "
-            )
-        proposition += (
-            "Les réponses rédigées ne sont pas notées automatiquement : "
-            "leur vérification reste nécessaire pour confirmer la maîtrise "
-            "complète du niveau."
-        )
-    elif statut == "progression_envisageable":
-        ouverture = (f"Tu peux envisager le niveau {n + 1}" if n < 9
-                     else "Tu as atteint les critères du niveau 9")
-        proposition = ouverture + " : les critères prévus sont atteints."
-        if fragilite:
-            proposition += (
-                f" Pour renforcer tes acquis, travaille encore quelques "
-                f"résolutions finales sur des problèmes du niveau {n}."
-            )
-    elif statut in ("a_consolider", "analyse_incomplete"):
-        proposition = (
-            f"Poursuis pour le moment au niveau {n}. "
-            "Refais des problèmes complets en ciblant les difficultés observées, "
-            "puis compare tes nouvelles réponses."
-        )
-    else:
-        proposition = (
-            "Tes résultats sont encourageants. Tu peux envisager le niveau "
-            "suivant, tout en continuant à consolider tes acquis."
-        )
-    return constat, interpretation, proposition
+    """(constat, interprétation, proposition) : N1-N5 ici, N6-N9 dans
+    mathicap_problemes (règles du 24/12/2026)."""
+    return _conseil_n1_n5(g) if g["niveau"] <= NIVEAU_MAX_COUVERTURE else _conseil_problemes(g)
