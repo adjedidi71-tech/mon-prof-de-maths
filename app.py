@@ -5388,7 +5388,8 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
         if not series:
             st.info("Aucune série enregistrée pour ce compte.", width=500)
         else:
-            st.caption(f"{len(series)} série(s) enregistrée(s) · plus récente(s) en premier.")
+            st.caption(_pluriel(len(series), "série enregistrée", "séries enregistrées")
+                       + (" · la plus récente en premier." if len(series) > 1 else "."))
             ids_series = [s["id"] for s in series]
 
             # Préparer une fois les informations déjà sauvegardées, sans appel
@@ -5824,8 +5825,10 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                         )
                     elif ids_valides:
                         st.warning(
-                            f"Attention : {len(ids_valides)} série(s), leurs réponses "
-                            "et leurs résultats de progression seront définitivement supprimés."
+                            "Attention : " + ("cette série, ses réponses et ses résultats de progression seront "
+                             "définitivement supprimés." if len(ids_valides) == 1 else
+                             f"{len(ids_valides)} séries, leurs réponses et leurs résultats "
+                             "de progression seront définitivement supprimés.")
                         )
 
                     if mode == "toutes" or ids_valides:
@@ -5965,7 +5968,7 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                         st.markdown(f"**Série {numero_serie}** · {titre_chapitre}")
                         st.caption(" · ".join(filter(None, (
                             titres_niveaux, fiche.get("genre"),
-                            f"{total} exercice(s)", fiche["etat"],
+                            _pluriel(total, "exercice"), fiche["etat"],
                         ))))
                         st.progress(
                             pourcentage,
@@ -8695,7 +8698,7 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
             if genre_ouvert:
                 etiquettes.append(genre_ouvert)
             if not (genre_ouvert or "").startswith("🎯"):
-                etiquettes.append(f"{len(exercices_ouverts)} exercice(s)")
+                etiquettes.append(_pluriel(len(exercices_ouverts), "exercice"))
             etiquettes_html = "".join(
                 f"<span>{escape(etiquette)}</span>" for etiquette in etiquettes
             )

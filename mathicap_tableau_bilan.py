@@ -706,11 +706,11 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         with col_finale:
             st.metric("Exercices évalués", str(len(points)))
             nb_defis = sum(1 for p in points if p.get("defi"))
-            st.caption(f"sur {travailles} travaillé(s)"
-                       + (f" · dont {nb_defis} Défi(s)" if nb_defis else ""))
+            st.caption(f"sur {travailles} travaillé{'s' if travailles > 1 else ''}"
+                       + (f" · dont {nb_defis} Défi{'s' if nb_defis > 1 else ''}" if nb_defis else ""))
         with col_volume:
             st.metric("Correction consultée", str(consultes))
-            st.caption("exercice(s), avant la vérification")
+            st.caption(("exercices" if consultes > 1 else "exercice") + ", avant la vérification")
     else:
         with col_score:
             st.metric("Questions réussies", f"{taux} %")
@@ -843,16 +843,16 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         with st.expander("Comment sont calculés mes résultats ?", expanded=False):
             st.caption(
                 f"{somme['questions_bonnes']} questions justes sur "
-                f"{somme['questions']} ({taux} %), sur {len(points)} exercice(s).")
+                f"{somme['questions']} ({taux} %), sur {len(points)} exercice{'s' if len(points) > 1 else ''}.")
             st.caption(
                 "Comptée : la première réponse de chaque case, si elle a été "
                 "vérifiée avant l'ouverture de la correction. Une case encore "
                 "vide quand tu ouvres la correction compte fausse.")
             non_comptes = []
             if bilan["exclus"]:
-                non_comptes.append(f"{bilan['exclus']} exercice(s) d'anciennes séries")
+                non_comptes.append(f"{bilan['exclus']} exercice{'s' if bilan['exclus'] > 1 else ''} d'anciennes séries")
             if illisibles:
-                non_comptes.append(f"{illisibles} réponse(s) illisible(s)")
+                non_comptes.append(f"{illisibles} réponse{'s illisibles' if illisibles > 1 else ' illisible'}")
             if non_comptes:
                 st.caption("Non comptées : " + " ; ".join(non_comptes) + ".")
     else:
