@@ -748,6 +748,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         from mathicap_defi import proposition_avec_obligations, proposition_niveau
         proposition = proposition_avec_obligations(g, proposition, obligations_defi)
         proposition = proposition_niveau(g, proposition, etats_defi)
+        from mathicap_defi import interpretation_niveau
+        interpretation = interpretation_niveau(g, interpretation, etats_defi)
         with st.container(border=True):
             st.markdown("##### Mon conseil pour progresser")
             st.write(proposition)

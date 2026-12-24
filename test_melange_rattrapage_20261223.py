@@ -247,8 +247,10 @@ class Rattrapage(unittest.TestCase):
         self.assertIn("s'il est réussi, ton niveau 3 sera validé", fin["message"])
         ex = d.entrainement_sur(3, ["Priorités opératoires"], {}, score=(5, 10))
         fin = d.fin_entrainement(ex, [[True] * 4])
-        self.assertEqual(fin["message"], "Bravo pour ces progrès. Pour valider le niveau, "
-                         "réussis un nouveau Défi niveau 3, disponible demain.")
+        self.assertEqual(fin["message"], "Bravo, tu as réussi l'entraînement sur « Priorités "
+                         "opératoires ». Ton Défi (5/10) était sous 60 %, donc l'entraînement "
+                         "ne suffit pas. Pour valider le niveau, réussis un nouveau Défi "
+                         "niveau 3, disponible demain.")
         self.assertNotIn("Retente", fin["message"])
 
     def test_entrainement_melange_historique(self):
@@ -322,7 +324,7 @@ class Rattrapage(unittest.TestCase):
              defi(1, "2026-12-23T10", 5, 10, ["Multiples"], "B")]
         p = d.proposition_niveau(g, "Texte. Dernier Défi niveau 1 : 5/10. Retente.",
                                  d.etats_par_niveau(h))
-        self.assertTrue(p.startswith("Texte. Dernier Défi niveau 1 : 5/10. Ce Défi est "
+        self.assertTrue(p.startswith("Dernier Défi niveau 1 : 5/10. Ce Défi est "
                                      "encore un peu tôt."))
         self.assertIn("séries d'exercices du niveau 1", p)
         self.assertNotIn("Retente", p)
@@ -332,9 +334,11 @@ class Rattrapage(unittest.TestCase):
         h.append(entr(1, "2026-12-23T11", "Multiples"))
         g = {"niveau": 1, "statut": "a_consolider"}
         p = d.proposition_niveau(g, "Texte. Dernier Défi niveau 1 : 5/10. Retente.",
-                                 d.etats_par_niveau(h))
-        self.assertEqual(p, "Texte. Dernier Défi niveau 1 : 5/10. Tu as retravaillé ses "
-                         "notions : tu peux repasser le Défi.")
+                                 d.etats_par_niveau(h, "2026-12-23"))
+        self.assertEqual(p, "Dernier Défi niveau 1 : 5/10. Tu as réussi l'entraînement sur "
+                         "ses notions. Ton Défi (5/10) était sous 60 %, donc l'entraînement "
+                         "ne suffit pas. Pour valider le niveau, réussis un nouveau Défi "
+                         "niveau 1, disponible demain.")
         # Un entraînement d'un autre niveau ne compte pas.
         h = [defi(3, "2026-12-22T10", 5, 10, ["Priorités opératoires"], "A"),
              defi(3, "2026-12-23T10", 5, 10, ["Priorités opératoires"], "B"),
@@ -364,3 +368,107 @@ class Rattrapage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ParcoursDefi24(unittest.TestCase):
+    """Test d'Amor du 24/12 : la page Exercices et Mes séries / Ma progression
+    donnent la même suite pour chaque parcours du Défi."""
+    JOUR = "2026-12-24"
+    NOTIONS = ["Multiples", "Diviseurs"]
+
+    def g(self, classiques=False):
+        points = [{"defi": True}, {"apres_defi": True}]
+        if classiques:
+            points.append({})
+        return {"niveau": 2, "statut": "a_consolider", "points": points}
+
+    BASE = ("Ton taux de réussite est de 72 %. Il faut 80 % pour envisager le niveau "
+            "suivant. Continue au niveau 2 : refais des séries pour consolider. "
+            "Dernier Défi niveau 2 : 5/11. Entraîne-toi sur « Multiples ».")
+
+    def etat(self, h, jour=None):
+        return d.etats_par_niveau(h, jour or self.JOUR)
+
+    def fin(self, bonnes, ratees, aujourdhui):
+        from test_defi_passage_20261222 import rater
+        ex = d.entrainement_sur(2, self.NOTIONS, {}, score=(bonnes, 11))
+        return d.fin_entrainement(ex, rater(ex, {n: 4 for n in ratees}),
+                                  defi_aujourdhui=aujourdhui)
+
+    def test_cas_amor_sous_60_meme_jour(self):
+        h = [defi(2, "2026-12-24T08:00:00+00:00", 5, 11, self.NOTIONS)]
+        h += [entr(2, "2026-12-24T09:00:00+00:00", n) for n in self.NOTIONS]
+        p = d.proposition_niveau(self.g(), self.BASE, self.etat(h))
+        self.assertNotIn("taux de réussite", p)   # aucune série classique
+        self.assertNotIn("repasser", p)
+        self.assertIn("disponible demain.", p)
+        self.assertIn("était sous 60 %", p)
+        fin = self.fin(5, [], True)
+        # Même suite sur les deux pages.
+        self.assertTrue(fin["message"].endswith(d.phrase_nouveau_defi(2, True)))
+        self.assertTrue(p.endswith(d.phrase_nouveau_defi(2, True)))
+
+    def test_lendemain(self):
+        h = [defi(2, "2026-12-23T08:00:00+00:00", 5, 11, self.NOTIONS)]
+        h += [entr(2, "2026-12-24T09:00:00+00:00", n) for n in self.NOTIONS]
+        p = d.proposition_niveau(self.g(), self.BASE, self.etat(h))
+        self.assertTrue(p.endswith("disponible dès maintenant."))
+        self.assertTrue(self.fin(5, [], False)["message"].endswith("disponible dès maintenant."))
+
+    def test_avec_series_classiques(self):
+        h = [defi(2, "2026-12-24T08:00:00+00:00", 5, 11, self.NOTIONS)]
+        p = d.proposition_niveau(self.g(True), self.BASE, self.etat(h))
+        self.assertTrue(p.startswith("Dernier Défi niveau 2 : 5/11. Entraîne-toi sur "
+                                     "« Multiples », « Diviseurs ». Pour valider le niveau, "
+                                     "réussis un nouveau Défi niveau 2, disponible demain."))
+        self.assertIn(" Avec tes séries d'exercices : ton taux de réussite est de 72 %.", p)
+        self.assertEqual(p.count("Dernier Défi"), 1)
+
+    def test_entrainement_non_fait_ou_partiel(self):
+        h = [defi(2, "2026-12-24T08:00:00+00:00", 5, 11, self.NOTIONS)]
+        p = d.proposition_niveau(self.g(), self.BASE, self.etat(h))
+        self.assertEqual(p, "Dernier Défi niveau 2 : 5/11. Entraîne-toi sur « Multiples », "
+                         "« Diviseurs ». Pour valider le niveau, réussis un nouveau Défi "
+                         "niveau 2, disponible demain.")
+        h.append(entr(2, "2026-12-24T09:00:00+00:00", "Multiples"))
+        h.append(entr(2, "2026-12-24T09:00:00+00:00", "Diviseurs", reussi=False))
+        p = d.proposition_niveau(self.g(), self.BASE, self.etat(h))
+        self.assertIn("Entraîne-toi sur « Diviseurs ».", p)
+        fin = self.fin(5, ["Diviseurs"], True)
+        self.assertTrue(fin["message"].startswith("Pas encore sur « Diviseurs »."))
+        self.assertTrue(fin["message"].endswith(d.phrase_nouveau_defi(2, True)))
+
+    def test_rattrapable(self):
+        h = [defi(2, "2026-12-24T08:00:00+00:00", 7, 11, self.NOTIONS)]
+        p = d.proposition_niveau(self.g(), self.BASE, self.etat(h))
+        self.assertIn("Tu es tout près", p)
+        self.assertIn("sera validé", self.fin(7, ["Diviseurs"], True)["message"])
+        h += [entr(2, "2026-12-24T09:00:00+00:00", n) for n in self.NOTIONS]
+        p = d.proposition_niveau(self.g(), self.BASE, self.etat(h))
+        self.assertTrue(p.startswith("Défi niveau 2 rattrapé : 7/11"))
+        self.assertIn("Ton niveau 2 est validé", self.fin(7, [], True)["message"])
+
+    def test_defi_reussi(self):
+        h = [defi(2, "2026-12-24T08:00:00+00:00", 10, 11, ["Multiples"])]
+        g = dict(self.g(), statut="defi_reussi")
+        self.assertEqual(d.proposition_niveau(g, "Défi réussi.", self.etat(h)), "Défi réussi.")
+
+    def test_deuxieme_echec(self):
+        h = [defi(2, "2026-12-23T08:00:00+00:00", 5, 11, self.NOTIONS, "A"),
+             defi(2, "2026-12-24T08:00:00+00:00", 5, 11, self.NOTIONS, "B")]
+        p = d.proposition_niveau(self.g(), self.BASE, self.etat(h))
+        self.assertIn("Ce Défi est encore un peu tôt", p)
+        self.assertNotIn("taux de réussite", p)
+
+    def test_sous_le_conseil(self):
+        h = [defi(2, "2026-12-24T08:00:00+00:00", 5, 11, self.NOTIONS)]
+        self.assertIn("pas encore fait de série",
+                      d.interpretation_niveau(self.g(), "Aucune notion faible.", self.etat(h)))
+        self.assertEqual(d.interpretation_niveau(self.g(True), "X", self.etat(h)), "X")
+        self.assertIn("interpretation_niveau(", APP)
+        tableau = Path(__file__).with_name("mathicap_tableau_bilan.py").read_text()
+        self.assertIn("interpretation_niveau(g, interpretation, etats_defi)", tableau)
+
+    def test_jour_paris(self):
+        self.assertEqual(d._jour_paris("2026-12-24T23:30:00+00:00"), "2026-12-25")
+        self.assertEqual(d._jour_paris("2026-12-24T10"), "2026-12-24")

@@ -4575,9 +4575,11 @@ if est_connecte and st.query_params.get("vue") == "profil":
                     _groupes_profil[0], _conseil_profil,
                     _mc_defi.obligations_par_niveau(_mc_historique_defis()))
                 # Défi rattrapé et 2e échec (23/12/2026), comme Mes séries.
+                _mc_etats_profil = _mc_defi.etats_par_niveau(_mc_historique_defis())
                 _conseil_profil = _mc_defi.proposition_niveau(
-                    _groupes_profil[0], _conseil_profil,
-                    _mc_defi.etats_par_niveau(_mc_historique_defis()))
+                    _groupes_profil[0], _conseil_profil, _mc_etats_profil)
+                _interpretation_profil = _mc_defi.interpretation_niveau(
+                    _groupes_profil[0], _interpretation_profil, _mc_etats_profil)
             except Exception:
                 pass
             with st.container(border=True):
@@ -6919,17 +6921,16 @@ def _mc_afficher_fin_entrainement_defi(numero):
     fin = _mc_defi.fin_entrainement(exercices, statuts)
     if not fin:
         return
-    message = fin["message"]
-    if message.endswith(", disponible demain."):
+    if "disponible demain." in fin["message"]:
         # Le Défi n'est « pour demain » que s'il a déjà été passé aujourd'hui
-        # (passage local du 23/12 : entraînement fait le lendemain du Défi).
+        # (même phrase que Mes séries : mathicap_defi.phrase_nouveau_defi).
         try:
             info = exercices[0].get(_mc_defi.MARQUEUR_ENTRAINEMENT) or {}
             if not _mc_defi_deja_fait_aujourdhui(info.get("niveau")):
-                message = message.replace(", disponible demain.",
-                                          ", disponible dès maintenant.")
+                fin = _mc_defi.fin_entrainement(exercices, statuts, defi_aujourdhui=False)
         except Exception:
             pass
+    message = fin["message"]
     icone = "🎉" if fin["reussi"] else "💪"
     cle = f"mc_defi_fin_notifiee_{st.session_state.get('code_actuel')}"
     if not st.session_state.get(cle):

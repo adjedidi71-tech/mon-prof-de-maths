@@ -185,7 +185,7 @@ class TestRetoursAmor(unittest.TestCase):
         ex = d.entrainement_sur(4, ["Priorités opératoires"], defi_reussi=False)
         fin = d.fin_entrainement(ex, rater(ex, {"Priorités opératoires": 3}))
         self.assertEqual(fin["message"], "Pas encore sur « Priorités opératoires ». Relis la "
-                         "correction et le cours, puis refais un exercice dessus. Pour valider "
+                         "correction et le cours, puis refais un entraînement dessus. Pour valider "
                          "le niveau, réussis un nouveau Défi niveau 4, disponible demain.")
 
     def test_tableau_mes_defis_et_conseil_si_echec(self):

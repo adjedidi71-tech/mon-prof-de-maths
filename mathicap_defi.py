@@ -237,7 +237,40 @@ def _rattrapable_info(info):
         return False
 
 
-def fin_entrainement(exercices, statuts_par_exercice):
+def _jour_paris(date):
+    """'2026-12-24T09:10:00+00:00' -> '2026-12-24' (heure française)."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    texte = str(date or "")
+    try:
+        moment = datetime.fromisoformat(texte.replace("Z", "+00:00"))
+    except ValueError:
+        return texte[:10]
+    if moment.tzinfo is None:
+        return moment.date().isoformat()
+    return moment.astimezone(ZoneInfo("Europe/Paris")).date().isoformat()
+
+
+def aujourdhui_paris():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo("Europe/Paris")).date().isoformat()
+
+
+def phrase_nouveau_defi(niveau, defi_aujourdhui=True):
+    """Phrase commune à la page Exercices et à Mes séries / Ma progression
+    (test d'Amor du 24/12 : « demain » ou « dès maintenant » selon le jour)."""
+    quand = "demain" if defi_aujourdhui else "dès maintenant"
+    return (f"Pour valider le niveau, réussis un nouveau Défi niveau {niveau}, "
+            f"disponible {quand}.")
+
+
+def raison_sous_60(bonnes, total):
+    return (f"Ton Défi ({bonnes}/{total}) était sous 60 %, donc l'entraînement "
+            "ne suffit pas.")
+
+
+def fin_entrainement(exercices, statuts_par_exercice, defi_aujourdhui=True):
     """Bilan de fin d'une série d'entraînement après un Défi, ou None.
 
     Rendu quand chaque exercice de la série est évalué (premières réponses).
@@ -284,8 +317,10 @@ def fin_entrainement(exercices, statuts_par_exercice):
             message = (f"Bravo, tu as rattrapé {notions}. Ton niveau {niveau} est "
                        f"validé : tu peux passer au niveau {niveau + 1}.")
         else:
-            message = ("Bravo pour ces progrès. Pour valider le niveau, réussis un "
-                       f"nouveau Défi niveau {niveau}, disponible demain.")
+            message = (f"Bravo, tu as réussi l'entraînement sur {notions}. "
+                       + (raison_sous_60(info["defi_bonnes"], info["defi_total"]) + " "
+                          if info.get("defi_bonnes") is not None else "")
+                       + phrase_nouveau_defi(niveau, defi_aujourdhui))
         return {"reussi": True, "message": message, "a_revoir": [], "obligatoires": []}
     revoir = ", ".join(n if n == "cette notion" else f"« {n} »" for n in a_revoir)
     manquees = [n for n in info.get("obligatoires") or [] if n in a_revoir]
@@ -310,8 +345,8 @@ def fin_entrainement(exercices, statuts_par_exercice):
                 "obligatoires": [], "rattrapage": True}
     else:
         message = (f"Pas encore sur {revoir}. Relis la correction et le cours, puis "
-                   "refais un exercice dessus. Pour valider le niveau, réussis un "
-                   f"nouveau Défi niveau {niveau}, disponible demain.")
+                   "refais un entraînement dessus. "
+                   + phrase_nouveau_defi(niveau, defi_aujourdhui))
     return {"reussi": False, "message": message, "a_revoir": a_revoir, "obligatoires": []}
 
 
@@ -508,7 +543,7 @@ def proposition_avec_obligations(g, proposition, obligations):
             + message_deux_fois(g["niveau"], restantes))
 
 
-def etat_niveau(histo, niveau):
+def etat_niveau(histo, niveau, jour=None):
     """État du dernier Défi d'un niveau (validé par Amor le 23/12/2026).
 
     {"dernier": Défi, "echecs": Défis ratés de suite, "restantes": notions
@@ -536,12 +571,31 @@ def etat_niveau(histo, niveau):
                 and rattrapable(dernier.get("bonnes", 0), dernier.get("total", 0)))
     return {"dernier": dernier, "echecs": echecs, "restantes": restantes,
             "rattrape": rattrape,
+            # Un Défi par jour : le prochain est pour demain s'il date d'aujourd'hui.
+            "aujourdhui": _jour_paris(dernier.get("date")) == (jour or aujourdhui_paris()),
             "a_reussir": restantes if echecs >= 2 and not rattrape else []}
 
 
-def etats_par_niveau(histo):
+def etats_par_niveau(histo, jour=None):
     niveaux = {e["niveau"] for e in histo or [] if e["type"] == "defi"}
-    return {n: etat_niveau(histo, n) for n in niveaux}
+    jour = jour or aujourdhui_paris()
+    return {n: etat_niveau(histo, n, jour) for n in niveaux}
+
+
+def interpretation_niveau(g, interpretation, etats):
+    """Sous le conseil (Mes séries et Ma progression, test d'Amor du 24/12) :
+    sans série classique, pas de constat tiré des seuls entraînements."""
+    etat = (etats or {}).get(g.get("niveau"))
+    if (etat and not etat["dernier"]["reussi"] and not etat["rattrape"]
+            and g.get("statut") != "defi_reussi" and not a_des_series_classiques(g)):
+        return ("Ce conseil suit ton dernier Défi et tes entraînements : "
+                "tu n'as pas encore fait de série d'exercices à ce niveau.")
+    return interpretation
+
+
+def a_des_series_classiques(g):
+    """Exercices de séries (ni Défi ni entraînement après Défi) à ce niveau."""
+    return any(not p.get("defi") and not p.get("apres_defi") for p in g.get("points") or [])
 
 
 def message_trop_tot(restantes):
@@ -565,17 +619,27 @@ def proposition_niveau(g, proposition, etats):
                 f"tu peux passer au niveau {n + 1}.")
     if d["reussi"]:
         return proposition
+    # Test d'Amor du 24/12 : le conseil suit d'abord le Défi ; le taux des
+    # séries n'est cité que si l'élève a fait des séries classiques.
     debut = proposition.split(f" Dernier Défi niveau {n} :")[0]
-    fin = f"{debut} Dernier Défi niveau {n} : {d['bonnes']}/{d['total']}. "
+    quand = etat.get("aujourdhui", True)
+    texte = f"Dernier Défi niveau {n} : {d['bonnes']}/{d['total']}. "
+    suite = ""
     if etat["a_reussir"] and not rattrapable(d["bonnes"], d["total"]):
-        return (fin + message_trop_tot(etat["a_reussir"])
-                + f" Tu peux aussi continuer les séries d'exercices du niveau {n} : "
-                  "elles mènent elles aussi au niveau suivant.")
-    if etat["restantes"]:
+        texte += message_trop_tot(etat["a_reussir"])
+        suite = (f" Tu peux aussi continuer les séries d'exercices du niveau {n} : "
+                 "elles mènent elles aussi au niveau suivant.")
+    elif etat["restantes"]:
         noms = ", ".join(f"« {x} »" for x in etat["restantes"])
         if rattrapable(d["bonnes"], d["total"]):
-            return (fin + f"Tu es tout près : réussis l'entraînement sur {noms} "
-                    f"et ton niveau {n} sera validé.")
-        return (fin + f"Entraîne-toi sur {noms}, puis réussis un nouveau Défi "
-                "pour valider le niveau.")
-    return fin + "Tu as retravaillé ses notions : tu peux repasser le Défi."
+            texte += (f"Tu es tout près : réussis l'entraînement sur {noms} "
+                      f"et ton niveau {n} sera validé.")
+        else:
+            texte += f"Entraîne-toi sur {noms}. " + phrase_nouveau_defi(n, quand)
+    else:
+        texte += ("Tu as réussi l'entraînement sur ses notions. "
+                  + raison_sous_60(d["bonnes"], d["total"]) + " "
+                  + phrase_nouveau_defi(n, quand))
+    if a_des_series_classiques(g) and debut:
+        texte += " Avec tes séries d'exercices : " + debut[0].lower() + debut[1:]
+    return texte + suite
