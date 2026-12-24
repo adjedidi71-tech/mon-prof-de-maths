@@ -224,7 +224,11 @@ class TestExercices(unittest.TestCase):
                         self.assertEqual(sum(g in entree["styles"] for g in gabs), 1)
                         self.assertEqual(sum(g in entree["directs"] for g in gabs), 2)
                         self.assertEqual(trous, 1)
-                        if partie != b.PARTIE_DISTRIBUTIVITE:
+                        # 24/12 (accord d'Amor) : « comparer » s'écrit avec des
+                        # parenthèses, rien n'y est emboîté ; les crochets restent
+                        # dans les autres questions N5.
+                        if partie != b.PARTIE_DISTRIBUTIVITE and not any(
+                                g.endswith("-C") for g in gabs):
                             self.assertIn("[", ex["enonce"], ex["enonce"])
                     else:
                         self.assertEqual(trous, 0)

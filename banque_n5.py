@@ -356,11 +356,12 @@ def _comparer(e1, e2):
 
 
 def _comparer_crochets(nombres):
-    """[a + b] × c − d × e + f  ou  a + b × [c − d] × e + f (mêmes nombres)"""
+    """(a + b) × c − d × e + f  ou  a + b × (c − d) × e + f (mêmes nombres).
+    Parenthèses et non crochets : rien n'est emboîté (accord d'Amor, 24/12)."""
     while True:
         a, b, c, d, e, f = nombres()
-        e1 = f"[{a} + {b}] × {c} {MOINS} {d} × {e} + {f}"
-        e2 = f"{a} + {b} × [{c} {MOINS} {d}] × {e} + {f}"
+        e1 = f"({a} + {b}) × {c} {MOINS} {d} × {e} + {f}"
+        e2 = f"{a} + {b} × ({c} {MOINS} {d}) × {e} + {f}"
         if _valide(e1) and _valide(e2) and valeur(e1) != valeur(e2):
             return _comparer(e1, e2)
 
@@ -378,8 +379,8 @@ def comparer5_div(rang):
         dd = random.choice(("0,2", "0,4", "0,5", "2,5"))
         a, b = _e(2, 20), _fr(Fraction(dd.replace(",", ".")) * random.randint(4, 30))
         c, f, g = _e(2, 5), _e(1, 9), _e(1, 9)
-        e1 = f"[{a} + {b}] ÷ {dd} {MOINS} {c} × {f} + {g}"
-        e2 = f"{a} + {b} ÷ {dd} {MOINS} {c} × [{f} + {g}]"
+        e1 = f"({a} + {b}) ÷ {dd} {MOINS} {c} × {f} + {g}"
+        e2 = f"{a} + {b} ÷ {dd} {MOINS} {c} × ({f} + {g})"
         if _valide(e1) and _valide(e2) and valeur(e1) != valeur(e2):
             return _comparer(e1, e2)
 

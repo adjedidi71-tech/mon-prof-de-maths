@@ -6120,6 +6120,11 @@ def sauvegarder_serie(exercices):
         if not donnees:
             raise RuntimeError("La création de la série n'a pas été confirmée.")
         st.session_state["serie_id_actuel"] = donnees[0].get("id")
+        # Test d'Amor du 24/12 : Mes séries gardait la carte ouverte lors
+        # d'une visite précédente et rouvrait cette ancienne série, qui
+        # remplaçait la nouvelle série ou le nouveau Défi de la page Exercices.
+        st.session_state.pop(f"_mc_serie_depliee_{st.session_state['eleve_id']}", None)
+        st.session_state.pop(f"_mc_serie_active_{st.session_state['eleve_id']}", None)
         st.session_state.setdefault("_mathicap_reponses_cache", {})[(
             st.session_state["eleve_id"], code.upper()
         )] = {_MC_DIAG_MARQUEUR: True}

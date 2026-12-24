@@ -522,3 +522,27 @@ class Audit24Soir(unittest.TestCase):
                     trouve = True
                     break
             self.assertTrue(trouve, code)
+
+
+class Audit24SoirSuite(unittest.TestCase):
+    """Réponses d'Amor du 24/12 au soir."""
+
+    def test_nouvelle_serie_oublie_la_carte_de_mes_series(self):
+        debut = APP.index("def sauvegarder_serie(")
+        corps = APP[debut:APP.index("\ndef ", debut + 10)]
+        self.assertIn('st.session_state.pop(f"_mc_serie_depliee_{st.session_state[\'eleve_id\']}", None)', corps)
+        self.assertIn('st.session_state.pop(f"_mc_serie_active_{st.session_state[\'eleve_id\']}", None)', corps)
+
+    def test_comparer_n5_sans_crochets_seuls(self):
+        import re
+        import banque_n5 as b5
+        for f in (b5.comparer5_dec, b5.comparer5_pri, b5.comparer5_div):
+            for _ in range(40):
+                q = f(1)[0]
+                self.assertNotRegex(q, r"\[[^\[\]()]*\]")
+
+    def test_rappel_n2_chiffre_cache(self):
+        import banque_n2_competences as b2
+        for _ in range(20):
+            self.assertTrue(b2.dvb_g1(1)[2].startswith(b2.RAPPEL_9))
+            self.assertTrue(b2.dvb_g2(1)[2].startswith(b2.RAPPEL_3))
