@@ -82,7 +82,7 @@ Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** d
 1. **Objectif.** Les indicateurs et le conseil appliquent exactement le [document de progression](progression/REGLES_PROGRESSION_DIAGNOSTIC.md).
 2. **Éléments.**
    - *2a, décisions (aucun code)* : Amor tranche les 6 points à confirmer (pondération, 5 ou 6 problèmes, vérification incomplète puis complète, texte libre, exercices ciblés, seuils de difficulté). Claude présente d'abord l'audit en 4 parties (A respecté, B écarts, C à confirmer, D plan) demandé au § 9 du document.
-   - *2b, code* : seuil de 20 questions en N1–N6 (le code dit 10) ; pondération sur une fenêtre de 80 questions ; minimum N7–N9 selon la décision ; autres corrections décidées.
+   - *2b, code* : seuil de 20 questions en N1–N6 (le code dit 10) ; pondération sur une fenêtre de 80 questions (*abandonnée en N1-N5 le 24/12/2026 ; N6-N9 à décider avec leur diagnostic*) ; minimum N7–N9 selon la décision ; autres corrections décidées.
    - *2c, vérification* : suppression d'une série (plus aucun événement orphelin) ; intitulés exacts.
 3. **Dépendances.** Étape 0. Code recommandé après le lot 3 (cases jumelles = questions à plusieurs champs, à tester dans le diagnostic). Les décisions 2a peuvent être prises tout de suite.
 4. **Écarts.** Les 7 « points à ne pas laisser passer » du § 8.1 du document de progression.

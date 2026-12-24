@@ -33,6 +33,15 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-24 — Pondération abandonnée en N1-N5
+- Document : progression/REGLES_PROGRESSION_DIAGNOSTIC.md (§ 5.4, § 8.1), POINTS_OUVERTS (D5), FEUILLE_DE_ROUTE (2b).
+- Règle ou décision : pas de pondération du diagnostic en N1-N5 ; N6-N9 : question ouverte, à trancher avec leur diagnostic (piste : « tes 20 dernières questions »).
+- Ancienne formulation : principe validé le 3/12 (20 premières ×1, puis jusqu'à ×2 sur 80 questions), formule non validée.
+- Nouvelle formulation : abandonnée en N1-N5 ; le Défi de passage (8/10) permet à un élève qui progresse de passer tout de suite.
+- Raison : servirait rarement (5-6 exercices suffisent), corrige trop peu (8/20 puis 18/20 : 65 % → ~70 %, seuil 80 %), difficile à expliquer.
+- Validation : Amor, le 24/12/2026, « oui ».
+- Conséquences code et tests : aucune (la pondération n'avait jamais été codée).
+
 - 2026-12-24 (soir) — Validé par Amor et mis en œuvre : parenthèses dans « comparer » N5 ; « Rappel » dans les corrections N2 à chiffre caché ; N1 division euclidienne inchangée (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
 
 - 2026-12-24 (soir) — Audit N1-N5 demandé par Amor, mis en œuvre : un Défi raté ne contredit plus des séries déjà suffisantes ; « À surveiller » gardé avec une notion ratée à deux Défis (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).

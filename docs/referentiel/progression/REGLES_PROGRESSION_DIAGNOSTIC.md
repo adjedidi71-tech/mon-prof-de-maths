@@ -194,6 +194,8 @@ Le but est de ne pas laisser les toutes premières difficultés pénaliser indé
 
 **Formule exacte à confirmer :** une progression linéaire du coefficient a été évoquée, mais la formule mathématique précise n'a pas été explicitement validée. Claude ne doit pas choisir seul une formule définitive. Il doit comparer la règle validée avec le stockage actuel et présenter la formule qu'il propose.
 
+**Décision du 24/12/2026 (Amor) : pondération abandonnée en N1-N5.** Le Défi de passage répond mieux au même besoin : un élève qui progresse passe avec 8/10 au Défi, sans attendre que ses erreurs anciennes pèsent moins. La pondération aurait peu servi (5 à 6 exercices suffisent déjà pour le niveau suivant par les séries) et corrigé trop peu (ex. 8/20 puis 18/20 : 65 % sans pondération, environ 70 % avec, seuil 80 %). Elle est aussi difficile à expliquer à un élève. Aucun code n'est changé. Si le taux de *Ma progression* gêne un jour, une règle simple sera préférée (ex. « tes 20 dernières questions : 90 % »). **N6-N9 : question ouverte**, à trancher avec leur diagnostic (pas de Défi à ces niveaux), de préférence avec la même règle simple plutôt que des coefficients.
+
 ### 5.5. Niveaux 7 à 9 : les problèmes doivent être traités comme des blocs
 
 Les niveaux 7 à 9 sont des problèmes composés de plusieurs questions.
@@ -318,7 +320,7 @@ Les points suivants ressortent de la comparaison avec la branche `main` examiné
 
 ### 8.1. Points à ne pas laisser passer
 
-1. **Pondération absente :** le calcul actuellement codé ne respecte pas encore la règle validée de pondération sur 80 questions.
+1. **Pondération absente :** le calcul actuellement codé ne respecte pas encore la règle validée de pondération sur 80 questions. *24/12/2026 : écart levé en N1-N5, la pondération y est abandonnée (§ 5.4) ; N6-N9 restent ouverts.*
 2. **Seuil de 20 questions :** le code applique actuellement 10 questions aux niveaux 1 à 6, alors que le seuil retrouvé comme validé est de 20 questions pour établir un diagnostic.
 3. **Six problèmes :** le code exige six problèmes complets aux niveaux 7 à 9, mais le choix final entre cinq et six n'est pas établi.
 4. **Première vérification incomplète :** vérifier si le verrouillage du premier événement est trop strict par rapport à la règle de première vérification complète.
@@ -438,3 +440,4 @@ Validé par Amor le 23/12/2026 (« je suis d'accord pour ce lot tel que décrit 
 - 24/12 (2e test d'Amor) : après un Défi raté, **la page Exercices, Mes séries et Ma progression donnent la même suite** (une seule phrase dans le code) : « Pour valider le niveau, réussis un nouveau Défi niveau n, disponible demain » si le Défi date d'aujourd'hui, sinon « dès maintenant ». Sous 60 %, la raison est dite (« l'entraînement ne suffit pas »). Le conseil parle d'abord du Défi ; le taux de réussite des séries n'est cité que si l'élève a fait des séries classiques à ce niveau. Règles des 60 % et d'un Défi par jour inchangées.
 - 24/12 soir (audit « comme un prof » demandé par Amor) : application des deux chemins validés (séries ou Défi) : si les séries classiques suffisent déjà (statut « niveau suivant »), un Défi raté ne demande plus un nouveau Défi : « Tes séries d'exercices suffisent déjà pour passer au niveau n+1 : un nouveau Défi n'est pas nécessaire » (page Exercices et Mes séries). Notion ratée à deux Défis : les autres notions « À surveiller » restent nommées. Aucune règle changée.
 - 24/12 soir (réponses d'Amor à l'audit) : N5 « comparer » écrit avec des parenthèses (plus de crochets sans rien d'emboîté ; les crochets restent dans les autres questions N5) ; N2 divisibilité à chiffre caché : correction ouverte par « Rappel : un nombre est divisible par 3 (ou 9) si la somme de ses chiffres est divisible par 3 (ou 9). » ; N1 division euclidienne inchangée.
+- 24/12 soir : pondération du diagnostic abandonnée en N1-N5 (Défi de passage à la place), N6-N9 ouverts (§ 5.4).
