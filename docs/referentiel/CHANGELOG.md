@@ -33,6 +33,8 @@ Modèle d'entrée :
 
 ## Entrées
 
+- 2026-12-24 — Demandé par Amor (test) et mis en œuvre : même suite après un Défi raté sur toutes les pages ; taux des séries cité seulement s'il y a des séries classiques (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
+
 - 2026-12-24 — Demandé par Amor (test) et mis en œuvre : entraînement après Défi mélangé, notion réussie à 3/4 de ses questions (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
 
 - 2026-12-23 — VALIDÉ (Amor, maquette) et mis en œuvre : Ma progression écrit les unités (« 14 exercices sur 16 », « 45 questions sur 56 »), l'origine des questions (exercices, Défi avec son résultat) et le détail des exercices enregistrés (Défi, entraînement, ciblés, séries) ; liste des séries : « Exercices ciblés » ; corrections des multiples N1 avec « Rappel : les multiples de k sont les nombres de la table de k » (Amor préfère les corrections qui rappellent le cours).
