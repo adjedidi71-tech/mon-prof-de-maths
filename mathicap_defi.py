@@ -162,46 +162,65 @@ SEUIL_EXERCICE_ENTRAINEMENT = 0.75  # 3 bonnes réponses sur 4
 
 def entrainement_sur(niveau, notions, sac=None, deja_vues=None, maximum=5,
                      defi_reussi=False, obligatoires=(), score=None):
-    """Série d'entraînement sur les notions ratées du Défi (5 exercices au plus).
+    """Série d'entraînement sur les notions ratées du Défi.
 
+    Exercices mélangés (demande d'Amor du 24/12/2026) : `maximum` exercices
+    au plus, un par notion, dont les 4 questions portent sur les notions
+    ratées à tour de rôle. Avec 5 notions ou moins, chaque notion a ainsi
+    4 questions ; elle est réussie avec au moins 3 bonnes réponses sur 4.
     `notions` : libellés d'opérations (N1-N2) ou noms de sous-chapitres (N3-N5).
     """
-    sac = {} if sac is None else sac
-    vues = set(deja_vues or ())
-    exercices = []
-    if niveau in (1, 2):
-        banque = b1 if niveau == 1 else b2
-        repertoire = b1.COMPETENCES_N1 if niveau == 1 else b2.COMPETENCES_N2
-        par_libelle = {f["libelle"]: code for code, f in repertoire.items()}
-        for nom in list(notions)[:maximum]:
-            code = par_libelle.get(nom)
-            if code:
-                exercice = b.sans_repetition(
-                    lambda c=code: banque.generer_competence(c, sac), vues)
-                exercice["_mc_notion_entrainement"] = nom
-                exercices.append(exercice)
-    elif niveau in NIVEAUX:
-        from mathicap_adaptatif import PARTIES_CHAPITRE_1
-        for nom in list(notions)[:maximum]:
-            if nom in PARTIES_CHAPITRE_1:
-                exercice = b.sans_repetition(lambda p=nom: b.generer(p, niveau, sac), vues)
-                exercice.setdefault("mathicap_partie", nom)
-                exercice["_mc_notion_entrainement"] = nom
-                exercices.append(exercice)
+    import mathicap_melange as mel
+    connues = dict(mel.notions_du_niveau(niveau)) if niveau in NIVEAUX else {}
+    liste = [n for n in dict.fromkeys(notions or []) if n in connues]
+    if not liste:
+        return []
+    nombre = max(1, min(len(liste), maximum))
+    exercices = mel.exercices_cibles(niveau, liste, nombre, sac,
+                                     set(deja_vues or ()))
     for exercice in exercices:
         exercice.setdefault("mathicap_chapitre", CHAPITRE)
         exercice.setdefault("mathicap_niveau", niveau)
+        exercice[mel.MARQUEUR].pop("cible", None)
         exercice[MARQUEUR_ENTRAINEMENT] = {
-            "version": 1, "niveau": niveau, "defi_reussi": bool(defi_reussi),
-            "notions": list(notions)[:maximum],
-            "notion": exercice.pop("_mc_notion_entrainement", None),
-            "obligatoires": [n for n in obligatoires if n in notions]}
+            "version": 2, "melange": True, "niveau": niveau,
+            "defi_reussi": bool(defi_reussi), "notions": liste, "notion": None,
+            "obligatoires": [n for n in obligatoires if n in liste]}
         if score and not defi_reussi:
             # Score du Défi raté : au moins 60 % → le Défi peut être rattrapé
             # par l'entraînement (validé par Amor le 23/12/2026).
             exercice[MARQUEUR_ENTRAINEMENT]["defi_bonnes"] = int(score[0])
             exercice[MARQUEUR_ENTRAINEMENT]["defi_total"] = int(score[1])
     return exercices
+
+
+def notions_des_questions(exercice):
+    """Notion de chaque question (dans l'ordre), d'après ses cases."""
+    niveau = exercice.get("mathicap_niveau")
+    champs = [c for c in exercice.get("champs_reponse") or []
+              if isinstance(c, dict) and c.get("type") != "texte_libre"]
+    numeros = sorted({c.get("question") for c in champs if type(c.get("question")) is int})
+    sortie = []
+    for numero in numeros:
+        champ = next(c for c in champs if c.get("question") == numero)
+        sortie.append(_notion_du_champ(champ, exercice) if niveau in NIVEAUX else None)
+    return sortie
+
+
+def reussite_par_notion(exercices, statuts_par_exercice):
+    """{notion: [bonnes, total]} sur les questions d'exercices mélangés."""
+    bilan = {}
+    for exercice, statuts in zip(exercices, statuts_par_exercice):
+        for nom, statut in zip(notions_des_questions(exercice), statuts or []):
+            if nom:
+                b_t = bilan.setdefault(nom, [0, 0])
+                b_t[0] += bool(statut)
+                b_t[1] += 1
+    return bilan
+
+
+def notion_reussie(bonnes, total):
+    return total > 0 and bonnes >= SEUIL_EXERCICE_ENTRAINEMENT * total
 
 
 SEUIL_RATTRAPAGE = 0.6  # Défi raté à 60 % au moins : rattrapable
@@ -244,7 +263,12 @@ def fin_entrainement(exercices, statuts_par_exercice):
         return liste[rang] if len(liste) == len(exercices) else None
 
     a_revoir = []
+    if info.get("melange"):
+        bilan = reussite_par_notion(exercices, statuts_par_exercice)
+        a_revoir = [n for n in liste if not notion_reussie(*bilan.get(n, (0, 0)))]
     for rang, (exercice, s) in enumerate(zip(exercices, statuts_par_exercice)):
+        if info.get("melange"):
+            break
         if sum(map(bool, s)) < SEUIL_EXERCICE_ENTRAINEMENT * len(s):
             nom = notion_de(rang, exercice)
             if nom and nom not in a_revoir:
@@ -371,6 +395,7 @@ def historique(series):
         premieres = reponses.get(CLE_PREMIERES_REPONSES)
         premieres = premieres if isinstance(premieres, dict) else {}
         date = str(serie.get("created_at") or "")
+        melanges = []  # entraînement mélangé : bilan par notion sur la série
         for rang, exercice in enumerate(exercices, 1):
             if not isinstance(exercice, dict):
                 continue
@@ -391,6 +416,8 @@ def historique(series):
                 r = resultat(exercice, statuts)
                 sortie.append(dict(commun, type="defi", reussi=r["reussi"], ratees=r["ratees"],
                                    bonnes=r["bonnes"], total=r["total"]))
+            elif info.get("melange"):
+                melanges.append((exercice, statuts))
             else:
                 notion = info.get("notion")
                 liste = info.get("notions") or []
@@ -400,6 +427,18 @@ def historique(series):
                     sortie.append(dict(
                         commun, type="entrainement", notion=notion,
                         reussi=sum(statuts) >= SEUIL_EXERCICE_ENTRAINEMENT * len(statuts)))
+        a_melanger = [e for e in exercices if isinstance(e, dict)
+                      and isinstance(e.get(MARQUEUR_ENTRAINEMENT), dict)
+                      and e[MARQUEUR_ENTRAINEMENT].get("melange")]
+        if melanges and len(melanges) == len(a_melanger):
+            # Toute la série vérifiée : une notion est réussie avec au moins
+            # 3/4 de ses questions (demande d'Amor du 24/12/2026).
+            bilan = reussite_par_notion([e for e, _ in melanges], [s for _, s in melanges])
+            niveau = melanges[0][0].get("mathicap_niveau")
+            for nom, (bonnes, total) in bilan.items():
+                sortie.append({"niveau": niveau, "date": date, "code": serie.get("code_reprise"),
+                               "type": "entrainement", "notion": nom,
+                               "reussi": notion_reussie(bonnes, total)})
     return sorted(sortie, key=lambda e: e["date"])
 
 

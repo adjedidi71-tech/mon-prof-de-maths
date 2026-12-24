@@ -235,11 +235,12 @@ class Rattrapage(unittest.TestCase):
     def test_messages_fin_entrainement(self):
         ex = d.entrainement_sur(3, ["Priorités opératoires", "Distributivité simple"], {},
                                 defi_reussi=False, score=(7, 10))
-        fin = d.fin_entrainement(ex, [[True] * 4, [True, True, True, False]])
+        from test_defi_passage_20261222 import rater
+        fin = d.fin_entrainement(ex, rater(ex, {"Distributivité simple": 1}))
         self.assertEqual(fin["message"], "Bravo, tu as rattrapé « Priorités opératoires », "
                          "« Distributivité simple ». Ton niveau 3 est validé : tu peux passer "
                          "au niveau 4.")
-        fin = d.fin_entrainement(ex, [[True] * 4, [True, True, False, False]])
+        fin = d.fin_entrainement(ex, rater(ex, {"Distributivité simple": 2}))
         self.assertFalse(fin["reussi"])
         self.assertTrue(fin["rattrapage"])
         self.assertEqual(fin["a_revoir"], ["Distributivité simple"])
@@ -249,6 +250,23 @@ class Rattrapage(unittest.TestCase):
         self.assertEqual(fin["message"], "Bravo pour ces progrès. Pour valider le niveau, "
                          "réussis un nouveau Défi niveau 3, disponible demain.")
         self.assertNotIn("Retente", fin["message"])
+
+    def test_entrainement_melange_historique(self):
+        # Demande d'Amor du 24/12 : entraînement mélangé, bilan par notion.
+        from test_defi_passage_20261222 import rater
+        import mathicap_melange as mel
+        trois = ["Division euclidienne", "Multiples", "Distributivité : calcul astucieux"]
+        ex = d.entrainement_sur(2, trois, {}, score=(7, 11))
+        self.assertEqual(len(ex), 3)
+        self.assertEqual(mel.compter_notions(ex, 2), {n: 4 for n in trois})
+        six = [n for n, _ in mel.notions_du_niveau(2)][:6]
+        self.assertEqual(len(d.entrainement_sur(2, six, {})), 5)  # 5 exercices au plus
+        self.assertEqual(set(mel.compter_notions(d.entrainement_sur(2, six, {}), 2)), set(six))
+        statuts = rater(ex, {"Multiples": 2})
+        bilan = d.reussite_par_notion(ex, statuts)
+        self.assertEqual(bilan["Multiples"], [2, 4])
+        self.assertFalse(d.notion_reussie(*bilan["Multiples"]))
+        self.assertTrue(d.notion_reussie(*bilan["Division euclidienne"]))
 
     def test_etat_rattrape(self):
         h = [defi(1, "2026-12-23T10", 7, 10, ["Multiples", "Diviseurs"]),

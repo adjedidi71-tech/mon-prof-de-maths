@@ -5799,124 +5799,136 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                 demande
                 and demande["eleve_id"] == st.session_state["eleve_id"]
             ):
-                mode = demande["mode"]
+                # Test d'Amor du 24/12 : la confirmation s'affichait en haut de la
+                # page, invisible pour une série du milieu ou du bas. Fenêtre au
+                # centre de l'écran ; la fermer annule la suppression.
+                def _mc_annuler_suppression():
+                    st.session_state.pop("suppression_en_attente", None)
 
-                ids_valides = [
-                    identifiant
-                    for identifiant in demande["ids"]
-                    if identifiant in ids_series
-                ]
+                @st.dialog("Supprimer", on_dismiss=_mc_annuler_suppression)
+                def _mc_dialogue_suppression():
+                    mode = demande["mode"]
 
-                if mode == "toutes":
-                    st.warning(
-                        "Attention : toutes tes séries, leurs réponses et leurs "
-                        "résultats de progression seront définitivement supprimés."
-                    )
-                elif ids_valides:
-                    st.warning(
-                        f"Attention : {len(ids_valides)} série(s), leurs réponses "
-                        "et leurs résultats de progression seront définitivement supprimés."
-                    )
+                    ids_valides = [
+                        identifiant
+                        for identifiant in demande["ids"]
+                        if identifiant in ids_series
+                    ]
 
-                if mode == "toutes" or ids_valides:
-                    col_c1, col_c2 = st.columns(2)
-
-                    with col_c1:
-                        confirmer = st.button(
-                            "Oui, supprimer définitivement",
-                            key="confirmer_suppression_series"
+                    if mode == "toutes":
+                        st.warning(
+                            "Attention : toutes tes séries, leurs réponses et leurs "
+                            "résultats de progression seront définitivement supprimés."
+                        )
+                    elif ids_valides:
+                        st.warning(
+                            f"Attention : {len(ids_valides)} série(s), leurs réponses "
+                            "et leurs résultats de progression seront définitivement supprimés."
                         )
 
-                    with col_c2:
-                        annuler = st.button(
-                            "Annuler",
-                            key="annuler_suppression_series"
-                        )
+                    if mode == "toutes" or ids_valides:
+                        col_c1, col_c2 = st.columns(2)
 
-                    if annuler:
-                        st.session_state.pop(
-                            "suppression_en_attente", None
-                        )
-                        st.rerun()
-
-                    if confirmer:
-                        try:
-                            requete = (
-                                supabase_privee
-                                .table("series_exercices")
-                                .delete()
-                                .eq(
-                                    "eleve_id",
-                                    st.session_state["eleve_id"]
-                                )
+                        with col_c1:
+                            confirmer = st.button(
+                                "Oui, supprimer définitivement",
+                                key="confirmer_suppression_series"
                             )
 
-                            if mode == "selection":
-                                requete = requete.in_(
-                                    "id", ids_valides
+                        with col_c2:
+                            annuler = st.button(
+                                "Annuler",
+                                key="annuler_suppression_series"
+                            )
+
+                        if annuler:
+                            st.session_state.pop(
+                                "suppression_en_attente", None
+                            )
+                            st.rerun()
+
+                        if confirmer:
+                            try:
+                                requete = (
+                                    supabase_privee
+                                    .table("series_exercices")
+                                    .delete()
+                                    .eq(
+                                        "eleve_id",
+                                        st.session_state["eleve_id"]
+                                    )
                                 )
 
-                            resultat = requete.select("id").execute()
-
-                            ids_supprimes = {
-                                ligne["id"]
-                                for ligne in (resultat.data or [])
-                            }
-
-                            if (
-                                mode == "selection"
-                                and ids_supprimes != set(ids_valides)
-                            ):
-                                st.error(
-                                    "La suppression n'a pas été confirmée "
-                                    "pour toutes les séries. "
-                                    "Actualise la liste avant de réessayer."
-                                )
-                            else:
-                                codes_supprimes = {
-                                    s["code_reprise"]
-                                    for s in series
-                                    if s["id"] in ids_supprimes
-                                }
-
-                                if (mode == "toutes" or
-                                        str(st.session_state.get(cle_serie_depliee, ""))
-                                        in {str(i) for i in ids_supprimes}):
-                                    _mc_fermer_serie_depliee()
-                                if (
-                                    mode == "toutes"
-                                    or st.session_state.get("code_actuel")
-                                    in codes_supprimes
-                                ):
-                                    st.session_state["exercices_actuels"] = []
-                                    st.session_state.pop("code_actuel", None)
-                                    st.session_state.pop("serie_id_actuel", None)
-                                    st.query_params.pop("serie_id", None)
-                                    st.session_state["serie_version"] = (
-                                        st.session_state.get(
-                                            "serie_version", 0
-                                        ) + 1
+                                if mode == "selection":
+                                    requete = requete.in_(
+                                        "id", ids_valides
                                     )
 
-                                st.session_state.pop(
-                                    "suppression_en_attente", None
-                                )
-                                # Une suppression confirmée invalide la copie locale.
-                                for _cache_bilan in (
-                                    "_mathicap_series_pagination_cache",
-                                    "_mathicap_nav_series_profil_v7",
-                                    "_mc_heat_cache",
-                                ):
-                                    st.session_state.pop(_cache_bilan, None)
-                                st.session_state["afficher_series"] = True
-                                st.rerun()
+                                resultat = requete.select("id").execute()
 
-                        except Exception:
-                            st.error(
-                                "Impossible de supprimer les séries. "
-                                "Aucune nouvelle tentative automatique "
-                                "ne sera effectuée."
-                            )
+                                ids_supprimes = {
+                                    ligne["id"]
+                                    for ligne in (resultat.data or [])
+                                }
+
+                                if (
+                                    mode == "selection"
+                                    and ids_supprimes != set(ids_valides)
+                                ):
+                                    st.error(
+                                        "La suppression n'a pas été confirmée "
+                                        "pour toutes les séries. "
+                                        "Actualise la liste avant de réessayer."
+                                    )
+                                else:
+                                    codes_supprimes = {
+                                        s["code_reprise"]
+                                        for s in series
+                                        if s["id"] in ids_supprimes
+                                    }
+
+                                    if (mode == "toutes" or
+                                            str(st.session_state.get(cle_serie_depliee, ""))
+                                            in {str(i) for i in ids_supprimes}):
+                                        _mc_fermer_serie_depliee()
+                                    if (
+                                        mode == "toutes"
+                                        or st.session_state.get("code_actuel")
+                                        in codes_supprimes
+                                    ):
+                                        st.session_state["exercices_actuels"] = []
+                                        st.session_state.pop("code_actuel", None)
+                                        st.session_state.pop("serie_id_actuel", None)
+                                        st.query_params.pop("serie_id", None)
+                                        st.session_state["serie_version"] = (
+                                            st.session_state.get(
+                                                "serie_version", 0
+                                            ) + 1
+                                        )
+
+                                    st.session_state.pop(
+                                        "suppression_en_attente", None
+                                    )
+                                    # Une suppression confirmée invalide la copie locale.
+                                    for _cache_bilan in (
+                                        "_mathicap_series_pagination_cache",
+                                        "_mathicap_nav_series_profil_v7",
+                                        "_mc_heat_cache",
+                                    ):
+                                        st.session_state.pop(_cache_bilan, None)
+                                    st.session_state["afficher_series"] = True
+                                    st.rerun()
+
+                            except Exception:
+                                st.error(
+                                    "Impossible de supprimer les séries. "
+                                    "Aucune nouvelle tentative automatique "
+                                    "ne sera effectuée."
+                                )
+
+                if demande["mode"] == "toutes" or any(
+                        i in ids_series for i in demande["ids"]):
+                    _mc_dialogue_suppression()
 
             if not fiches_visibles:
                 st.info("Aucune série ne correspond aux filtres choisis.", width=500)
@@ -6928,7 +6940,9 @@ def _mc_afficher_fin_entrainement_defi(numero):
             st.success(message, icon=icone)
         else:
             st.info(message, icon=icone)
-        if (fin.get("obligatoires") or fin.get("rattrapage")) and st.button(
+        # Test d'Amor du 24/12 : toujours un bouton pour continuer après un
+        # entraînement en partie raté.
+        if (fin.get("obligatoires") or fin["a_revoir"]) and st.button(
             "Refaire un entraînement sur " + (
                 "cette notion" if len(fin.get("obligatoires") or fin["a_revoir"]) == 1
                 else "ces notions"),
@@ -6940,8 +6954,11 @@ def _mc_afficher_fin_entrainement_defi(numero):
                             "obligatoires": list(fin["obligatoires"])}
             else:
                 # Défi rattrapable : on garde son score pour valider le niveau.
-                commande = {"notions": list(fin["a_revoir"]), "defi_reussi": False,
-                            "score": [info.get("defi_bonnes"), info.get("defi_total")]}
+                commande = {"notions": [n for n in fin["a_revoir"] if n != "cette notion"]
+                            or list(info.get("notions") or []),
+                            "defi_reussi": bool(info.get("defi_reussi")),
+                            "score": ([info.get("defi_bonnes"), info.get("defi_total")]
+                                      if info.get("defi_bonnes") is not None else None)}
             st.session_state["_mc_defi_entrainement_v1"] = dict(
                 commande, eleve_id=st.session_state.get("eleve_id"),
                 niveau=info.get("niveau"))
@@ -6983,7 +7000,7 @@ def _mc_afficher_resultat_defi(numero, exercice):
             # Défi rattrapé (validé par Amor le 23/12/2026).
             st.info(
                 f"Pas encore : {r['bonnes']}/{r['total']}. Tu es tout près ! "
-                f"Entraîne-toi sur {noms} : si tu réussis chaque exercice "
+                f"Entraîne-toi sur {noms} : si tu réussis chaque notion "
                 "(3 bonnes réponses sur 4 au moins), ton niveau "
                 f"{niveau} sera validé.")
         elif etat and etat["a_reussir"]:
@@ -9063,10 +9080,13 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                                         for c in exercice["champs_reponse"]
                                     ),
                                 )
-                                if _mc_defi.est_defi(exercice):
-                                    _mc_afficher_resultat_defi(numero, exercice)
-                                if exercice.get(_mc_defi.MARQUEUR_ENTRAINEMENT):
-                                    _mc_afficher_fin_entrainement_defi(numero)
+                            # Test d'Amor du 24/12 : résultat du Défi et bouton
+                            # d'entraînement visibles même si les retours de la
+                            # vérification sont repliés.
+                            if _mc_defi.est_defi(exercice):
+                                _mc_afficher_resultat_defi(numero, exercice)
+                            if exercice.get(_mc_defi.MARQUEUR_ENTRAINEMENT):
+                                _mc_afficher_fin_entrainement_defi(numero)
                     else:
                         with st.container(key=f"mathicap_reponse_texte_libre_{numero}"):
                             st.text_area(

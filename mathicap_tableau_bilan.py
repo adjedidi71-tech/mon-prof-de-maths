@@ -975,12 +975,17 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         # sur ses notions se lance aussi d'ici (test d'Amor du 23/12 : le
         # bouton sous le Défi disparaît quand on replie la série).
         noms = ", ".join(f"« {n} »" for n in etat["restantes"])
+        # Un seul bouton d'entraînement (test d'Amor du 24/12) : celui du
+        # Défi, qui compte pour le rattraper ; pas de second bouton ciblé.
+        st.caption(f"Entraînement après le Défi niveau {g['niveau']} : exercices "
+                   f"mélangés sur {noms}.")
         if st.button(f"M'entraîner sur {noms}",
                      key=f"mathicap_defi_avant_{g['niveau']}", type="primary"):
             d = etat["dernier"]
             return {"defi_obligation": True, "niveau": g["niveau"],
                     "notions": list(etat["restantes"]), "defi_reussi": False,
                     "score": [d.get("bonnes"), d.get("total")]}
+        return None
     cible = g["cible"]
     # Audit du 23/12 : le bouton reste proposé quand une difficulté répétée
     # existe, même après un Défi réussi (sinon message contradictoire).
