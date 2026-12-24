@@ -33,6 +33,8 @@ Modèle d'entrée :
 
 ## Entrées
 
+- 2026-12-24 (soir) — Audit N1-N5 demandé par Amor, mis en œuvre : un Défi raté ne contredit plus des séries déjà suffisantes ; « À surveiller » gardé avec une notion ratée à deux Défis (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
+
 - 2026-12-24 — Demandé par Amor (test) et mis en œuvre : même suite après un Défi raté sur toutes les pages ; taux des séries cité seulement s'il y a des séries classiques (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
 
 - 2026-12-24 — Demandé par Amor (test) et mis en œuvre : entraînement après Défi mélangé, notion réussie à 3/4 de ses questions (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
