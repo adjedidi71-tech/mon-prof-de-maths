@@ -33,6 +33,14 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-24 — Diagnostic N6-N9
+- Document : progression/REGLES_PROGRESSION_DIAGNOSTIC.md (§ 12, § 5.4, § 8.1), POINTS_OUVERTS (D5 à D10).
+- Règle ou décision : conseil N6-N9 à ≥ 80 % sur les 6 derniers problèmes, difficultés cherchées sur ces 6 ; première réponse vérifiée comptée, problème incomplet « à terminer », case vide non réussie mais pas signalée après une question ratée ; N6 : 5 notions à tour de rôle, notion jugée sur son dernier problème (2/4 signalé, deux fois bloque ; 0-1/4 bloque jusqu'à un 3/4) ; pas de Défi en N6-N9 ; ciblés N7-N9 = 3 problèmes au même raisonnement.
+- Ancienne formulation : 80 % sur tout l'historique ; difficultés sur 12 problèmes ; correction ouverte = problème écarté ; N6 : notion à 50 % d'erreurs dès 4 questions bloque.
+- Raison : un élève qui baisse doit consolider, un élève qui progresse ne doit pas porter ses erreurs anciennes ; règle simple à expliquer (remplace la pondération).
+- Validation : Amor, le 24/12/2026, « oui tu peux coder », avec une copie de la version actuelle comme point de recul (branche sauvegarde/avant-diagnostic-n6-n9-20261224).
+- Conséquences code et tests : PR 29 (brouillon), non testée par Amor, non fusionnée.
+
 ### 2026-12-24 — Pondération abandonnée en N1-N5
 - Document : progression/REGLES_PROGRESSION_DIAGNOSTIC.md (§ 5.4, § 8.1), POINTS_OUVERTS (D5), FEUILLE_DE_ROUTE (2b).
 - Règle ou décision : pas de pondération du diagnostic en N1-N5 ; N6-N9 : question ouverte, à trancher avec leur diagnostic (piste : « tes 20 dernières questions »).
