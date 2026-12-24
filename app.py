@@ -6931,6 +6931,16 @@ def _mc_afficher_fin_entrainement_defi(numero):
         except Exception:
             pass
     message = fin["message"]
+    try:
+        info = exercices[0].get(_mc_defi.MARQUEUR_ENTRAINEMENT) or {}
+        if "Pour valider le niveau, réussis un nouveau Défi" in message and (
+                _mc_series_suffisent(info.get("niveau"))):
+            # Même décision que Mes séries : les séries suffisent déjà.
+            debut = message.split("Pour valider le niveau, réussis un nouveau Défi")[0]
+            message = debut.split("Ton Défi (")[0] + _mc_defi.phrase_series_suffisent(
+                info.get("niveau"))
+    except Exception:
+        pass
     icone = "🎉" if fin["reussi"] else "💪"
     cle = f"mc_defi_fin_notifiee_{st.session_state.get('code_actuel')}"
     if not st.session_state.get(cle):
@@ -7012,7 +7022,9 @@ def _mc_afficher_resultat_defi(numero, exercice):
             st.info(
                 f"Pas encore : {r['bonnes']}/{r['total']}. Pas d'inquiétude : le Défi "
                 f"te montre ce qu'il reste à travailler. Entraîne-toi sur {noms}. "
-                "Pour valider le niveau, réussis un nouveau Défi, disponible demain.")
+                + (_mc_defi.phrase_series_suffisent(niveau)
+                   if _mc_series_suffisent(niveau)
+                   else _mc_defi.phrase_nouveau_defi(niveau, True)))
     if r["ratees"] and st.button(
         "M'entraîner sur ces notions (facultatif)" if r["reussi"] and not restantes
         else "M'entraîner sur ces notions",
@@ -8350,6 +8362,38 @@ def _mc_activer_serie(exercices, code):
     st.query_params["vue"] = "exercices"
     if st.session_state.get("serie_id_actuel") is not None:
         st.query_params["serie_id"] = str(st.session_state["serie_id_actuel"])
+
+
+def _mc_series_suffisent(niveau):
+    """Les séries classiques suffisent-elles déjà pour passer (audit du 24/12) ?
+    Même calcul que le conseil de Mes séries ; mémorisé 60 s."""
+    eleve_id = st.session_state.get("eleve_id")
+    if not eleve_id or niveau not in (1, 2, 3, 4, 5):
+        return False
+    memo = st.session_state.get("_mc_series_suffisent_v1") or {}
+    cle = f"{eleve_id}:{niveau}"
+    if cle in memo and time.monotonic() - memo[cle][1] < 60:
+        return memo[cle][0]
+    reponse = False
+    try:
+        from mathicap_tableau_bilan import charger_evenements, calculer_bilan
+        from mathicap_adaptatif import analyser_bilan
+        series = (supabase_privee.table("series_exercices")
+                  .select("id, code_reprise, exercices, reponses, progression, created_at")
+                  .eq("eleve_id", eleve_id).order("created_at", desc=True)
+                  .execute().data or [])
+        bilan = calculer_bilan([{"serie": s, "numero": None} for s in series],
+                               charger_evenements(supabase_privee, eleve_id))
+        points = [p for p in bilan["points"]
+                  if p["chapitre"] == "1. Opérations" and p["niveau"] == niveau]
+        groupes = analyser_bilan(points)
+        reponse = bool(groupes) and groupes[0].get("statut") == "encourageant" and (
+            _mc_defi.a_des_series_classiques(groupes[0]))
+    except Exception:
+        reponse = False
+    memo[cle] = (reponse, time.monotonic())
+    st.session_state["_mc_series_suffisent_v1"] = memo
+    return reponse
 
 
 def _mc_defi_deja_fait_aujourdhui(niveau):

@@ -191,7 +191,7 @@ class Conseil(unittest.TestCase):
         self.assertEqual(g["statut"], "encourageant")
         _, _, p = conseil_argumente(g)
         self.assertIn("Tu peux envisager le niveau 2", p)
-        self.assertIn(f"« {lib} » (1 réussie(s) sur 2)", p)
+        self.assertIn(f"« {lib} » (1 réussie sur 2)", p)
 
     def test_n1_un_sur_deux_confirme_sur_quatre_bloque(self):
         lib = m.notions_du_niveau(1)[4][0]
@@ -472,3 +472,53 @@ class ParcoursDefi24(unittest.TestCase):
     def test_jour_paris(self):
         self.assertEqual(d._jour_paris("2026-12-24T23:30:00+00:00"), "2026-12-25")
         self.assertEqual(d._jour_paris("2026-12-24T10"), "2026-12-24")
+
+
+class Audit24Soir(unittest.TestCase):
+    """Audit « comme un prof » du 24/12 au soir : textes du conseil."""
+
+    def test_series_suffisent_malgre_defi_rate(self):
+        g = {"niveau": 4, "statut": "encourageant", "points": [{"defi": True}, {}]}
+        h = [defi(4, "2026-12-24T08:00:00+00:00", 5, 10, ["Distributivité simple"])]
+        base = ("Tu as réussi 88 % des questions, sans notion faible. Tu peux envisager le "
+                "niveau 5, tout en continuant à consolider tes acquis. Dernier Défi niveau 4 : 5/10.")
+        p = d.proposition_niveau(g, base, d.etats_par_niveau(h, "2026-12-24"))
+        self.assertTrue(p.startswith("Tu as réussi 88 %"))
+        self.assertTrue(p.endswith("Ton dernier Défi niveau 4 : 5/10. " + d.phrase_series_suffisent(4)))
+        self.assertIn("_mc_series_suffisent(niveau)", APP)
+        self.assertNotIn("réussis un nouveau Défi", p)
+
+    def test_deux_fois_garde_a_surveiller(self):
+        g = {"niveau": 4, "statut": "defi_reussi", "defi": {"bonnes": 8, "total": 10}}
+        prop = ("Défi niveau 4 réussi : 8/10. Tu peux passer au niveau 5. À surveiller : "
+                "« Addition, soustraction et multiplication de nombres décimaux », "
+                "« Priorités opératoires ».")
+        p = d.proposition_avec_obligations(
+            g, prop, {4: ["Addition, soustraction et multiplication de nombres décimaux"]})
+        self.assertIn("est ratée pour la 2e fois", p)
+        self.assertTrue(p.endswith("À surveiller : « Priorités opératoires »."))
+
+    def test_deuxieme_echec_ordre(self):
+        g = {"niveau": 3, "statut": "a_consolider", "points": [{}]}
+        h = [defi(3, "2026-12-23T08:00:00+00:00", 4, 10, ["Distributivité simple"], "A"),
+             defi(3, "2026-12-24T08:00:00+00:00", 3, 10, ["Distributivité simple"], "B")]
+        p = d.proposition_niveau(g, "Reste au niveau 3 pour le moment.", d.etats_par_niveau(h, "2026-12-24"))
+        self.assertLess(p.index("elles mènent elles aussi"), p.index("Avec tes séries"))
+
+    def test_pluriels(self):
+        from mathicap_adaptatif import _reussies_sur
+        self.assertEqual(_reussies_sur({"total": 2, "erreurs": 1}), "1 réussie sur 2")
+        self.assertEqual(_reussies_sur({"total": 4, "erreurs": 1}), "3 réussies sur 4")
+        self.assertEqual(_reussies_sur({"total": 2, "erreurs": 2}), "0 réussie sur 2")
+
+    def test_plus_grand_diviseur_explique(self):
+        import banque_n1_competences as b1, banque_n2_competences as b2
+        for banque, code in ((b1, "N1-DVS"), (b2, "N2-DVS")):
+            trouve = False
+            for _ in range(300):
+                ex = banque.generer_competence(code, {})
+                if "Le plus grand diviseur de" in ex["enonce"]:
+                    self.assertRegex(ex["correction"], r"le plus grand diviseur de \d+ autre que \d+ est \d+ ÷ \d+ = \d+")
+                    trouve = True
+                    break
+            self.assertTrue(trouve, code)

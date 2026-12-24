@@ -523,9 +523,14 @@ def _proposition_a_completer(g, n, taux, a_surveiller):
             "réussis encore, tu pourras passer au niveau suivant.")
     if a_surveiller:
         phrases.append("À surveiller : " + ", ".join(
-            f"« {_nom_difficulte(d)} » ({d['total'] - d['erreurs']} réussie(s) "
-            f"sur {d['total']})" for d in a_surveiller) + ".")
+            f"« {_nom_difficulte(d)} » ({_reussies_sur(d)})" for d in a_surveiller) + ".")
     return " ".join(phrases)
+
+
+def _reussies_sur(d):
+    """« 1 réussie sur 2 », « 3 réussies sur 4 » (audit du 24/12/2026)."""
+    bonnes = d["total"] - d["erreurs"]
+    return f"{bonnes} réussie{'s' if bonnes > 1 else ''} sur {d['total']}"
 
 
 def _conseil_n1_n6(g):
@@ -542,8 +547,9 @@ def _conseil_n1_n6(g):
     a_surveiller = [d for d in g["difficultes"] if not d.get("bloquante", True)][:3]
     if g["difficultes"]:
         details = " ; ".join(
-            f"« {_nom_difficulte(d)} » : {d['erreurs']} erreur(s) sur "
-            f"{d['total']} questions" for d in (faibles + a_surveiller)[:3])
+            f"« {_nom_difficulte(d)} » : {d['erreurs']} "
+            f"erreur{'s' if d['erreurs'] > 1 else ''} sur {d['total']} questions"
+            for d in (faibles + a_surveiller)[:3])
         interpretation = (
             f"Sur l'ensemble de tes exercices du niveau {n}, les erreurs "
             f"portent surtout sur : {details}. Ce constat ne suffit pas à "
@@ -560,8 +566,7 @@ def _conseil_n1_n6(g):
             f"Il en faut au moins {MINIMUM_QUESTIONS_N1_N6} pour un conseil fiable.")
     elif statut == "encourageant" and a_surveiller:
         noms = ", ".join(
-            f"« {_nom_difficulte(d)} » ({d['total'] - d['erreurs']} réussie(s) "
-            f"sur {d['total']})" for d in a_surveiller)
+            f"« {_nom_difficulte(d)} » ({_reussies_sur(d)})" for d in a_surveiller)
         proposition = (
             f"Tu as réussi {taux} % des questions. Tu peux envisager le "
             f"niveau {n + 1}. À surveiller : {noms}.")

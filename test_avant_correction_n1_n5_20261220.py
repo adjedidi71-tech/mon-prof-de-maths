@@ -151,7 +151,7 @@ class TestRegleIntermediaire(unittest.TestCase):
         self.assertEqual(g["statut"], "a_completer")
         _, _, p = conseil_argumente(g)
         self.assertNotIn("Reste au niveau", p)
-        self.assertIn("À surveiller : « Division par un nombre décimal » (2 réussie(s) sur 4)", p)
+        self.assertIn("À surveiller : « Division par un nombre décimal » (2 réussies sur 4)", p)
 
     def test_un_sur_quatre_bloque(self):
         g = self.groupe(3, [[True, False, False, False]])

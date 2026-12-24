@@ -468,7 +468,8 @@ def dvs_g2(rang):
     _p_, essais = essais_diviseurs(n)
     expr = f"Le plus grand diviseur de {n} autre que {n}"
     return expr, n // p, (f"On cherche le plus petit diviseur de {n} autre que 1 : {essais}. "
-                          f"Alors {n} = {p} × {n // p}. Réponse : {n // p}.")
+                          f"Alors {n} = {p} × {n // p} : le plus grand diviseur de {n} "
+                          f"autre que {n} est {n} ÷ {p} = {n // p}. Réponse : {n // p}.")
 
 
 def dvs_g3(rang):

@@ -265,6 +265,11 @@ def phrase_nouveau_defi(niveau, defi_aujourdhui=True):
             f"disponible {quand}.")
 
 
+def phrase_series_suffisent(niveau):
+    return (f"Tes séries d'exercices suffisent déjà pour passer au niveau {niveau + 1} : "
+            "un nouveau Défi n'est pas nécessaire.")
+
+
 def raison_sous_60(bonnes, total):
     return (f"Ton Défi ({bonnes}/{total}) était sous 60 %, donc l'entraînement "
             "ne suffit pas.")
@@ -539,8 +544,17 @@ def proposition_avec_obligations(g, proposition, obligations):
     if g.get("statut") != "defi_reussi" or not restantes:
         return proposition
     d = g.get("defi") or {}
-    return (f"Défi niveau {g['niveau']} réussi : {d.get('bonnes')}/{d.get('total')}. "
-            + message_deux_fois(g["niveau"], restantes))
+    texte = (f"Défi niveau {g['niveau']} réussi : {d.get('bonnes')}/{d.get('total')}. "
+             + message_deux_fois(g["niveau"], restantes))
+    # Audit du 24/12 : les autres notions « à surveiller » restent nommées,
+    # comme sur la page Exercices.
+    import re
+    partie = proposition.split("À surveiller : ", 1)
+    autres = [n for n in re.findall(r"« ([^»]+) »", partie[1])
+              if n not in restantes] if len(partie) == 2 else []
+    if autres:
+        texte += " À surveiller : " + ", ".join(f"« {n} »" for n in autres) + "."
+    return texte
 
 
 def etat_niveau(histo, niveau, jour=None):
@@ -640,6 +654,12 @@ def proposition_niveau(g, proposition, etats):
         texte += ("Tu as réussi l'entraînement sur ses notions. "
                   + raison_sous_60(d["bonnes"], d["total"]) + " "
                   + phrase_nouveau_defi(n, quand))
+    if a_des_series_classiques(g) and g.get("statut") == "encourageant" and debut:
+        # Audit du 24/12 : deux chemins mènent au niveau suivant (séries ou
+        # Défi). Si les séries suffisent déjà, le Défi raté ne l'empêche pas.
+        return (debut + f" Ton dernier Défi niveau {n} : {d['bonnes']}/{d['total']}. "
+                + phrase_series_suffisent(n))
+    texte += suite
     if a_des_series_classiques(g) and debut:
         texte += " Avec tes séries d'exercices : " + debut[0].lower() + debut[1:]
-    return texte + suite
+    return texte
