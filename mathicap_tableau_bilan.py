@@ -706,11 +706,11 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         with col_finale:
             st.metric("Exercices évalués", str(len(points)))
             nb_defis = sum(1 for p in points if p.get("defi"))
-            st.caption(f"sur {travailles} travaillé(s)"
-                       + (f" · dont {nb_defis} Défi(s)" if nb_defis else ""))
+            st.caption(f"sur {travailles} travaillé{'s' if travailles > 1 else ''}"
+                       + (f" · dont {nb_defis} Défi{'s' if nb_defis > 1 else ''}" if nb_defis else ""))
         with col_volume:
             st.metric("Correction consultée", str(consultes))
-            st.caption("exercice(s), avant la vérification")
+            st.caption(("exercices" if consultes > 1 else "exercice") + ", avant la vérification")
     else:
         with col_score:
             st.metric("Questions réussies", f"{taux} %")
@@ -748,6 +748,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         from mathicap_defi import proposition_avec_obligations, proposition_niveau
         proposition = proposition_avec_obligations(g, proposition, obligations_defi)
         proposition = proposition_niveau(g, proposition, etats_defi)
+        from mathicap_defi import interpretation_niveau
+        interpretation = interpretation_niveau(g, interpretation, etats_defi)
         with st.container(border=True):
             st.markdown("##### Mon conseil pour progresser")
             st.write(proposition)
@@ -841,16 +843,16 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         with st.expander("Comment sont calculés mes résultats ?", expanded=False):
             st.caption(
                 f"{somme['questions_bonnes']} questions justes sur "
-                f"{somme['questions']} ({taux} %), sur {len(points)} exercice(s).")
+                f"{somme['questions']} ({taux} %), sur {len(points)} exercice{'s' if len(points) > 1 else ''}.")
             st.caption(
                 "Comptée : la première réponse de chaque case, si elle a été "
                 "vérifiée avant l'ouverture de la correction. Une case encore "
                 "vide quand tu ouvres la correction compte fausse.")
             non_comptes = []
             if bilan["exclus"]:
-                non_comptes.append(f"{bilan['exclus']} exercice(s) d'anciennes séries")
+                non_comptes.append(f"{bilan['exclus']} exercice{'s' if bilan['exclus'] > 1 else ''} d'anciennes séries")
             if illisibles:
-                non_comptes.append(f"{illisibles} réponse(s) illisible(s)")
+                non_comptes.append(f"{illisibles} réponse{'s illisibles' if illisibles > 1 else ' illisible'}")
             if non_comptes:
                 st.caption("Non comptées : " + " ; ".join(non_comptes) + ".")
     else:
@@ -969,16 +971,23 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                     "notions": list(restantes)}
         return None
     etat = (etats_defi or {}).get(g["niveau"])
-    if etat and etat["a_reussir"] and g["statut"] != "defi_reussi":
-        # 2e échec de suite au Défi (choix 3a du 23/12/2026) : l'entraînement
-        # qui rouvre le Défi se lance aussi d'ici.
-        noms = ", ".join(f"« {n} »" for n in etat["a_reussir"])
+    if (etat and not etat["dernier"]["reussi"] and etat["restantes"]
+            and not etat["rattrape"] and g["statut"] != "defi_reussi"):
+        # Dernier Défi raté (rattrapage, 2e échec de suite…) : l'entraînement
+        # sur ses notions se lance aussi d'ici (test d'Amor du 23/12 : le
+        # bouton sous le Défi disparaît quand on replie la série).
+        noms = ", ".join(f"« {n} »" for n in etat["restantes"])
+        # Un seul bouton d'entraînement (test d'Amor du 24/12) : celui du
+        # Défi, qui compte pour le rattraper ; pas de second bouton ciblé.
+        st.caption(f"Entraînement après le Défi niveau {g['niveau']} : exercices "
+                   f"mélangés sur {noms}.")
         if st.button(f"M'entraîner sur {noms}",
                      key=f"mathicap_defi_avant_{g['niveau']}", type="primary"):
             d = etat["dernier"]
             return {"defi_obligation": True, "niveau": g["niveau"],
-                    "notions": list(etat["a_reussir"]), "defi_reussi": False,
+                    "notions": list(etat["restantes"]), "defi_reussi": False,
                     "score": [d.get("bonnes"), d.get("total")]}
+        return None
     cible = g["cible"]
     # Audit du 23/12 : le bouton reste proposé quand une difficulté répétée
     # existe, même après un Défi réussi (sinon message contradictoire).

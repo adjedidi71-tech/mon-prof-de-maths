@@ -349,14 +349,24 @@ def euc_g3(rang):
 # 6. Divisibilité par 3 et par 9 dans un nombre à 3 chiffres
 # ---------------------------------------------------------------------------
 
+RAPPEL_3 = "Rappel : un nombre est divisible par 3 si la somme de ses chiffres est divisible par 3."
+RAPPEL_9 = "Rappel : un nombre est divisible par 9 si la somme de ses chiffres est divisible par 9."
+
+
+def _avec_rappel(question, rappel):
+    """Rappel du critère en tête de la correction (accord d'Amor du 24/12)."""
+    expr, valeur, correction = question
+    return expr, valeur, f"{rappel} {correction}"
+
+
 def dvb_g1(rang):
     """chiffre manquant pour 9 dans un nombre à 3 chiffres (ancien N3-EUC-G2)"""
-    return b.euc_n3_g2(min(rang, 1))
+    return _avec_rappel(b.euc_n3_g2(min(rang, 1)), RAPPEL_9)
 
 
 def dvb_g2(rang):
     """plus petit chiffre manquant pour 3 dans un nombre à 3 chiffres (ancien N3-EUC-G4)"""
-    return e.euc_n3_g4(min(rang, 1))
+    return _avec_rappel(e.euc_n3_g4(min(rang, 1)), RAPPEL_3)
 
 
 def dvb_g3(rang):
@@ -468,7 +478,8 @@ def dvs_g2(rang):
     _p_, essais = essais_diviseurs(n)
     expr = f"Le plus grand diviseur de {n} autre que {n}"
     return expr, n // p, (f"On cherche le plus petit diviseur de {n} autre que 1 : {essais}. "
-                          f"Alors {n} = {p} × {n // p}. Réponse : {n // p}.")
+                          f"Alors {n} = {p} × {n // p} : le plus grand diviseur de {n} "
+                          f"autre que {n} est {n} ÷ {p} = {n // p}. Réponse : {n // p}.")
 
 
 def dvs_g3(rang):

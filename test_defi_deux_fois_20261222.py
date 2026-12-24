@@ -121,12 +121,13 @@ class DeuxFois(unittest.TestCase):
     def test_fin_entrainement_obligatoire_rate(self):
         ex = d.entrainement_sur(2, ["Multiples", "Diviseurs"], {}, set(), defi_reussi=True,
                                 obligatoires=["Multiples"])
-        fin = d.fin_entrainement(ex, [[False, False, True, False], [True] * 4])
+        from test_defi_passage_20261222 import rater
+        fin = d.fin_entrainement(ex, rater(ex, {"Multiples": 3}))
         self.assertEqual(fin["obligatoires"], ["Multiples"])
         self.assertIn("ratée à deux Défis", fin["message"])
         self.assertIn("valider ton passage au niveau 3", fin["message"])
         self.assertNotIn("tu peux passer", fin["message"])
-        fin = d.fin_entrainement(ex, [[True] * 4, [False] * 4])
+        fin = d.fin_entrainement(ex, rater(ex, {"Diviseurs": 4}))
         self.assertEqual(fin["obligatoires"], [])
         self.assertIn("reste réussi", fin["message"])
         fin = d.fin_entrainement(ex, [[True] * 4, [True] * 4])

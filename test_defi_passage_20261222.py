@@ -32,6 +32,20 @@ def bilan_defi(defi, fausses=0, date="2026-12-22T10:00:00+00:00"):
     return analyser_bilan(points)[0]
 
 
+
+def rater(exercices, combien):
+    """Statuts par question : `combien[notion]` premières questions de la
+    notion fausses (entraînement mélangé du 24/12/2026)."""
+    faits = {}
+    sortie = []
+    for ex in exercices:
+        statuts = []
+        for nom in d.notions_des_questions(ex):
+            faits[nom] = faits.get(nom, 0) + 1
+            statuts.append(faits[nom] > combien.get(nom, 0))
+        sortie.append(statuts)
+    return sortie
+
 class TestComposition(unittest.TestCase):
     def test_nombre_de_questions_et_notions(self):
         for graine in range(15):
@@ -112,10 +126,11 @@ class TestResultat(unittest.TestCase):
 
     def test_entrainement_sur_notions_ratees(self):
         random.seed(6)
+        import mathicap_melange as m
         ex = d.entrainement_sur(1, ["Diviseurs", "Multiples"])
-        self.assertEqual([e["mathicap_competence"] for e in ex], ["N1-DVS", "N1-MLT"])
+        self.assertEqual(m.compter_notions(ex, 1), {"Diviseurs": 4, "Multiples": 4})
         ex = d.entrainement_sur(4, ["Priorités opératoires"])
-        self.assertEqual(ex[0]["mathicap_partie"], "Priorités opératoires")
+        self.assertEqual(d.notions_des_questions(ex[0]), ["Priorités opératoires"] * 4)
         self.assertEqual(ex[0]["mathicap_niveau"], 4)
         self.assertIsNone(d.composer_defi(6))
 
@@ -148,8 +163,8 @@ class TestRetoursAmor(unittest.TestCase):
         random.seed(8)
         ex = d.entrainement_sur(1, ["Diviseurs", "Multiples"], defi_reussi=True)
         self.assertIsNone(d.message_entrainement(ex, [[True] * 4, None]))
-        self.assertIsNone(d.message_entrainement(ex, [[True] * 4, [True, True, False, False]]))
-        m = d.message_entrainement(ex, [[True] * 4, [True, True, True, False]])
+        self.assertIsNone(d.message_entrainement(ex, rater(ex, {"Multiples": 2})))
+        m = d.message_entrainement(ex, rater(ex, {"Multiples": 1}))
         self.assertIn("Ton Défi niveau 1 est confirmé : tu peux passer au niveau 2", m)
         ex = d.entrainement_sur(3, ["Priorités opératoires"], defi_reussi=False)
         m = d.message_entrainement(ex, [[True] * 4])
@@ -160,17 +175,17 @@ class TestRetoursAmor(unittest.TestCase):
         random.seed(8)
         ex = d.entrainement_sur(2, ["Multiples", "Diviseurs"], defi_reussi=True)
         self.assertIsNone(d.fin_entrainement(ex, [[True] * 4, None]))
-        fin = d.fin_entrainement(ex, [[True] * 4, [False, False, True, False]])
+        fin = d.fin_entrainement(ex, rater(ex, {"Diviseurs": 3}))
         self.assertFalse(fin["reussi"])
         self.assertEqual(fin["a_revoir"], ["Diviseurs"])
         self.assertIn("Ton Défi niveau 2 reste réussi : tu peux passer au niveau 3.", fin["message"])
         self.assertIn("« Diviseurs » demande encore", fin["message"])
-        fin = d.fin_entrainement(ex, [[False] * 4, [False] * 4])
+        fin = d.fin_entrainement(ex, rater(ex, {"Diviseurs": 4, "Multiples": 4}))
         self.assertIn("« Multiples », « Diviseurs » demandent encore", fin["message"])
         ex = d.entrainement_sur(4, ["Priorités opératoires"], defi_reussi=False)
-        fin = d.fin_entrainement(ex, [[True, False, False, False]])
+        fin = d.fin_entrainement(ex, rater(ex, {"Priorités opératoires": 3}))
         self.assertEqual(fin["message"], "Pas encore sur « Priorités opératoires ». Relis la "
-                         "correction et le cours, puis refais un exercice dessus. Pour valider "
+                         "correction et le cours, puis refais un entraînement dessus. Pour valider "
                          "le niveau, réussis un nouveau Défi niveau 4, disponible demain.")
 
     def test_tableau_mes_defis_et_conseil_si_echec(self):
