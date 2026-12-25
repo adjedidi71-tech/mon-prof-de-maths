@@ -113,9 +113,9 @@ class TestSelection(unittest.TestCase):
             self.assertEqual(len(set(tous)), cap)
 
     def test_choisir_varie(self):
-        ordre = ["P9-M11", "P9-M15", "P9-M16", "P9-M02", "P9-M06", "P9-M12", "P9-M03"]
+        ordre = ["P9-M11", "P9-M15", "P9-M16", "P8-M01", "P9-M06", "P9-M12", "P9-M03"]
         self.assertEqual(choisir_varie(ordre, 5, cle=lambda m: m),
-                         ["P9-M11", "P9-M15", "P9-M02", "P9-M06", "P9-M03"])
+                         ["P9-M11", "P9-M15", "P8-M01", "P9-M06", "P9-M03"])
         # Historique prioritaire : un ancien écarté passe avant un modèle récent.
         self.assertEqual(choisir_varie(["P9-M11", "P9-M15", "P9-M16", "P9-M03"], 3,
                                        cle=lambda m: m, recents={"P9-M03"}),
