@@ -90,8 +90,8 @@ class TestCouverture(unittest.TestCase):
 
     def test_n6_et_autres_chapitres_inchanges(self):
         pts = [point(6, "Priorités opératoires", [True] * 4, f"2026-12-20T0{i}")
-               for i in range(5)]
-        # N6 depuis le 24/12/2026 : 6 problèmes au minimum.
+               for i in range(4)]
+        # N6 depuis le 25/12/2026 : 5 problèmes au minimum.
         self.assertEqual(g(pts)["statut"], "echantillon_insuffisant")
         pts = [point(3, "Relatifs", [True] * 4, f"2026-12-20T0{i}", chapitre="2. Nombres relatifs")
                for i in range(5)]

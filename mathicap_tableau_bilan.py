@@ -782,18 +782,19 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
     if groupe_unique and groupe_unique["niveau"] <= NIVEAU_MAX_AVANT_CORRECTION:
         pass
     elif groupe_unique:
-        # N6-N9 (24/12/2026) : le conseil porte sur les 6 derniers problèmes.
-        from mathicap_problemes import PROBLEMES_CONSEIL
+        # N6-N9 (25/12/2026) : le conseil porte sur les derniers problèmes.
+        from mathicap_problemes import problemes_conseil
+        nb_conseil = problemes_conseil(groupe_unique["niveau"])
         recents = groupe_unique["recents"]
         nb_points = len(groupe_unique["points"])
         with col_finale:
-            st.metric(f"{PROBLEMES_CONSEIL} derniers problèmes",
+            st.metric(f"{nb_conseil} derniers problèmes",
                       f"{round(100 * recents['questions_bonnes'] / recents['questions'])} %"
-                      if nb_points >= PROBLEMES_CONSEIL and recents["questions"] else "—")
+                      if nb_points >= nb_conseil and recents["questions"] else "—")
             st.caption(f"{recents['questions_bonnes']}/{recents['questions']} questions"
-                       if nb_points >= PROBLEMES_CONSEIL
+                       if nb_points >= nb_conseil
                        else f"{nb_points} problème{'s' if nb_points > 1 else ''} sur "
-                            f"{PROBLEMES_CONSEIL} pour l'instant")
+                            f"{nb_conseil} pour l'instant")
         with col_volume:
             st.metric("Problèmes évalués", str(nb_points))
             reste = groupe_unique["a_terminer"]
@@ -949,7 +950,9 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                 "attend d'être terminé ; si tu ouvres la correction avant, les cases "
                 "vides comptent comme non réussies.")
             st.caption(
-                "Le conseil porte sur tes 6 derniers problèmes. Une case laissée "
+                "Le conseil porte sur tes derniers problèmes : 5 au niveau 6, 4 aux "
+                "niveaux 7 à 9. La dernière question doit être réussie dans tous ces "
+                "problèmes, sauf un au plus. Une case laissée "
                 "vide après une question ratée n'est pas signalée comme une difficulté.")
             if bilan["exclus"]:
                 st.caption("Dans les anciennes séries, les problèmes incomplets ou "
@@ -1065,7 +1068,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
     # Audit du 23/12 : le bouton reste proposé quand une difficulté répétée
     # existe, même après un Défi réussi (sinon message contradictoire).
     if (cible and g["statut"] in ("a_consolider", "echantillon_insuffisant",
-                                  "defi_reussi", "encourageant", "a_completer")
+                                  "defi_reussi", "encourageant", "a_completer",
+                                  "progression_envisageable")
             and cible["chapitre"] == "1. Opérations"):
         # N1-N5 (demande d'Amor du 23/12/2026) : 3 exercices mélangés dont
         # les questions portent sur toutes les notions à retravailler.

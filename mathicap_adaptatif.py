@@ -8,8 +8,10 @@ jamais notés automatiquement et bloquent toute conclusion de maîtrise complèt
 
 from collections import defaultdict
 from mathicap_competences import competences_par_question
-from mathicap_problemes import (PROBLEMES_CONSEIL, conseil as _conseil_problemes,
-                                difficultes_n6)
+from mathicap_problemes import (DIFFICULTE_ERREURS, DIFFICULTE_QUESTIONS, ETAPE_FINALE,
+                                conseil as _conseil_problemes,
+                                dernieres_questions, difficultes_n6,
+                                problemes_conseil)
 from mathicap_saisie import groupes_questions
 
 # Lot « diagnostic N1-N6 » (validé par Amor le 20/12/2026) :
@@ -318,11 +320,10 @@ def resumer_questions(points):
             "competences": dict(competences), "notions": dict(notions)}
 
 
-def _difficultes_significatives(agregat, minimum=5, nature="etape",
-                                erreurs_minimum=3):
+def _difficultes_significatives(agregat, minimum, nature, erreurs_minimum):
     """Repère des difficultés répétées, jamais une erreur isolée.
 
-    N7-N9 : au moins 5 questions et 3 erreurs. N1-N6 (20/12/2026) : au
+    N7-N9 (25/12/2026) : au moins 3 questions et 2 erreurs. N1-N5 (20/12/2026) : au
     moins 4 questions (un exercice) et au moins 50 % d'erreurs.
     """
     return sorted(
@@ -378,8 +379,8 @@ def analyser_bilan(points, a_terminer=()):
     """Retourne une synthèse par chapitre ET niveau, jamais de mélange des niveaux.
 
     Les statistiques portent sur les premières réponses valides déjà filtrées
-    par l'appelant. N6-N9 (24/12/2026) : le conseil porte sur les 6 derniers
-    problèmes. `a_terminer` : [(chapitre, niveau)] des problèmes incomplets.
+    par l'appelant. N6-N9 (25/12/2026) : le conseil porte sur les derniers
+    problèmes (5 en N6, 4 en N7-N9). `a_terminer` : [(chapitre, niveau)] des problèmes incomplets.
     """
     groupes = defaultdict(list)
     for point in points:
@@ -392,18 +393,26 @@ def analyser_bilan(points, a_terminer=()):
         # Trier même si des données arrivent hors ordre.
         lignes = sorted(lignes, key=lambda p: p.get("date") or "", reverse=True)
         fenetre = ([p for p in lignes if p.get("questions_pedagogiques")]
-                   [:PROBLEMES_CONSEIL] if niveau >= 6 else lignes)
+                   [:problemes_conseil(niveau)] if niveau >= 6 else lignes)
         stats = resumer_questions(lignes)
         recents = resumer_questions(fenetre if niveau >= 6 else lignes[:12])
         # Une famille de tâches et une étape sont deux lectures distinctes :
         # conserver les DEUX permet de repérer une dernière question souvent
         # ratée, même lorsqu'elle couvre des familles mathématiques variées.
-        familles = _difficultes_significatives(
-            recents["competences"], nature="famille")
         if niveau >= 7:
-            etapes = _difficultes_significatives(
-                recents["etapes"], nature="etape")
-            difficultes = familles + etapes
+            reglage = {"minimum": DIFFICULTE_QUESTIONS,
+                       "erreurs_minimum": DIFFICULTE_ERREURS}
+            difficultes = (
+                _difficultes_significatives(
+                    recents["competences"], nature="famille", **reglage)
+                + _difficultes_significatives(
+                    recents["etapes"], nature="etape", **reglage))
+            # Bloquent : un type de tâche ou la dernière question. Le début et
+            # le milieu des problèmes sont seulement signalés (25/12/2026).
+            for d in difficultes:
+                d["bloquante"] = (d["nature"] == "famille"
+                                  or d["label"] == ETAPE_FINALE)
+            difficultes.sort(key=lambda d: not d["bloquante"])
         elif niveau == 6:
             difficultes = difficultes_n6(lignes)
         else:
@@ -429,13 +438,15 @@ def analyser_bilan(points, a_terminer=()):
                 if stats["questions"] else None)
         eligible = None
         manquantes_n6 = []
+        finales = dernieres_questions(fenetre) if niveau >= 6 else None
         if niveau >= 6:
             if niveau == 6 and chapitre == CHAPITRE_COUVERTURE:
                 manquantes_n6 = [nom for nom in PARTIES_CHAPITRE_1
                                  if not stats["notions"].get(nom)]
-            if len(fenetre) < PROBLEMES_CONSEIL:
+            if len(fenetre) < problemes_conseil(niveau):
                 eligible = "echantillon_insuffisant"
             elif (5 * recents["questions_bonnes"] < 4 * recents["questions"]
+                    or not finales["suffisant"]
                     or any(d.get("bloquante", True) for d in difficultes)):
                 eligible = "a_consolider"
             elif manquantes_n6:
@@ -472,6 +483,7 @@ def analyser_bilan(points, a_terminer=()):
         sorties.append({
             "couverture": couverture, "defi": defi,
             "notions_manquantes": manquantes_n6,
+            "dernieres_questions": finales,
             "a_terminer": sum(1 for x in a_terminer
                               if tuple(x) == (chapitre, niveau)),
             "chapitre": chapitre, "niveau": niveau,

@@ -109,10 +109,11 @@ class TestDiagnosticN1N6(unittest.TestCase):
         _, _, p = conseil_argumente(g)
         self.assertIn("« Division avec des décimaux »", p)
 
-    def test_n7_n9_inchange(self):
+    def test_n7_quatre_problemes_minimum(self):  # règle du 25/12/2026
         pts = [point(7, "Priorités opératoires", [True] * 4, f"2026-12-20T0{i}")
-               for i in range(5)]
-        self.assertEqual(groupe(pts)["statut"], "echantillon_insuffisant")
+               for i in range(4)]
+        self.assertEqual(groupe(pts[:3])["statut"], "echantillon_insuffisant")
+        self.assertEqual(groupe(pts)["statut"], "progression_envisageable")
 
 
 if __name__ == "__main__":

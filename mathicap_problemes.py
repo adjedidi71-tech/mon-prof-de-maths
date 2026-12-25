@@ -1,8 +1,12 @@
 """MathiCap - diagnostic des problèmes, niveaux 6 à 9 du chapitre 1.
 
-Règles validées par Amor le 24/12/2026 (fonctions pures, sans Streamlit) :
-1. Le conseil porte sur les 6 DERNIERS problèmes évalués : au moins 80 % des
-   questions, et les difficultés répétées cherchées sur ces 6 problèmes.
+Règles validées par Amor le 24/12/2026, allégées le 25/12/2026 (fonctions
+pures, sans Streamlit) :
+1. Le conseil porte sur les DERNIERS problèmes évalués : 5 en N6, 4 en N7-N9.
+   Sur cette même fenêtre, il faut au moins 80 % des questions (16/20 ; 13/16
+   en N7) ET la dernière question de tous les problèmes sauf un au plus.
+   N7-N9 : un type de tâche raté au moins 2 fois sur 3 questions ou plus,
+   avec au moins 50 % d'erreurs, bloque aussi le niveau suivant.
    L'historique complet reste affiché.
 2. On compte la première réponse vérifiée de chaque question, comme en N1-N5.
    Un problème incomplet attend (« à terminer ») ; si la correction est ouverte
@@ -21,7 +25,10 @@ porte MARQUEUR_REGLE. Les anciennes séries ne sont pas recalculées.
 CHAPITRE = "1. Opérations"
 NIVEAUX = (6, 7, 8, 9)
 MARQUEUR_REGLE = "mathicap_premieres_reponses_n6_n9_v1"
-PROBLEMES_CONSEIL = 6
+PROBLEMES_CONSEIL = {6: 5, 7: 4, 8: 4, 9: 4}
+QUESTIONS_PAR_PROBLEME = {6: 4, 7: 4, 8: 5, 9: 5}
+DIFFICULTE_QUESTIONS = 3
+DIFFICULTE_ERREURS = 2
 ETAPE_FINALE = "Résolution finale"
 
 
@@ -38,6 +45,29 @@ def suit_la_regle(exercice):
     return (isinstance(exercice, dict) and exercice.get(MARQUEUR_REGLE) is True
             and exercice.get("mathicap_chapitre") == CHAPITRE
             and exercice.get("mathicap_niveau") in NIVEAUX)
+
+
+def problemes_conseil(niveau):
+    """Nombre de derniers problèmes sur lesquels porte le conseil."""
+    return PROBLEMES_CONSEIL.get(niveau, 4)
+
+
+def questions_demandees(total):
+    """80 % arrondis à la question supérieure : 13 sur 16, 16 sur 20."""
+    return -(-4 * total // 5)
+
+
+def dernieres_questions(points):
+    """{"total", "bonnes", "suffisant"} : dernières questions des problèmes.
+
+    Une case vide compte comme non réussie. Un ancien problème dont la vraie
+    dernière question n'est pas notée automatiquement n'est pas jugé.
+    """
+    finales = [bool(max(p["questions_pedagogiques"], key=lambda q: q["numero"])["bonne"])
+               for p in points
+               if p.get("questions_pedagogiques") and p.get("numero_question_fiable")]
+    return {"total": len(finales), "bonnes": sum(finales),
+            "suffisant": finales.count(False) <= 1}
 
 
 # --- N6 : une notion se juge sur ses derniers problèmes --------------------
@@ -186,9 +216,13 @@ def explication_page(niveau):
              else "**Comment passer au niveau suivant ?** ")
     if niveau == 6:
         debut += "À partir du niveau 6, il n'y a plus de Défi : tu résous des problèmes. "
-    regle = "Réussis au moins 80 % des questions sur tes 6 derniers problèmes"
+    nb = problemes_conseil(niveau)
+    total = nb * QUESTIONS_PAR_PROBLEME[niveau]
+    regle = (f"Réussis au moins {questions_demandees(total)} questions sur {total} dans "
+             f"tes {nb} derniers problèmes, et la dernière question d'au moins "
+             f"{nb - 1} d'entre eux")
     if niveau == 6:
-        regle += ", en travaillant les 5 notions du chapitre"
+        regle += ". Travaille aussi les 5 notions du chapitre"
     return (debut + regle + ". Seule ta première réponse vérifiée compte. "
             "Termine un problème avant d'ouvrir sa correction : une case vide "
             "compte comme non réussie.")
@@ -210,8 +244,10 @@ def conseil(g):
     taux = round(100 * bonnes / nb) if nb else 0
     constat = (f"Niveau {n} : {bonnes}/{nb} questions réussies ({taux} %) "
                f"sur {evalues} problème{_s(evalues)}.")
+    fenetre = problemes_conseil(n)
     recent = (f"{r['questions_bonnes']} question{_s(r['questions_bonnes'])} sur "
-              f"{r['questions']}")
+              f"{r['questions']} dans tes {fenetre} derniers problèmes")
+    finales = g["dernieres_questions"]
     bloquantes = [d for d in g["difficultes"] if d.get("bloquante", True)]
     signalees = [d for d in g["difficultes"] if not d.get("bloquante", True)]
 
@@ -219,37 +255,42 @@ def conseil(g):
         b = d["total"] - d["erreurs"]
         return f"{b} réussie{_s(b)} sur {d['total']}"
 
-    fenetre = "tes 6 derniers problèmes" if evalues >= PROBLEMES_CONSEIL else "tes problèmes"
     if g["difficultes"]:
         base = ("Au dernier problème de chaque notion" if n == 6
-                else f"Sur {fenetre}")
+                else f"Sur tes {fenetre} derniers problèmes" if evalues >= fenetre
+                else "Sur tes problèmes")
         interpretation = base + " : " + " ; ".join(
             f"{_designation(d)}, {score(d)}" for d in g["difficultes"][:3]) + "."
-    elif evalues < PROBLEMES_CONSEIL:
+    elif evalues < fenetre:
         interpretation = "Aucune difficulté répétée pour le moment."
     else:
-        interpretation = "Aucune difficulté répétée sur tes 6 derniers problèmes."
+        interpretation = f"Aucune difficulté répétée sur tes {fenetre} derniers problèmes."
     surveiller = (" À surveiller : " + ", ".join(
         f"{_designation(d)} ({score(d)})" for d in signalees[:3]) + "." if signalees else "")
 
     statut = g["statut"]
-    noms = ", ".join(_designation(d) for d in bloquantes[:3])
+    noms = [_designation(d) for d in bloquantes[:3]]
+    noms = " et ".join(filter(None, [", ".join(noms[:-1]), *noms[-1:]]))
     if statut == "echantillon_insuffisant":
-        reste = PROBLEMES_CONSEIL - evalues
+        reste = fenetre - evalues
         proposition = (f"Continue au niveau {n} : {evalues} problème{_s(evalues)} sur "
-                       f"{PROBLEMES_CONSEIL} évalué{_s(evalues)}. Encore {reste} pour "
+                       f"{fenetre} évalué{_s(evalues)}. Encore {reste} pour "
                        "recevoir un conseil fiable.")
         if bloquantes:
             proposition += f" Travaille d'abord {noms}."
         proposition += surveiller
     elif statut == "a_completer":
         manquent = ", ".join(f"« {x} »" for x in g["notions_manquantes"])
-        proposition = (f"Tu as réussi {recent} sur tes 6 derniers problèmes, bravo. "
+        proposition = (f"Tu as réussi {recent}, bravo. "
                        f"Avant de passer au niveau {n + 1}, fais au moins un problème "
                        f"sur : {manquent}." + surveiller)
     elif statut in ("encourageant", "progression_envisageable",
                     "progression_sous_reserve_redaction"):
-        proposition = f"Tu as réussi {recent} sur tes 6 derniers problèmes. "
+        proposition = f"Tu as réussi {recent}"
+        if finales["total"]:
+            proposition += (", et la dernière question de "
+                            f"{finales['bonnes']} problèmes sur {finales['total']}")
+        proposition += ". "
         proposition += ("Bravo, tu as réussi le niveau 9, le dernier du chapitre. "
                         "Tu peux continuer pour rester en forme." if n == 9
                         else f"Tu peux envisager le niveau {n + 1}.")
@@ -258,16 +299,29 @@ def conseil(g):
             proposition += (" Les réponses rédigées ne sont pas notées "
                             "automatiquement : relis-les avec la correction.")
     else:
-        proposition = (f"Tu as réussi {recent} sur tes 6 derniers problèmes. "
-                       + ("Continue au niveau 9" if n == 9
-                          else f"Reste au niveau {n} pour le moment"))
-        faible_taux = 5 * r["questions_bonnes"] < 4 * r["questions"]
+        demandees = questions_demandees(r["questions"])
+        faible_taux = r["questions_bonnes"] < demandees
+        proposition = f"Tu as réussi {recent}"
+        proposition += (f" : il en faut au moins {demandees}. " if faible_taux
+                        else ", c'est assez. ")
+        if not finales["suffisant"]:
+            proposition += (f"{'Il faut aussi' if faible_taux else 'Mais il faut'} savoir "
+                            "aller au bout : tu "
+                            + ("as" if finales["bonnes"] else "n'as")
+                            + " réussi la dernière question "
+                            + (f"de {finales['bonnes']} problème{_s(finales['bonnes'])} "
+                               f"sur {finales['total']}" if finales["bonnes"]
+                               else f"d'aucun de tes {finales['total']} problèmes")
+                            + f", il en faut au moins {finales['total'] - 1}. ")
+        elif bloquantes and not faible_taux:
+            proposition += "Mais il reste une difficulté à retravailler. "
+        proposition += ("Continue au niveau 9" if n == 9
+                        else f"Reste au niveau {n} pour le moment")
         if bloquantes:
             proposition += f" et travaille d'abord {noms}."
+        elif not finales["suffisant"]:
+            proposition += " et refais des problèmes, jusqu'à la dernière question."
         else:
             proposition += " et refais des problèmes."
-        if faible_taux:
-            proposition += (" Il faut 80 % pour réussir le niveau." if n == 9 else
-                            " Il faut 80 % pour envisager le niveau suivant.")
         proposition += surveiller
     return constat, interpretation, proposition + _rappel_a_terminer(g)

@@ -162,24 +162,100 @@ class TestConseil(unittest.TestCase):
     def test_progres_recents(self):
         g = self.joue(7, [3] * 8 + [0] * 5 + [1])
         self.assertEqual(g["statut"], "progression_envisageable")
-        self.assertIn("23 questions sur 24", conseil_argumente(g)[2])
+        self.assertIn("15 questions sur 16 dans tes 4 derniers problèmes",
+                      conseil_argumente(g)[2])
 
     def test_baisse_recente(self):
         g = self.joue(7, [0] * 10 + [2, 2, 2, 2])
         self.assertGreaterEqual(g["taux"], .8)
         self.assertEqual(g["statut"], "a_consolider")
 
-    def test_cinq_problemes_ne_suffisent_pas(self):
-        for n in (6, 7, 8, 9):
-            g = self.joue(n, [0] * 5)
+    def test_nombre_de_problemes(self):
+        """5 problèmes en N6, 4 en N7-N9 (allègement du 25/12/2026)."""
+        for n, nb in ((6, 5), (7, 4), (8, 4), (9, 4)):
+            g = self.joue(n, [0] * (nb - 1))
             self.assertEqual(g["statut"], "echantillon_insuffisant")
             self.assertIn("Encore 1", conseil_argumente(g)[2])
+            g = self.joue(n, [0] * nb)
+            self.assertIn(g["statut"], ("encourageant", "progression_envisageable"))
+
+    def test_seuils_de_reussite(self):
+        self.assertEqual([mp.questions_demandees(t) for t in (16, 20)], [13, 16])
+        self.assertIn("13 questions sur 16", mp.explication_page(7))
+        for n in (6, 8, 9):
+            self.assertIn("16 questions sur 20", mp.explication_page(n))
+        self.assertIn("5 derniers problèmes, et la dernière question d'au moins 4",
+                      mp.explication_page(6))
+
+    def test_derniere_question_seule_bloque(self):
+        """14/16 avec 2 dernières questions sur 4 : on reste, et on dit pourquoi."""
+        for n in (7, 8, 9):
+            fin = 4 if n == 7 else 5
+            g = self.joue(n, [(fin,), 0, (fin,), 0])
+            p = conseil_argumente(g)[2]
+            self.assertEqual(g["statut"], "a_consolider")
+            self.assertIn("c'est assez", p)
+            self.assertIn("la dernière question de 2 problèmes sur 4, "
+                          "il en faut au moins 3", p)
+        g = self.joue(6, [(4,), 0, (4,), 0, 0])
+        p = conseil_argumente(g)[2]
+        self.assertEqual(g["statut"], "a_consolider")
+        self.assertIn("il en faut au moins 4", p)
+
+    def test_une_derniere_question_ratee_est_toleree(self):
+        for n, nb in ((6, 5), (7, 4)):
+            g = self.joue(n, [(4,)] + [0] * (nb - 1))
+            self.assertIn(g["statut"], ("encourageant", "progression_envisageable"))
+
+    def test_derniere_question_vide_ne_compte_pas_juste(self):
+        """Vide après une erreur : pas une difficulté, mais pas réussie non plus."""
+        e = Eleve(problemes(8, 6))
+        for i in range(6):
+            if i in (3, 5):
+                e.ouvrir_correction(i, faux=(4,), vides=(5,))
+            else:
+                e.verifier(i)
+        g = e.groupe()
+        self.assertEqual(g["dernieres_questions"],
+                         {"total": 4, "bonnes": 2, "suffisant": False})
+        self.assertNotIn("Résolution finale", {d["label"] for d in g["difficultes"]})
+        self.assertEqual(g["statut"], "a_consolider")
+        self.assertIn("aller au bout", conseil_argumente(g)[2])
+
+    def _points(self, types_rates, types):
+        """4 problèmes N8 synthétiques : type de chaque question, questions ratées."""
+        return [{"chapitre": CH, "niveau": 8, "date": f"2026-12-{i + 1:02d}", "numero": 1,
+                 "total": 5, "bonnes": 0, "numero_question_fiable": True,
+                 "avec_texte_libre": False,
+                 "questions_pedagogiques": [
+                     {"numero": q, "bonne": (i, q) not in types_rates, "explicite": True,
+                      "competences": [types.get((i, q), f"T{i}{q}")]}
+                     for q in range(1, 6)]} for i in range(4)]
+
+    def test_difficulte_repetee_deux_erreurs_sur_trois(self):
+        lots3 = {(0, 2): "Lots", (1, 3): "Lots", (2, 2): "Lots"}
+        g = analyser_bilan(self._points({(0, 2), (1, 3)}, lots3))[0]
+        self.assertEqual(g["statut"], "a_consolider")
+        self.assertIn("Lots", conseil_argumente(g)[2])
+        # 2 erreurs sur 5 : moins de 50 %, pas une difficulté répétée.
+        lots5 = dict(lots3) | {(2, 3): "Lots", (3, 3): "Lots"}
+        g = analyser_bilan(self._points({(0, 2), (1, 3)}, lots5))[0]
+        self.assertEqual(g["statut"], "progression_envisageable")
+        # 2 erreurs sur 2 questions : trop peu pour conclure.
+        g = analyser_bilan(self._points({(0, 2), (1, 3)}, {(0, 2): "Lots", (1, 3): "Lots"}))[0]
+        self.assertEqual(g["statut"], "progression_envisageable")
+
+    def test_debut_des_problemes_signale_sans_bloquer(self):
+        g = analyser_bilan(self._points({(0, 1), (1, 1)}, {}))[0]
+        self.assertEqual(g["statut"], "progression_envisageable")
+        self.assertIn("À surveiller : la première question", conseil_argumente(g)[2])
 
     def test_derniere_question_nommee_dans_la_phrase_principale(self):
-        g = self.joue(8, [(5,)] * 6)
+        g = self.joue(8, [(5,)] * 4)
         p = conseil_argumente(g)[2]
         self.assertEqual(g["statut"], "a_consolider")
         self.assertIn("la dernière question des problèmes", p)
+        self.assertIn("tu n'as réussi la dernière question d'aucun de tes 4 problèmes", p)
 
     def test_n9_sans_niveau_10(self):
         for scores in ([0] * 6, [0] * 3, [3] * 6, [(5,)] * 6):
@@ -223,10 +299,14 @@ class TestN6(unittest.TestCase):
     def test_un_sur_quatre_bloque_jusqu_a_trois_sur_quatre(self):
         base = [(0, 4), (2, 4), (3, 4), (4, 4), (0, 4), (1, 1)]
         self.assertEqual(self.groupe(base)["statut"], "a_consolider")
+        self.assertIn("c'est assez. Mais il reste une difficulté",
+                      conseil_argumente(self.groupe(base))[2])
         # 2/4 après 1/4 ne suffit pas ; 3/4 débloque.
         self.assertEqual(self.groupe(base + [(2, 4), (3, 4), (4, 4), (0, 4), (1, 2)])
                          ["statut"], "a_consolider")
-        g = self.groupe(base + [(1, 3)])
+        self.assertFalse(self.groupe(base + [(1, 3)])["difficultes"])
+        # Les deux seuils (16/20 et dernière question) s'appliquent en plus.
+        g = self.groupe(base + [(1, 4)])
         self.assertEqual(g["statut"], "encourageant")
         self.assertFalse(g["difficultes"])
 
