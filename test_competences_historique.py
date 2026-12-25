@@ -16,7 +16,7 @@ from mathicap_adaptatif import questions_pedagogiques
 from mathicap_historique import (NIVEAU_REEL_MODELES_RECLASSES,
                                  id_modele_pour_niveau)
 
-CAPACITE = {1: 26, 2: 24, 3: 26}
+CAPACITE = {1: 26, 2: 24, 3: 33}
 NB_QUESTIONS = {1: 4, 2: 5, 3: 5}
 RECLASSES = {2: {"P9-M01", "P9-M13"}, 3: {"P8-M03", "P8-M05", "P8-M06"}}
 

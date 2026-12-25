@@ -10963,6 +10963,10 @@ for _mc_n8_nom in (
 del _mc_n8_nom
 
 
+# Nombre de modèles tirés par niveau : N7, N8 et N9.
+CAPACITES = {1: 26, 2: 24, 3: 33}
+
+
 def generer_exercices_priorites(difficulte, nombre=1, historique_modeles=None):
     """Tire des modèles distincts, en privilégiant les moins récemment vus.
 
@@ -10972,9 +10976,9 @@ def generer_exercices_priorites(difficulte, nombre=1, historique_modeles=None):
     """
     if difficulte not in BANQUE_PRIORITES:
         raise ValueError("Difficulté attendue : 1, 2 ou 3.")
-    # 26 modèles N7, 24 N8 et 26 N9 : la banque statique contient seulement
-    # cinq exemples historiques par niveau, remplacés par les générateurs.
-    capacite_reelle = {1: 26, 2: 24, 3: 26}[difficulte]
+    # La banque statique contient seulement cinq exemples historiques par
+    # niveau, remplacés par les générateurs.
+    capacite_reelle = CAPACITES[difficulte]
     if not isinstance(nombre, int) or isinstance(nombre, bool) or not 1 <= nombre <= capacite_reelle:
         raise ValueError(
             "Nombre d’exercices demandé supérieur aux modèles disponibles pour ce niveau."
@@ -11072,22 +11076,20 @@ def generer_exercices_priorites(difficulte, nombre=1, historique_modeles=None):
         banque.append(generer_modele_p9_recyclage())
         banque.append(generer_modele_p9_salles())
         banque.append(generer_modele_p9_drones())
-        banque.append(generer_modele_p9_mosaique())
-        # Quinze nouveaux modèles, sans suppression des dix modèles existants.
-        banque.append(generer_modele_p9_m11())
         banque.append(generer_modele_p9_m12())
         banque.append(generer_modele_p9_m14())
         banque.append(generer_modele_p9_m15())
-        banque.append(generer_modele_p9_m16())
         banque.append(generer_modele_p9_m17())
         banque.append(generer_modele_p9_m18())
         banque.append(generer_modele_p9_m19())
-        banque.append(generer_modele_p9_m20())
         banque.append(generer_modele_p9_m21())
         banque.append(generer_modele_p9_m22())
-        banque.append(generer_modele_p9_m23())
-        banque.append(generer_modele_p9_m24())
         banque.append(generer_modele_p9_m25())
+        # Plan du 25/12/2026 (validé par Amor) : P9-M10, M11, M16, M20, M23 et
+        # M24, doublons des modèles ci-dessus, ne sont plus tirés. Leurs
+        # générateurs restent pour les anciennes séries et leurs similaires.
+        for _numero in range(26, 39):
+            banque.append(globals()[f"generer_modele_p9_m{_numero}"]())
         # Modèle reclassé sans renommer son identifiant historique P8-M03 :
         # les réponses sauvegardées d'anciennes séries demeurent identifiables.
         aventure = generer_modele_p8_jeu_video()
@@ -12079,26 +12081,21 @@ def _n9_v2_reviser(ex):
               f'{_nf(stock-reserve)} ÷ {_nf(equip)} = {_nf((stock-reserve)//equip)}, reste {_nf((stock-reserve)%equip)}.\n'
               f'Il y a {_nf(initial)} aventuriers : il achète **{_nf(qty)} équipements** au maximum.')
         b[4]=f'{_nf(stock)} − {_nf(qty)} × {_nf(equip)} = {_nf(ans[4])} cristaux (réponse 3).'
-        target=rng.choice([0,1,2]); params=None
+        # 25/12/2026 (Amor) : un seul type de mission, plus de mélange d'offres.
+        params=None
         for _ in range(1200):
-            extra=rng.randint(1,7);gift=rng.randint(0,14);gain_o=rng.randint(11,20);gain_r=rng.randint(23,39)
-            need=max(0,(initial+extra)*equip+reserve-stock-gift)
-            if need==0:continue
-            options=[(_n9_v2_ceil(need-r*gain_r,gain_o)+r,r,_n9_v2_ceil(need-r*gain_r,gain_o)) for r in range(3)]
-            best=min(options,key=lambda t:(t[0],t[1]))
-            if best[1]==target and 1<=best[0]<=7:params=(extra,gift,gain_o,gain_r,need,options,best);break
+            extra=rng.randint(2,7);gift=rng.randint(5,14);go=rng.randint(11,20)
+            need=(initial+extra)*equip+reserve-stock-gift
+            if need>0 and need%go and 3<=_n9_v2_ceil(need,go)<=9:params=(extra,gift,go,need);break
         if not params:raise ValueError(mid+': impossible de diversifier les missions')
-        extra,gift,go,gr,need,options,best=params
+        extra,gift,go,need=params;missions=_n9_v2_ceil(need,go)
         qs[5]=_n9_v2_change_challenge('Quel est le nombre minimal de missions supplémentaires pour équiper toute l’équipe et garder la réserve ?',
-          f'{_nf(extra)} aventurier'+('s' if extra>1 else '')+(' rejoignent' if extra>1 else ' rejoint')+f' l’équipe. On repart des {_nf(stock)} cristaux disponibles avant les achats (réponse 2) et le joueur reçoit {_nf(gift)} cristaux. Il doit équiper les {_nf(initial+extra)} aventuriers et conserver {_nf(reserve)} cristaux. Il peut effectuer des missions ordinaires (+{_nf(go)} cristaux chacune) ou au plus deux missions rares (+{_nf(gr)} cristaux chacune). À nombre égal de missions, il préfère faire moins de missions rares.')
-        ans[5]=best[0];labels[5]='Missions minimales'
-        rows=[]
-        for tot,r,o in options:
-            remainder=max(0,need-r*gr)
-            rows.append(f'- {_nf(r)} rare'+('s' if r>1 else '')+f' : reste {_nf(remainder)} cristaux, {_nf(remainder)} ÷ {_nf(go)} → {_nf(o)} ordinaires, soit {_nf(r)}+{_nf(o)} = {_nf(tot)} missions.')
+          f'{_nf(extra)} aventurier'+('s' if extra>1 else '')+(' rejoignent' if extra>1 else ' rejoint')+f' l’équipe. On repart des {_nf(stock)} cristaux disponibles avant les achats (réponse 2) et le joueur reçoit {_nf(gift)} cristaux. Il doit équiper les {_nf(initial+extra)} aventuriers et conserver {_nf(reserve)} cristaux. Chaque mission supplémentaire rapporte {_nf(go)} cristaux.')
+        ans[5]=missions;labels[5]='Missions minimales'
         b[5]=(f'Besoin pour l’équipe et la réserve : {_nf(initial+extra)} × {_nf(equip)} + {_nf(reserve)} = {_nf((initial+extra)*equip)} + {_nf(reserve)} = {_nf((initial+extra)*equip+reserve)}.\n'
              f'Disponible : {_nf(stock)} + {_nf(gift)} = {_nf(stock+gift)}. Cristaux manquants : {_nf((initial+extra)*equip+reserve)} − {_nf(stock+gift)} = {_nf(need)}.\n'
-             + '\n'.join(rows)+f'\n**Minimum : {_nf(best[0])} missions, dont {_nf(best[1])} rare'+('s' if best[1]>1 else '')+'.**')
+             f'{_nf(need)} ÷ {_nf(go)} = {_nf(need//go)}, reste {_nf(need%go)} : il faut {_nf(need//go)} + 1 = {_nf(missions)} missions.\n'
+             f'**Minimum : {_nf(missions)} missions.**')
     elif mid=='P9-M05':
         title='La bibliothèque de mangas — commande de colis'
         final=int(find(r'\*\*(\d+) mangas sur les étagères\*\*')[1]);returned=v(2);damaged=int(find(r'Elle retire \*\*(\d+) mangas abîmés')[1]);after=final+returned-damaged
@@ -12120,26 +12117,21 @@ def _n9_v2_reviser(ex):
               (f'Le stock a diminué de {_nf(-variation)} mangas (réponse 3) : il y en avait {_nf(-variation)} de plus au départ.\n'
                f'Stock initial : {_nf(final)} + {_nf(-variation)} = **{_nf(final-variation)} mangas**.'))
         assert final-variation==v(4), mid+' : stock initial incohérent'
-        # Générer une cible de manque variable afin de ne pas favoriser systématiquement les mélanges.
-        category=rng.choice(('A','B','MIX'));res=None
+        # 25/12/2026 (Amor) : un seul type de colis, plus de mélange d'offres.
         for _ in range(1500):
-            shortage=rng.randint(8,58);sa=rng.randint(4,8);sb=rng.randint(9,15);pa=rng.randint(8,16);pb=rng.randint(15,27)
-            _,best,opts=_n9_v2_make_1d(shortage,sa,pa,sb,pb,3)
-            if sum(o[0]==best[0] for o in opts)!=1:continue
-            mode='MIX' if best[2]>0 and best[3]>0 else 'B' if best[3]==0 else 'A'
-            if mode==category:res=(shortage,sa,sb,pa,pb,best);break
-        if not res:raise ValueError(mid+': diversification des commandes impossible')
-        shortage,sa,sb,pa,pb,best=res;target=after+shortage
-        qs[5]=_n9_v2_change_challenge('Quel est le coût minimal de la commande pour atteindre le nouveau stock ?',
-          f'après le retour des emprunts, {_nf(damaged)} mangas usés sont retirés. La bibliothèque souhaite avoir au moins {_nf(target)} mangas. Le fournisseur propose des colis A de {_nf(sa)} mangas à {_nf(pa)} € et des colis B de {_nf(sb)} mangas à {_nf(pb)} €. Au maximum trois colis B sont disponibles, mais les colis A sont sans limite. Les deux types peuvent être combinés ; les colis sont indivisibles.')
-        ans[5]=best[0];labels[5]='Coût minimal de commande'
-        rows,_,opts=_n9_v2_make_1d(shortage,sa,pa,sb,pb,3)
-        if 2*sb >= shortage:
-            rows += ('\nDeux colis B couvrent déjà le besoin : un colis B '
-                     'supplémentaire coûterait davantage sans réduire le nombre '
-                     'nécessaire de colis A, déjà nul.')
+            shortage=rng.randint(12,58);taille=rng.randint(6,14);colis=_n9_v2_ceil(shortage,taille)
+            if shortage%taille and 3<=colis<=8:break
+        else:raise ValueError(mid+': diversification des commandes impossible')
+        target=after+shortage
+        qs[5]=_n9_v2_change_challenge('Combien de colis faut-il commander au minimum pour atteindre cet objectif ?',
+          f'après le retour des emprunts, {_nf(damaged)} mangas usés sont retirés. La bibliothèque souhaite avoir au moins {_nf(target)} mangas. Le fournisseur ne vend que des colis entiers de {_nf(taille)} mangas.')
+        ans[5]=colis;labels[5]='Colis nécessaires'
+        ex=deepcopy(ex)
+        ex['champs_reponse'][4].update(unite='colis',mathicap_competence=_CATEGORIES['L'])
         b[5]=(f'Après retour et retrait : {_nf(final)} + {_nf(returned)} − {_nf(damaged)} = {_nf(after)} mangas.\n'
-              f'Besoin : {_nf(target)} − {_nf(after)} = {_nf(shortage)} mangas.\n'+rows+f'\n**Coût minimal : {_nf(best[0])} €, avec {_nf(best[3])} colis A et {_nf(best[2])} colis B.**')
+              f'Besoin : {_nf(target)} − {_nf(after)} = {_nf(shortage)} mangas.\n'
+              f'{_nf(shortage)} ÷ {_nf(taille)} = {_nf(shortage//taille)}, reste {_nf(shortage%taille)} : il faut {_nf(shortage//taille)} + 1 = {_nf(colis)} colis.\n'
+              f'**Minimum : {_nf(colis)} colis.**')
     elif mid=='P9-M06':
         title='Le spectacle solidaire — bénéfice et capacité de la salle'
         target=int(find(r'accroître son bénéfice ACTUEL de \*\*(\d+) €')[1]);oldcap=int(find(r'La salle possède (\d+) rangées de (\d+) places')[1])*int(find(r'La salle possède (\d+) rangées de (\d+) places')[2]);reserve=int(find(r'(\d+) places sont réservées')[1]);places=oldcap-reserve-v(1)
@@ -12469,6 +12461,10 @@ del _n9v2_name
 # même texte. Valeurs, réponses attendues et raisonnements inchangés.
 # ============================================================================
 from functools import wraps as _mc_wraps
+from banque_n9_varies import GENERATEURS as _MC_N9_VARIES
+for _mc_g in _MC_N9_VARIES:  # P9-M26 à P9-M38 (25/12/2026)
+    globals()[_mc_g.__name__] = _mc_g
+del _mc_g
 from mathicap_accord import accorder_exercice as _mc_accorder_exercice
 from mathicap_format import sans_zeros_inutiles as _mc_sans_zeros
 

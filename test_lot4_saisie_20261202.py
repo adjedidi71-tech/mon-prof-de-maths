@@ -98,7 +98,7 @@ class TestMemeReactionPrincipalSimilaireDiagnostic(unittest.TestCase):
                 saisies[c["id"]] = rng.choice([c["attendu"], *c["options"], "Choisir..."])
         return saisies
 
-    def test_76_modeles_saisies_identiques(self):
+    def test_83_modeles_saisies_identiques(self):
         rng = random.Random(4)
         vus = set()
         for graine in range(6):
@@ -124,7 +124,7 @@ class TestMemeReactionPrincipalSimilaireDiagnostic(unittest.TestCase):
                         self.assertEqual(diag["bonnes"], bonnes_principal)
                         if bloque:
                             self.assertFalse(diag["complet"])  # jamais « autonome »
-        self.assertEqual(len(vus), 76)
+        self.assertEqual(len(vus), 83)
 
     def test_app_bloque_avant_sauvegarde_et_diagnostic(self):
         debut = APP.index("verification_effectuee = clic_verifier and not masquer_resultats")
