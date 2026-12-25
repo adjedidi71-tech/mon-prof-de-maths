@@ -30,6 +30,7 @@ QUESTIONS_PAR_PROBLEME = {6: 4, 7: 4, 8: 5, 9: 5}
 DIFFICULTE_QUESTIONS = 3
 DIFFICULTE_ERREURS = 2
 ETAPE_FINALE = "Résolution finale"
+MODELES_RECENTS = 7  # les 4 derniers problèmes et une série de 3 ciblés
 
 
 def marquer_exercices(exercices):
@@ -57,13 +58,21 @@ def questions_demandees(total):
     return -(-4 * total // 5)
 
 
+def _finale_illisible(point):
+    """Dernière question retirée du score car illisible (« d »)."""
+    questions = point.get("questions")
+    return bool(questions) and questions[-1] is None
+
+
 def dernieres_questions(points):
     """{"total", "bonnes", "suffisant"} : dernières questions des problèmes.
 
-    Une case vide compte comme non réussie. Un ancien problème dont la vraie
-    dernière question n'est pas notée automatiquement n'est pas jugé.
+    Une case vide ou illisible compte comme non réussie : il faut des dernières
+    questions vraiment réussies. Un ancien problème dont la vraie dernière
+    question n'est pas notée automatiquement n'est pas jugé.
     """
-    finales = [bool(max(p["questions_pedagogiques"], key=lambda q: q["numero"])["bonne"])
+    finales = [not _finale_illisible(p)
+               and bool(max(p["questions_pedagogiques"], key=lambda q: q["numero"])["bonne"])
                for p in points
                if p.get("questions_pedagogiques") and p.get("numero_question_fiable")]
     return {"total": len(finales), "bonnes": sum(finales),
@@ -158,8 +167,10 @@ def modeles_cibles(source, etape, candidats, recents=(), nombre=3):
 
     `candidats` : un exemplaire de chaque modèle du niveau. Si la difficulté
     est un type de tâche, les modèles qui en contiennent passent d'abord ;
-    pour la résolution finale, ceux qui finissent par la même tâche. Puis la
-    même famille de raisonnement, puis les modèles vus le moins récemment.
+    pour la résolution finale, ceux de la même famille de raisonnement. À
+    égalité, un modèle que l'élève vient de faire passe après les autres : une
+    relance propose de nouveaux problèmes (audit du 25/12/2026).
+    `recents` : modèles déjà tirés, du plus récent au plus ancien.
     """
     from mathicap_competences import competences_par_question
     from mathicap_familles import famille
@@ -176,10 +187,11 @@ def modeles_cibles(source, etape, candidats, recents=(), nombre=3):
         meme_famille = (famille(source.get("id")) is not None
                         and famille(ex.get("id")) == famille(source.get("id")))
         meme_fin = bool(t and siennes and t[-1] == siennes[-1])
+        nouveau = ex.get("id") not in recents[:MODELES_RECENTS]
         if etape in siennes:  # difficulté = un type de tâche
-            proche = (etape in t, meme_famille, meme_fin)
+            proche = (etape in t, nouveau, meme_famille, meme_fin)
         else:                 # difficulté = une étape du problème
-            proche = (meme_famille and meme_fin, meme_famille, meme_fin)
+            proche = (meme_famille, nouveau, meme_fin)
         anciennete = recents.index(ex["id"]) if ex["id"] in recents else len(recents)
         communes = len(set(t) & set(siennes))
         return proche + (communes, anciennete)
@@ -209,11 +221,16 @@ NOMS_SIMPLES = {
 }
 
 
-def _enumeration(noms):
-    """« a », « a et b », « a, b et c » ; « les questions » n'est dit qu'une fois."""
-    noms = [nom if i == 0 or not noms[0].startswith("les questions de ")
+def _sans_repeter(noms):
+    """« les questions » n'est dit qu'une fois dans une liste."""
+    return [nom if i == 0 or not noms[0].startswith("les questions de ")
             else nom.replace("les questions de ", "de ", 1)
             for i, nom in enumerate(noms)]
+
+
+def _enumeration(noms):
+    """« a », « a et b », « a, b et c »."""
+    noms = _sans_repeter(noms)
     return " et ".join(filter(None, [", ".join(noms[:-1]), *noms[-1:]]))
 
 
@@ -222,10 +239,35 @@ def _score(d):
     return f"{b} réussie{_s(b)} sur {d['total']}" if b else f"aucune réussie sur {d['total']}"
 
 
+def _et_autres(liste, maximum=3):
+    """« et 2 autres » : le conseil cite 3 difficultés, sans cacher les autres."""
+    reste = len(liste) - maximum
+    return f" et {reste} autre{_s(reste)} (voir les tableaux)" if reste > 0 else ""
+
+
+def _citer(noms, maximum=3):
+    """Les 3 premiers noms, puis « et 2 autres » s'il en reste."""
+    reste = _et_autres(noms, maximum)
+    if not reste:
+        return _enumeration(noms)
+    return ", ".join(_sans_repeter(noms[:maximum])) + reste
+
+
 def _designation_simple(d):
     if d.get("nature") == "famille" and d["label"] in NOMS_SIMPLES:
         return "les questions " + NOMS_SIMPLES[d["label"]]
     return _designation(d)
+
+
+def but_des_cibles(etape):
+    """« la dernière question des problèmes », « « Distributivité simple » »…"""
+    if not isinstance(etape, str) or not etape:
+        return None
+    if etape.startswith("Notion : "):
+        return _designation({"nature": "notion", "label": etape})
+    if etape in NOMS_SIMPLES:
+        return "les questions " + NOMS_SIMPLES[etape]
+    return _designation({"nature": "etape", "label": etape})
 
 
 def _designation(d):
@@ -268,14 +310,18 @@ def _rappel_a_terminer(g):
 
 def _debut_reussi(g):
     """« Q1 et Q2 » si ces questions sont justes dans TOUS les derniers problèmes."""
-    problemes = [p["questions_pedagogiques"] for p in
-                 [p for p in g["points"] if p.get("questions_pedagogiques")]
-                 [:problemes_conseil(g["niveau"])]]
+    derniers = [p for p in g["points"] if p.get("questions_pedagogiques")
+                ][:problemes_conseil(g["niveau"])]
+    problemes = [p["questions_pedagogiques"] for p in derniers]
     if not all(q["explicite"] for qs in problemes for q in qs):
         return []
+    # Numéro de la vraie dernière question, même illisible (retirée du score).
+    fins = [len(p["questions"]) if _finale_illisible(p)
+            else max(q["numero"] for q in p["questions_pedagogiques"]) for p in derniers]
     reussies = []
-    for numero in range(1, min(len(qs) for qs in problemes)):  # sans la dernière
-        if not all(q["bonne"] for qs in problemes for q in qs if q["numero"] == numero):
+    for numero in range(1, min(fins)):  # sans la dernière
+        if not all(any(q["numero"] == numero and q["bonne"] for q in qs)
+                   for qs in problemes):
             break
         reussies.append(f"Q{numero}")
     return reussies
@@ -301,8 +347,8 @@ def _conseil_a_consolider(g, bloquantes, surveiller):
     elif not debut:
         phrases.append(f"Tu as réussi {r['questions_bonnes']} questions sur "
                        f"{r['questions']}{ou}, c'est assez.")
-    a_revoir = [d for d in bloquantes if d["label"] != ETAPE_FINALE][:3]
-    detail = _enumeration([f"{_designation_simple(d)} ({_score(d)})" for d in a_revoir])
+    a_revoir = [d for d in bloquantes if d["label"] != ETAPE_FINALE]
+    detail = _citer([f"{_designation_simple(d)} ({_score(d)})" for d in a_revoir])
     fin = None
     if not finales["suffisant"]:
         b = finales["bonnes"]
@@ -316,7 +362,7 @@ def _conseil_a_consolider(g, bloquantes, surveiller):
         phrases.append("Ta priorité est " + fin)
         if a_revoir:
             phrases.append("Revois aussi "
-                           + _enumeration([_designation_simple(d) for d in a_revoir]) + ".")
+                           + _citer([_designation_simple(d) for d in a_revoir]) + ".")
     elif a_revoir:
         phrases.append(f"Ta priorité : {detail}.")
     if surveiller:
@@ -350,18 +396,24 @@ def conseil(g):
         base = ("Au dernier problème de chaque notion" if n == 6
                 else f"Sur tes {fenetre} derniers problèmes" if evalues >= fenetre
                 else "Sur tes problèmes")
+        # Dernière question : le même compte que dans le conseil (vides comprises).
+        finale = {"total": finales["total"],
+                  "erreurs": finales["total"] - finales["bonnes"]}
         interpretation = base + " : " + " ; ".join(
-            f"{_designation(d)}, {_score(d)}" for d in g["difficultes"][:3]) + "."
+            f"{_designation(d)}, {_score(finale if d['label'] == ETAPE_FINALE else d)}"
+            for d in g["difficultes"][:3])
+        interpretation += _et_autres(g["difficultes"]) + "."
     elif evalues < fenetre:
         interpretation = "Aucune difficulté répétée pour le moment."
     else:
         interpretation = ("Aucune notion faible pour le moment." if n == 6 else
                           f"Aucune difficulté répétée sur tes {fenetre} derniers problèmes.")
     surveiller = (" À surveiller : " + ", ".join(
-        f"{_designation_simple(d)} ({_score(d)})" for d in signalees[:3]) + "." if signalees else "")
+        f"{_designation_simple(d)} ({_score(d)})" for d in signalees[:3])
+                  + _et_autres(signalees) + "." if signalees else "")
 
     statut = g["statut"]
-    noms = _enumeration([_designation_simple(d) for d in bloquantes[:3]])
+    noms = _citer([_designation_simple(d) for d in bloquantes])
     if statut == "echantillon_insuffisant":
         reste = fenetre - evalues
         proposition = (f"Continue au niveau {n} : {evalues} problème{_s(evalues)} sur "

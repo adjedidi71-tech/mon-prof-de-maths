@@ -486,7 +486,10 @@ def calculer_bilan(series_filtrees, evenements):
             g = positions.setdefault(i, {"bonnes": 0, "total": 0})
             g["bonnes"] += int(correct)
             g["total"] += 1
-    syntheses = [x for x in points if x["niveau"] >= 7 and len(x["questions"]) >= 2]
+    # Dernière question illisible (None) : ni juste ni fausse (audit du 25/12/2026,
+    # la somme plantait et rendait tout le bilan indisponible).
+    syntheses = [x for x in points if x["niveau"] >= 7 and len(x["questions"]) >= 2
+                 and x["questions"][-1] is not None]
     reussites_finales = sum(p["questions"][-1] for p in syntheses)
     return {
         "points": points, "bonnes": bonnes, "total": total,
@@ -844,7 +847,9 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                 "Questions évaluées": grp["stats"]["questions"],
                 "Réussite": (f"{round(100 * grp['taux'])} %"
                             if grp["taux"] is not None else "—"),
-                "Conseil": {
+                "Conseil": "Dernier niveau réussi" if (
+                    grp["niveau"] == 9
+                    and grp["statut"] == "progression_envisageable") else {
                     "echantillon_insuffisant": "Continuer à s'entraîner",
                     "verification_humaine_necessaire": "Vérifier les réponses rédigées",
                     "progression_sous_reserve_redaction": "Passage envisageable, rédaction à vérifier",

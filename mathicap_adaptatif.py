@@ -207,15 +207,16 @@ def questions_pedagogiques(exercice, resultats_champs):
             operation = _libelle_operation(champ.get("competence"))
             if operation:
                 g["competences"].add(operation)
-    # Les métadonnées pédagogiques explicites sont prioritaires.
-    # Le répertoire contrôlé prend le relais pour les modèles du chapitre
-    # Opérations (schémas historiques et banque du 1/12/2026) ; pas de
-    # déduction depuis une position seule.
+    # Problèmes N7-N9 : le répertoire contrôlé (annotations relues par Amor
+    # le 1/12/2026) est prioritaire. Les étiquettes posées dans les cases par
+    # la banque sont plus anciennes et décalées pour 32 modèles sur 76, par
+    # exemple « Coût minimal » en « Restes et écarts » (audit du 25/12/2026).
+    # Ailleurs (N1-N2…), l'étiquette de la case sert. Pas de déduction depuis
+    # une position seule.
     etiquettes = competences_par_question(exercice) if numero_fiable else {}
     questions = [
         {"numero": numero, "bonne": all(g["bonnes_champs"]),
-         "competences": (sorted(g["competences"])
-                         if g["competences"] else etiquettes.get(numero, [])),
+         "competences": etiquettes.get(numero) or sorted(g["competences"]),
          "explicite": numero_fiable,
          **({"notion": g["notion"]} if g.get("notion") else {})}
         for numero, g in sorted(groupes.items())
@@ -412,7 +413,10 @@ def analyser_bilan(points, a_terminer=()):
             for d in difficultes:
                 d["bloquante"] = (d["nature"] == "famille"
                                   or d["label"] == ETAPE_FINALE)
-            difficultes.sort(key=lambda d: not d["bloquante"])
+            # La dernière question d'abord : c'est la priorité annoncée par le
+            # conseil, donc aussi celle des exercices ciblés (audit du 25/12).
+            difficultes.sort(key=lambda d: (not d["bloquante"],
+                                            d["label"] != ETAPE_FINALE))
         elif niveau == 6:
             difficultes = difficultes_n6(lignes)
         else:
