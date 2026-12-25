@@ -51,6 +51,11 @@ _ENTREES = (
     ("unité", "unités"), ("volant", "volants"), ("vêtement", "vêtements"),
     ("économiseur", "économiseurs"), ("élève", "élèves"), ("énigme", "énigmes"),
     ("équipe", "équipes"), ("équipement", "équipements"),
+    # Problèmes N9 variés (25/12/2026).
+    ("bus", "bus"), ("carnet", "carnets"), ("colis", "colis"), ("dalle", "dalles"),
+    ("fois", "fois"), ("groupe", "groupes"), ("gâteau", "gâteaux"),
+    ("lanterne", "lanternes"), ("objet", "objets"), ("perle", "perles"),
+    ("rangée", "rangées"), ("tramway", "tramways", "tram", "trams"),
 )
 
 

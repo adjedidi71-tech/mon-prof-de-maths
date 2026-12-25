@@ -383,21 +383,24 @@ Décisions de l'utilisateur après les tests Streamlit du chapitre 1 (lots 4 et 
 
 Décision d'Amor : dans une série de 5 exercices, **au plus 2 exercices d'une même famille**, donc au moins 3 familles, lorsque cela est possible sans compromettre l'historique des tirages.
 
-### 12.1 Les 8 familles (`mathicap_familles.py`)
+### 12.1 Les 9 familles (`mathicap_familles.py`)
 Chaque modèle reçoit une seule famille : celle du raisonnement qui fait sa difficulté principale (souvent la dernière question). Le classement est indépendant des catégories du diagnostic (Q, B, C, D, L, R).
 
 | Code | Famille | Définition | Modèles (ch. 1) |
 |---|---|---|---|
-| F1 | Bilan d'une quantité | Ajouts et retraits successifs, puis ce qui reste ou ce qui manque, sans choix d'offre ni groupement décisif. | 8 |
-| F2 | Budget et bénéfice | Recettes moins dépenses (argent réel), comparées à un objectif, à une réserve, ou partagées. | 8 |
+| F1 | Bilan d'une quantité | Ajouts et retraits successifs, puis ce qui reste ou ce qui manque, sans choix d'offre ni groupement décisif. | 11 |
+| F2 | Budget et bénéfice | Recettes moins dépenses (argent réel), comparées à un objectif, à une réserve, ou partagées. | 7 |
 | F3 | Comparaison d'offres | Coût de deux ou trois offres exclusives (tarifs, ou lots et véhicules entiers arrondis au supérieur), choix et écart, sans mélange. | 18 |
-| F4 | Contenants entiers | Division euclidienne pour une seule offre : contenants entiers, arrondi au supérieur, quotient et reste. | 15 |
-| F5 | Temps, distances et rythmes | Durées avec pauses, distances, échelles, consommation ou production à un rythme. | 9 |
-| F6 | Ressource limitante | Plusieurs ressources pour un même objet : celle qui limite, puis ce qui manque. | 4 |
-| F7 | Optimisation combinée | Mélange de deux offres ou plusieurs contraintes simultanées : coût minimal ou meilleur score. | 11 |
+| F4 | Contenants entiers | Division euclidienne pour une seule offre : contenants entiers, arrondi au supérieur, quotient et reste. | 14 |
+| F5 | Temps, distances et rythmes | Durées avec pauses, distances, échelles, consommation ou production à un rythme. | 13 |
+| F6 | Ressource limitante | Plusieurs ressources pour un même objet : celle qui limite, puis ce qui manque. | 7 |
+| F7 | Optimisation combinée | Mélange de deux offres ou plusieurs contraintes simultanées : coût minimal ou meilleur score. | 12 |
 | F8 | Rencontres et séries | Rencontres « chacun contre chacun » réparties en séries sur plusieurs terrains. | 3 |
+| F9 | Multiples et diviseurs | Multiple ou diviseur commun (départs simultanés, rangées, partages sans reste, dalles entières), trouvé par des listes courtes, sans les mots PGCD et PPCM. | 4 |
 
 Règle de rattachement : une démarche « arrondir au lot supérieur, puis comparer A et B » relève toujours de F3 (jamais de F4), pour que le plafond limite réellement sa répétition. Une offre unique en contenants entiers relève de F4 ; le mélange autorisé des offres relève de F7.
+
+**N9 du chapitre 1 (plan validé par Amor le 25/12/2026).** La question 5 comparait ou mélangeait des offres dans 23 modèles sur 26. Six doublons ne sont plus tirés (P9-M10, M11, M16, M20, M23, M24 ; toujours comptés ci-dessus et utilisables par les anciennes séries), P9-M04 et P9-M05 ont une question 5 sans mélange, et 13 modèles s'ajoutent (P9-M26 à M38, `banque_n9_varies.py`). Le N9 compte 33 modèles : au moins 4 par famille, pour que les exercices ciblés gardent le même raisonnement, sauf F8 (1 modèle) et F4 (aucun). Pour un nouveau chapitre, classer aussi les modèles d'après leur question 5.
 
 ### 12.2 Sélection
 - Le sélecteur trie les modèles du moins récent au plus récent (historique de l'élève), puis passe un modèle dont la famille compte déjà 2 exercices ; ce modèle garde sa priorité pour la série suivante.

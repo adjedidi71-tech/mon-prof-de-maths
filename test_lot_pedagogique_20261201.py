@@ -96,7 +96,7 @@ class TestP7M09(unittest.TestCase):
 
 class TestFormulationsSignees(unittest.TestCase):
     def test_aucune_question_signee_sur_les_76_modeles(self):
-        for d, cap in ((1, 26), (2, 24), (3, 26)):
+        for d, cap in ((1, 26), (2, 24), (3, 33)):
             for graine in range(30):
                 random.seed(6000 + 10 * d + graine)
                 for ex in banque.generer_exercices_priorites(d, cap):

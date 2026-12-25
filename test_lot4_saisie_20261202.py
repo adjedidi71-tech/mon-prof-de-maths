@@ -20,7 +20,7 @@ from mathicap_tableau_bilan import _details_verification
 
 RACINE = pathlib.Path(__file__).resolve().parent
 APP = (RACINE / "app.py").read_text(encoding="utf-8")
-CAPACITE = {1: 26, 2: 24, 3: 26}
+CAPACITE = {1: 26, 2: 24, 3: 33}
 
 
 def fonctions_app(*noms):
@@ -98,7 +98,7 @@ class TestMemeReactionPrincipalSimilaireDiagnostic(unittest.TestCase):
                 saisies[c["id"]] = rng.choice([c["attendu"], *c["options"], "Choisir..."])
         return saisies
 
-    def test_76_modeles_saisies_identiques(self):
+    def test_83_modeles_saisies_identiques(self):
         rng = random.Random(4)
         vus = set()
         for graine in range(6):
@@ -124,7 +124,7 @@ class TestMemeReactionPrincipalSimilaireDiagnostic(unittest.TestCase):
                         self.assertEqual(diag["bonnes"], bonnes_principal)
                         if bloque:
                             self.assertFalse(diag["complet"])  # jamais « autonome »
-        self.assertEqual(len(vus), 76)
+        self.assertEqual(len(vus), 83)
 
     def test_app_bloque_avant_sauvegarde_et_diagnostic(self):
         debut = APP.index("verification_effectuee = clic_verifier and not masquer_resultats")

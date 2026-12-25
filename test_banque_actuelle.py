@@ -12,7 +12,7 @@ from collections import defaultdict
 
 import banque_priorites as banque
 
-CATALOGUE = {1: 26, 2: 24, 3: 26}  # catégories N7, N8, N9
+CATALOGUE = {1: 26, 2: 24, 3: 33}  # catégories N7, N8, N9
 NB_QUESTIONS = {1: 4, 2: 5, 3: 5}
 
 

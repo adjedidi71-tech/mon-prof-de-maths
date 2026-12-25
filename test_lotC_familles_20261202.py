@@ -10,9 +10,9 @@ import random
 import unittest
 
 import banque_priorites as banque
-from mathicap_familles import FAMILLES, FAMILLE_PAR_MODELE, choisir_varie, famille
+from mathicap_familles import FAMILLES, FAMILLE_PAR_MODELE, MODELES_RETIRES, choisir_varie, famille
 
-CAPACITE = {1: 26, 2: 24, 3: 26}
+CAPACITE = {1: 26, 2: 24, 3: 33}
 
 
 def ids_du_niveau(d):
@@ -33,19 +33,21 @@ class TestClassement(unittest.TestCase):
             self.assertEqual({i for i in ids if famille(i) is None}, set())
             # Au moins 5 familles par niveau : la règle reste réalisable.
             self.assertGreaterEqual(len({famille(i) for i in ids}), 5)
-        self.assertEqual(len(tous), 76)
-        self.assertEqual(set(FAMILLE_PAR_MODELE), tous)
+        self.assertEqual(len(tous), 83)
+        # Les doublons retirés du tirage restent classés (anciennes séries).
+        self.assertFalse(tous & MODELES_RETIRES)
+        self.assertEqual(set(FAMILLE_PAR_MODELE), tous | MODELES_RETIRES)
         self.assertEqual(set(FAMILLE_PAR_MODELE.values()), set(FAMILLES))
 
     def test_lots_entiers_puis_comparaison_dans_une_seule_famille(self):
         for modele in ("P7-M19", "P8-M04", "P8-M12", "P8-M14", "P8-M19", "P8-M20",
-                       "P8-M23", "P8-M25", "P9-M07", "P9-M10"):
+                       "P8-M23", "P8-M25", "P9-M10"):
             self.assertEqual(famille(modele), "F3", modele)
 
     def test_effectifs(self):
         effectifs = collections.Counter(FAMILLE_PAR_MODELE.values())
-        self.assertEqual(effectifs, {"F1": 8, "F2": 8, "F3": 18, "F4": 15,
-                                     "F5": 9, "F6": 4, "F7": 11, "F8": 3})
+        self.assertEqual(effectifs, {"F1": 11, "F2": 7, "F3": 18, "F4": 14,
+                                     "F5": 13, "F6": 7, "F7": 12, "F8": 3, "F9": 4})
 
 
 class TestSelection(unittest.TestCase):
@@ -111,9 +113,9 @@ class TestSelection(unittest.TestCase):
             self.assertEqual(len(set(tous)), cap)
 
     def test_choisir_varie(self):
-        ordre = ["P9-M11", "P9-M15", "P9-M16", "P9-M02", "P9-M06", "P9-M12", "P9-M03"]
+        ordre = ["P9-M11", "P9-M15", "P9-M16", "P8-M01", "P9-M06", "P9-M12", "P9-M03"]
         self.assertEqual(choisir_varie(ordre, 5, cle=lambda m: m),
-                         ["P9-M11", "P9-M15", "P9-M02", "P9-M06", "P9-M03"])
+                         ["P9-M11", "P9-M15", "P8-M01", "P9-M06", "P9-M03"])
         # Historique prioritaire : un ancien écarté passe avant un modèle récent.
         self.assertEqual(choisir_varie(["P9-M11", "P9-M15", "P9-M16", "P9-M03"], 3,
                                        cle=lambda m: m, recents={"P9-M03"}),

@@ -6379,6 +6379,8 @@ _MC_SIM_MODELES = {
     'P9-M23': 'generer_modele_p9_m23',
     'P9-M24': 'generer_modele_p9_m24',
     'P9-M25': 'generer_modele_p9_m25',
+    # 25/12/2026 : problèmes N9 variés (banque_n9_varies).
+    **{f'P9-M{i}': f'generer_modele_p9_m{i}' for i in range(26, 39)},
 }
 
 
@@ -8601,7 +8603,8 @@ if page_mathicap == "Exercices":
                 nouveaux = _mc_problemes.modeles_cibles(
                     original, commande_ciblee.get("etape"),
                     generer_exercices_priorites(
-                        difficulte_cible, {1: 26, 2: 24, 3: 26}[difficulte_cible]),
+                        difficulte_cible,
+                        _mc_banque_priorites.CAPACITES[difficulte_cible]),
                     recents=recents_cible)
                 for ex_cible in nouveaux:
                     ex_cible["mathicap_chapitre"] = original["mathicap_chapitre"]

@@ -360,7 +360,7 @@ class TestN6(unittest.TestCase):
 
 class TestCibles(unittest.TestCase):
     def test_trois_modeles_differents_et_difficulte_presente(self):
-        for d, capacite in ((1, 26), (2, 24), (3, 26)):
+        for d, capacite in ((1, 26), (2, 24), (3, 33)):
             candidats = banque.generer_exercices_priorites(d, capacite)
             for source in candidats:
                 types = {t for v in competences_par_question(source).values() for t in v}
@@ -378,7 +378,7 @@ class TestCibles(unittest.TestCase):
                     self.assertEqual(presents, min(3, possibles), (source["id"], etape))
 
     def test_meme_famille_d_abord(self):
-        candidats = banque.generer_exercices_priorites(3, 26)
+        candidats = banque.generer_exercices_priorites(3, 33)
         source = next(c for c in candidats if c["id"] == "P9-M17")
         cibles = mp.modeles_cibles(source, "Résolution finale", candidats)
         self.assertEqual({famille(c["id"]) for c in cibles}, {"F7"})

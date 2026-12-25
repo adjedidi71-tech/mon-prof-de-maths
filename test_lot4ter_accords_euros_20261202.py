@@ -14,7 +14,7 @@ import banque_priorites as banque
 from mathicap_accord import _NOMS, accorder_un
 from mathicap_format import sans_zeros_inutiles
 
-CAPACITE = {1: 26, 2: 24, 3: 26}
+CAPACITE = {1: 26, 2: 24, 3: 33}
 
 
 def tous_les_modeles(graine):

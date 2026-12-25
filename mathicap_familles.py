@@ -18,7 +18,8 @@ PLAFOND_PAR_FAMILLE = 2
 FAMILLES = {
     "F1": ("Bilan d'une quantité",
            "Suivre une quantité à travers des ajouts et des retraits, puis dire "
-           "ce qui reste ou ce qui manque, sans choix d'offre ni groupement décisif."),
+           "ce qui reste, ce qui manque ou ce qu'il y avait au départ, sans choix "
+           "d'offre ni groupement décisif."),
     "F2": ("Budget et bénéfice",
            "Recettes moins dépenses dans une situation d'argent réel, puis "
            "comparer à un objectif, à une réserve, ou partager le bénéfice."),
@@ -41,28 +42,37 @@ FAMILLES = {
     "F8": ("Rencontres et séries",
            "Dénombrer les rencontres « chacun contre chacun », puis les répartir "
            "en séries sur plusieurs terrains."),
+    "F9": ("Multiples et diviseurs",
+           "Trouver un multiple ou un diviseur commun (départs simultanés, rangées, "
+           "partages sans reste, dalles entières), puis s'en servir."),
 }
 
 _CLASSEMENT = {
     "F1": ("P7-M03", "P7-M07", "P7-M08", "P7-M09", "P7-M10", "P7-M11",
-           "P8-M26", "P9-M05"),
+           "P8-M26", "P9-M04", "P9-M05", "P9-M37", "P9-M38"),
     "F2": ("P7-M06", "P7-M20", "P8-M01",
-           "P8-M05", "P8-M06", "P9-M02", "P9-M06", "P9-M12"),
+           "P8-M05", "P8-M06", "P9-M06", "P9-M12"),
     "F3": ("P7-M04", "P7-M19",
            "P8-M04", "P8-M10", "P8-M12", "P8-M14", "P8-M16", "P8-M19", "P8-M20",
            "P8-M23", "P8-M25", "P9-M01",
-           "P8-M03", "P9-M03", "P9-M07", "P9-M08", "P9-M10", "P9-M24"),
+           "P8-M03", "P9-M02", "P9-M03", "P9-M08", "P9-M10", "P9-M24"),
     "F4": ("P7-M01", "P7-M02", "P7-M12", "P7-M14", "P7-M16", "P7-M18", "P7-M23",
            "P7-M24", "P7-M26",
-           "P8-M02", "P8-M09", "P8-M11", "P8-M13", "P8-M17",
-           "P9-M04"),
+           "P8-M02", "P8-M09", "P8-M11", "P8-M13", "P8-M17"),
     "F5": ("P7-M05", "P7-M15", "P7-M21", "P7-M22", "P7-M25",
-           "P8-M07", "P8-M08", "P8-M18", "P8-M22"),
-    "F6": ("P7-M13", "P8-M15", "P9-M13", "P9-M09"),
-    "F7": ("P9-M11", "P9-M15", "P9-M16", "P9-M17", "P9-M18", "P9-M19", "P9-M20",
+           "P8-M07", "P8-M08", "P8-M18", "P8-M22",
+           "P9-M26", "P9-M27", "P9-M28", "P9-M29"),
+    "F6": ("P7-M13", "P8-M15", "P9-M13", "P9-M09",
+           "P9-M34", "P9-M35", "P9-M36"),
+    "F7": ("P9-M07", "P9-M11", "P9-M15", "P9-M16", "P9-M17", "P9-M18", "P9-M19", "P9-M20",
            "P9-M21", "P9-M22", "P9-M23", "P9-M25"),
     "F8": ("P7-M17", "P8-M24", "P9-M14"),
+    "F9": ("P9-M30", "P9-M31", "P9-M32", "P9-M33"),
 }
+
+# N9, plan validé par Amor le 25/12/2026 : doublons qui ne sont plus tirés. Ils
+# restent classés, car une ancienne série peut lancer des exercices ciblés.
+MODELES_RETIRES = frozenset(("P9-M10", "P9-M11", "P9-M16", "P9-M20", "P9-M23", "P9-M24"))
 
 FAMILLE_PAR_MODELE = {}
 for _famille, _modeles in _CLASSEMENT.items():

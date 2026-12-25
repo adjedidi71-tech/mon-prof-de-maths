@@ -825,6 +825,82 @@ ANNOTATIONS_BANQUE_20261201 = {
 }
 
 
+# Rééquilibrage N9 du 25/12/2026. P9-M05 a une nouvelle question 5 (nombre de
+# colis) ; l'annotation ci-dessus reste celle des anciennes séries.
+ANNOTATIONS_N9_20261225 = {
+    'P9-M05': {
+        'codes': 'Q Q R Q L',
+        'champs': ANNOTATIONS_BANQUE_20261201['P9-M05']['champs'],
+        'libelles': (*ANNOTATIONS_BANQUE_20261201['P9-M05']['libelles'][:4], ('Colis nécessaires',)),
+    },
+    'P9-M26': {
+        'codes': 'R Q D Q D',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Eau manquante',), ('Augmentation par minute',), ('Durée de remplissage',), ('Eau perdue par la fuite',), ("Durée totale avec l'arrêt",)),
+    },
+    'P9-M27': {
+        'codes': 'D D D D D',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Rapprochement par minute',), ('Distance restante',), ('Durée avant la rencontre',), ('Distance parcourue par Lina',), ('Durée depuis le départ de Lina',)),
+    },
+    'P9-M28': {
+        'codes': 'D D L Q D',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Durée entre la première et la dernière entrée',), ("Durée jusqu'à la dernière sortie",), ('Groupes présents en même temps',), ('Élèves présents en même temps',), ('Plus grand écart entre deux entrées',)),
+    },
+    'P9-M29': {
+        'codes': 'Q D D R D',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Pages à imprimer',), ("Durée avec l'ancienne seule",), ('Durée avec les deux',), ('Pages de plus avec la nouvelle',), ('Durée totale avec la panne',)),
+    },
+    'P9-M30': {
+        'codes': 'D Q Q Q Q',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Minutes avant un nouveau départ commun',), ('Départs de bus',), ('Départs de tramways',), ('Départs communs du bus et du tramway',), ('Départs communs des trois',)),
+    },
+    'P9-M31': {
+        'codes': 'L L L L L',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Plus petit nombre sans reste',), ('Plus petit nombre avec ce reste',), ('Élèves du défilé',), ('Rangées complètes',), ('Plus petit nombre de rangées',)),
+    },
+    'P9-M32': {
+        'codes': 'L L L Q L',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Objets par sachet au premier essai',), ('Plus grand nombre de sachets',), ('Carnets par sachet',), ('Objets par sachet au maximum de sachets',), ('Objets par sachet avec les badges',)),
+    },
+    'P9-M33': {
+        'codes': 'L L L B L',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Petites dalles nécessaires',), ('Plus grand côté possible',), ('Nombre de grandes dalles',), ('Coût du sol',), ('Dalles pour la nouvelle salle',)),
+    },
+    'P9-M34': {
+        'codes': 'L L L R R',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Gâteaux avec les œufs',), ('Gâteaux avec la farine',), ('Gâteaux avec le sucre',), ('Sucre restant',), ('Farine manquante',)),
+    },
+    'P9-M35': {
+        'codes': 'Q R L R L',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Perles pour les colliers',), ('Fil restant après les colliers',), ('Bracelets réalisables',), ('Perles restantes',), ('Bracelets après le changement',)),
+    },
+    'P9-M36': {
+        'codes': 'Q D L R L',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Feuilles utilisables',), ('Temps de travail total',), ('Lanternes réalisables',), ('Feuilles restantes',), ('Élèves supplémentaires',)),
+    },
+    'P9-M37': {
+        'codes': 'R R Q Q R',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Mangas avant les ventes de mercredi',), ('Mangas lundi soir',), ('Mangas lundi matin',), ('Mangas vendus en tout',), ('Vrai stock de lundi matin',)),
+    },
+    'P9-M38': {
+        'codes': 'Q L Q Q L',
+        'champs': tuple((i, f'r{i}', 'nombre') for i in range(1, 6)),
+        'libelles': (('Récolte totale sans le supplément',), ("Récolte de l'équipe rouge",), ("Récolte de l'équipe bleue",), ("Récolte de l'équipe verte",), ("Nouvelle récolte de l'équipe verte",)),
+    },
+}
+
+
 def _codes_si_schema_exact(champs, schema_attendu, libelles_acceptes, codes):
     """Retourne la liste des codes si le schéma et les libellés concordent."""
     schema = []
@@ -861,8 +937,10 @@ def competences_par_question(exercice):
             LIBELLES_ACCEPTES_PAR_MODELE[modele], CODES_PAR_MODELE[modele])
         if codes is not None:
             return {i + 1: [CATEGORIES[code]] for i, code in enumerate(codes)}
-    annotation = ANNOTATIONS_BANQUE_20261201.get(modele)
-    if annotation is not None:
+    for registre in (ANNOTATIONS_BANQUE_20261201, ANNOTATIONS_N9_20261225):
+        annotation = registre.get(modele)
+        if annotation is None:
+            continue
         codes = _codes_si_schema_exact(
             champs, annotation["champs"], annotation["libelles"],
             annotation["codes"])
