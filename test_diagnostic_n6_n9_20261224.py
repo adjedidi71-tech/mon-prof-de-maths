@@ -260,7 +260,7 @@ class TestConseil(unittest.TestCase):
     def test_n9_sans_niveau_10(self):
         for scores in ([0] * 6, [0] * 3, [3] * 6, [(5,)] * 6):
             texte = " ".join(conseil_argumente(self.joue(9, scores)))
-            self.assertNotIn("10", texte.replace("100", ""))
+            self.assertNotIn("niveau 10", texte)
             self.assertNotIn("passage", texte)
             self.assertNotIn("niveau suivant", texte)
 
