@@ -984,7 +984,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                     else "**Types de tâches mathématiques**")
         st.dataframe([
             {colonne: nom,
-             "Partie notée correcte": f"{v['bonnes']}/{v['total']}",
+             "Réussite": f"{v['bonnes']}/{v['total']}",
              "Erreurs": v["total"] - v["bonnes"]}
             for nom, v in lignes_par_notion(
                 stats["competences"], g["chapitre"], g["niveau"])
@@ -999,7 +999,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         ordre = ("Début du problème", "Étapes intermédiaires", "Résolution finale")
         st.dataframe([
             {"Étape": label,
-             "Partie notée correcte": f"{stats['etapes'][label]['bonnes']}/{stats['etapes'][label]['total']}",
+             "Réussite": f"{stats['etapes'][label]['bonnes']}/{stats['etapes'][label]['total']}",
              "Erreurs": stats["etapes"][label]["total"] - stats["etapes"][label]["bonnes"]}
             for label in ordre if label in stats["etapes"]
         ], hide_index=True, width="stretch")
@@ -1011,7 +1011,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         # N1-N2 : le tableau des opérations, plus précis, suffit (20/12/2026).
         st.markdown("**Réussite selon la notion travaillée**")
         st.dataframe([
-            {"Notion": nom, "Partie notée correcte": f"{v['bonnes']}/{v['total']}",
+            {"Notion": nom, "Réussite": f"{v['bonnes']}/{v['total']}",
              "Erreurs": v["total"] - v["bonnes"]}
             for nom, v in lignes_par_notion(
                 stats["notions"], g["chapitre"], g["niveau"])

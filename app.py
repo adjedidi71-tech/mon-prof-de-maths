@@ -6481,7 +6481,7 @@ def _mc_diag_enregistrer(numero, evenement, exercice, reponses=None):
             # 25/12/2026). La correction passe par un rappel : lue ensuite.
             message = st.session_state.pop("mc_diag_message_dernier", None)
             if message:
-                st.toast(message, duration=3)
+                st.toast(message, duration=6)
         return True
     except Exception:
         st.session_state["mc_diag_erreur_premier_evenement"] = True
