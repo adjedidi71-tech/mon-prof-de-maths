@@ -9,6 +9,7 @@ from mathicap_adaptatif import PARTIES_CHAPITRE_1, analyser_bilan, conseil_argum
 from mathicap_competences import competences_par_question
 from mathicap_familles import famille
 from mathicap_tableau_bilan import (CLE_PREMIERES_REPONSES, _html_tableau,
+                                    texte_vides_hors_tableaux,
                                     calculer_bilan, noter_premieres_reponses)
 
 CH = "1. Opérations"
@@ -194,13 +195,14 @@ class TestConseil(unittest.TestCase):
             g = self.joue(n, [(fin,), 0, (fin,), 0])
             p = conseil_argumente(g)[2]
             self.assertEqual(g["statut"], "a_consolider")
-            self.assertIn("c'est assez", p)
-            self.assertIn("la dernière question de 2 problèmes sur 4, "
-                          "il en faut au moins 3", p)
+            self.assertIn("Ta priorité est la dernière question : "
+                          "2 réussies sur 4, il en faut 3.", p)
+            self.assertNotIn("Tu as réussi", p)  # le taux suffit : rien à en dire
         g = self.joue(6, [(4,), 0, (4,), 0, 0])
         p = conseil_argumente(g)[2]
         self.assertEqual(g["statut"], "a_consolider")
-        self.assertIn("il en faut au moins 4", p)
+        self.assertIn("la dernière question : 3 réussies sur 5, il en faut 4.", p)
+        self.assertIn("refais des problèmes, jusqu'à la dernière question", p)
 
     def test_une_derniere_question_ratee_est_toleree(self):
         for n, nb in ((6, 5), (7, 4)):
@@ -220,7 +222,7 @@ class TestConseil(unittest.TestCase):
                          {"total": 4, "bonnes": 2, "suffisant": False})
         self.assertNotIn("Résolution finale", {d["label"] for d in g["difficultes"]})
         self.assertEqual(g["statut"], "a_consolider")
-        self.assertIn("aller au bout", conseil_argumente(g)[2])
+        self.assertIn("la dernière question : 2 réussies sur 4", conseil_argumente(g)[2])
 
     def _points(self, types_rates, types):
         """4 problèmes N8 synthétiques : type de chaque question, questions ratées."""
@@ -254,8 +256,32 @@ class TestConseil(unittest.TestCase):
         g = self.joue(8, [(5,)] * 4)
         p = conseil_argumente(g)[2]
         self.assertEqual(g["statut"], "a_consolider")
-        self.assertIn("la dernière question des problèmes", p)
-        self.assertIn("tu n'as réussi la dernière question d'aucun de tes 4 problèmes", p)
+        self.assertIn("la dernière question : aucune réussie sur 4, il en faut 3", p)
+        self.assertIn("Q1, Q2, Q3 et Q4 sont toujours justes", p)
+
+    def test_cas_d_amor_n7(self):
+        """Capture du 25/12/2026 : conseil court, sans phrase fausse."""
+        e = Eleve(problemes(7, 6))
+        e.verifier(0, faux=(4,))
+        e.ouvrir_correction(1, faux=(2, 3), vides=(4,))
+        for i, faux in ((2, (4,)), (3, ()), (4, (3, 4)), (5, (4,))):
+            e.verifier(i, faux=faux)
+        g = e.groupe()
+        p = conseil_argumente(g)[2]
+        self.assertTrue(p.startswith(
+            "Tu commences bien : dans tes 4 derniers problèmes, Q1 et Q2 sont toujours "
+            "justes. Tu as réussi 12 questions sur 16 : il en faut 13. Ta priorité est "
+            "la dernière question : 1 réussie sur 4, il en faut 3."), p)
+        self.assertTrue(p.endswith("Reste au niveau 7 et fais les 3 exercices ciblés."), p)
+        self.assertEqual(g["stats"]["etapes"]["Résolution finale"], {"total": 5, "bonnes": 1})
+        self.assertIn("1 case vide (○) après une question ratée n'est pas comptée",
+                      texte_vides_hors_tableaux(1))
+
+    def test_debut_reussi_seulement_si_vrai(self):
+        p = conseil_argumente(self.joue(7, [(1, 4), 0, (4,), (4,)]))[2]
+        self.assertNotIn("Tu commences bien", p)
+        p = conseil_argumente(self.joue(7, [(2, 4), 0, (4,), (4,)]))[2]
+        self.assertIn("Q1 est toujours juste.", p)
 
     def test_n9_sans_niveau_10(self):
         for scores in ([0] * 6, [0] * 3, [3] * 6, [(5,)] * 6):
@@ -299,7 +325,7 @@ class TestN6(unittest.TestCase):
     def test_un_sur_quatre_bloque_jusqu_a_trois_sur_quatre(self):
         base = [(0, 4), (2, 4), (3, 4), (4, 4), (0, 4), (1, 1)]
         self.assertEqual(self.groupe(base)["statut"], "a_consolider")
-        self.assertIn("c'est assez. Mais il reste une difficulté",
+        self.assertIn("Ta priorité : « ",
                       conseil_argumente(self.groupe(base))[2])
         # 2/4 après 1/4 ne suffit pas ; 3/4 débloque.
         self.assertEqual(self.groupe(base + [(2, 4), (3, 4), (4, 4), (0, 4), (1, 2)])

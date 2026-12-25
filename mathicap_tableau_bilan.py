@@ -612,6 +612,16 @@ def _activite_n1_n5(series_filtrees, evenements, chapitre, niveau):
     return travailles, consultes
 
 
+def texte_vides_hors_tableaux(n):
+    """Pourquoi le total des étapes est plus petit que la grille (25/12/2026)."""
+    s = "s" if n > 1 else ""
+    return (f"{n} case{s} vide{s} (○) après une question ratée "
+            + ("ne sont pas comptées" if n > 1 else "n'est pas comptée")
+            + " dans ces tableaux : on ne sait pas si tu savais y répondre. "
+            + ("Elles comptent" if n > 1 else "Elle compte")
+            + " quand même comme non réussie" + s + " dans ton score.")
+
+
 def _html_tableau(points):
     recents = points
     if not recents:
@@ -988,6 +998,10 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
              "Erreurs": stats["etapes"][label]["total"] - stats["etapes"][label]["bonnes"]}
             for label in ordre if label in stats["etapes"]
         ], hide_index=True, width="stretch")
+        vides = sum(bool(q.get("hors_difficulte")) for p in g["points"]
+                    for q in p.get("questions_pedagogiques") or [])
+        if vides:
+            st.caption(texte_vides_hors_tableaux(vides))
     elif stats["notions"] and not (g["niveau"] <= 2 and stats["competences"]):
         # N1-N2 : le tableau des opérations, plus précis, suffit (20/12/2026).
         st.markdown("**Réussite selon la notion travaillée**")

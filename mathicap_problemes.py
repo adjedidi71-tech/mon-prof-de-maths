@@ -198,6 +198,36 @@ def _nom(d):
     return d["label"].removeprefix("Notion : ")
 
 
+# Noms courts pour le conseil ; le tableau garde l'intitulé complet.
+NOMS_SIMPLES = {
+    "Quantités et totaux": "de quantités et de totaux",
+    "Restes et écarts": "de restes et d'écarts",
+    "Lots, capacités et partages": "de lots et de partages",
+    "Durées et distances": "de durées et de distances",
+    "Coûts et budgets": "de coûts et de budgets",
+    "Comparaisons et décisions": "de comparaison et de décision",
+}
+
+
+def _enumeration(noms):
+    """« a », « a et b », « a, b et c » ; « les questions » n'est dit qu'une fois."""
+    noms = [nom if i == 0 or not noms[0].startswith("les questions de ")
+            else nom.replace("les questions de ", "de ", 1)
+            for i, nom in enumerate(noms)]
+    return " et ".join(filter(None, [", ".join(noms[:-1]), *noms[-1:]]))
+
+
+def _score(d):
+    b = d["total"] - d["erreurs"]
+    return f"{b} réussie{_s(b)} sur {d['total']}" if b else f"aucune réussie sur {d['total']}"
+
+
+def _designation_simple(d):
+    if d.get("nature") == "famille" and d["label"] in NOMS_SIMPLES:
+        return "les questions " + NOMS_SIMPLES[d["label"]]
+    return _designation(d)
+
+
 def _designation(d):
     if d.get("nature") == "etape":
         return {"Résolution finale": "la dernière question des problèmes",
@@ -236,6 +266,71 @@ def _rappel_a_terminer(g):
             f"{'ils compteront' if n > 1 else 'il comptera'} ensuite.")
 
 
+def _debut_reussi(g):
+    """« Q1 et Q2 » si ces questions sont justes dans TOUS les derniers problèmes."""
+    problemes = [p["questions_pedagogiques"] for p in
+                 [p for p in g["points"] if p.get("questions_pedagogiques")]
+                 [:problemes_conseil(g["niveau"])]]
+    if not all(q["explicite"] for qs in problemes for q in qs):
+        return []
+    reussies = []
+    for numero in range(1, min(len(qs) for qs in problemes)):  # sans la dernière
+        if not all(q["bonne"] for qs in problemes for q in qs if q["numero"] == numero):
+            break
+        reussies.append(f"Q{numero}")
+    return reussies
+
+
+def _conseil_a_consolider(g, bloquantes, surveiller):
+    """Ce qui va bien, la priorité, ce qu'il faut revoir, quoi faire (25/12/2026)."""
+    n, r, finales = g["niveau"], g["recents"], g["dernieres_questions"]
+    nb = problemes_conseil(n)
+    demandees = questions_demandees(r["questions"])
+    faible_taux = r["questions_bonnes"] < demandees
+    phrases = []
+    debut = _debut_reussi(g)
+    if debut:
+        phrases.append(f"Tu commences bien : dans tes {nb} derniers problèmes, "
+                       f"{_enumeration(debut)} {'sont' if len(debut) > 1 else 'est'} "
+                       f"toujours juste{_s(len(debut))}.")
+    ou = "" if debut else f" dans tes {nb} derniers problèmes"
+    if faible_taux:
+        phrases.append(f"Tu as réussi {r['questions_bonnes']} question"
+                       f"{_s(r['questions_bonnes'])} sur {r['questions']}{ou} : "
+                       f"il en faut {demandees}.")
+    elif not debut:
+        phrases.append(f"Tu as réussi {r['questions_bonnes']} questions sur "
+                       f"{r['questions']}{ou}, c'est assez.")
+    a_revoir = [d for d in bloquantes if d["label"] != ETAPE_FINALE][:3]
+    detail = _enumeration([f"{_designation_simple(d)} ({_score(d)})" for d in a_revoir])
+    fin = None
+    if not finales["suffisant"]:
+        b = finales["bonnes"]
+        fin = (f"la dernière question : {b if b else 'aucune'} réussie{_s(b)} sur "
+               f"{finales['total']}, il en faut {finales['total'] - 1}.")
+    if n == 6 and a_revoir:  # en N6, la notion passe avant (exercices ciblés)
+        phrases.append(f"Ta priorité : {detail}.")
+        if fin:
+            phrases.append("Soigne aussi " + fin)
+    elif fin:
+        phrases.append("Ta priorité est " + fin)
+        if a_revoir:
+            phrases.append("Revois aussi "
+                           + _enumeration([_designation_simple(d) for d in a_revoir]) + ".")
+    elif a_revoir:
+        phrases.append(f"Ta priorité : {detail}.")
+    if surveiller:
+        phrases.append(surveiller.strip())
+    suite = "Continue au niveau 9" if n == 9 else f"Reste au niveau {n}"
+    if g.get("cible") and g["chapitre"] == CHAPITRE:
+        suite += " et fais les 3 exercices ciblés."
+    elif fin:
+        suite += " et refais des problèmes, jusqu'à la dernière question."
+    else:
+        suite += " et refais des problèmes."
+    return " ".join(phrases + [suite])
+
+
 def conseil(g):
     """(constat, interprétation, proposition) pour un groupe N6-N9."""
     n, s, r = g["niveau"], g["stats"], g["recents"]
@@ -251,26 +346,22 @@ def conseil(g):
     bloquantes = [d for d in g["difficultes"] if d.get("bloquante", True)]
     signalees = [d for d in g["difficultes"] if not d.get("bloquante", True)]
 
-    def score(d):
-        b = d["total"] - d["erreurs"]
-        return f"{b} réussie{_s(b)} sur {d['total']}"
-
     if g["difficultes"]:
         base = ("Au dernier problème de chaque notion" if n == 6
                 else f"Sur tes {fenetre} derniers problèmes" if evalues >= fenetre
                 else "Sur tes problèmes")
         interpretation = base + " : " + " ; ".join(
-            f"{_designation(d)}, {score(d)}" for d in g["difficultes"][:3]) + "."
+            f"{_designation(d)}, {_score(d)}" for d in g["difficultes"][:3]) + "."
     elif evalues < fenetre:
         interpretation = "Aucune difficulté répétée pour le moment."
     else:
-        interpretation = f"Aucune difficulté répétée sur tes {fenetre} derniers problèmes."
+        interpretation = ("Aucune notion faible pour le moment." if n == 6 else
+                          f"Aucune difficulté répétée sur tes {fenetre} derniers problèmes.")
     surveiller = (" À surveiller : " + ", ".join(
-        f"{_designation(d)} ({score(d)})" for d in signalees[:3]) + "." if signalees else "")
+        f"{_designation_simple(d)} ({_score(d)})" for d in signalees[:3]) + "." if signalees else "")
 
     statut = g["statut"]
-    noms = [_designation(d) for d in bloquantes[:3]]
-    noms = " et ".join(filter(None, [", ".join(noms[:-1]), *noms[-1:]]))
+    noms = _enumeration([_designation_simple(d) for d in bloquantes[:3]])
     if statut == "echantillon_insuffisant":
         reste = fenetre - evalues
         proposition = (f"Continue au niveau {n} : {evalues} problème{_s(evalues)} sur "
@@ -299,29 +390,5 @@ def conseil(g):
             proposition += (" Les réponses rédigées ne sont pas notées "
                             "automatiquement : relis-les avec la correction.")
     else:
-        demandees = questions_demandees(r["questions"])
-        faible_taux = r["questions_bonnes"] < demandees
-        proposition = f"Tu as réussi {recent}"
-        proposition += (f" : il en faut au moins {demandees}. " if faible_taux
-                        else ", c'est assez. ")
-        if not finales["suffisant"]:
-            proposition += (f"{'Il faut aussi' if faible_taux else 'Mais il faut'} savoir "
-                            "aller au bout : tu "
-                            + ("as" if finales["bonnes"] else "n'as")
-                            + " réussi la dernière question "
-                            + (f"de {finales['bonnes']} problème{_s(finales['bonnes'])} "
-                               f"sur {finales['total']}" if finales["bonnes"]
-                               else f"d'aucun de tes {finales['total']} problèmes")
-                            + f", il en faut au moins {finales['total'] - 1}. ")
-        elif bloquantes and not faible_taux:
-            proposition += "Mais il reste une difficulté à retravailler. "
-        proposition += ("Continue au niveau 9" if n == 9
-                        else f"Reste au niveau {n} pour le moment")
-        if bloquantes:
-            proposition += f" et travaille d'abord {noms}."
-        elif not finales["suffisant"]:
-            proposition += " et refais des problèmes, jusqu'à la dernière question."
-        else:
-            proposition += " et refais des problèmes."
-        proposition += surveiller
+        proposition = _conseil_a_consolider(g, bloquantes, surveiller)
     return constat, interpretation, proposition + _rappel_a_terminer(g)

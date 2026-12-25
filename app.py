@@ -4588,6 +4588,9 @@ if est_connecte and st.query_params.get("vue") == "profil":
                 st.markdown("**Mon conseil pour progresser**")
                 st.write(_conseil_profil)
                 st.caption(_interpretation_profil)
+                if "3 exercices ciblés" in _conseil_profil:
+                    st.caption("Les exercices ciblés se lancent dans « Mes séries », "
+                               "avec ce niveau dans le filtre.")
         elif _niveau_filtre is None and _groupes_profil:
             st.caption(
                 "Choisis un niveau précis pour obtenir un conseil de progression "
