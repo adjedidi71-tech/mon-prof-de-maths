@@ -33,6 +33,183 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-25 — Diagnostic N6-N9 allégé et mis en service
+- Document : progression/REGLES_PROGRESSION_DIAGNOSTIC.md (§ 12, § 5.4, § 5.5, § 8.1), POINTS_OUVERTS (D5, D6, D7, D10), FEUILLE_DE_ROUTE (2b), ARCHITECTURE_MODULES, README.
+- Règle ou décision : remplace la fenêtre de 6 problèmes de l'entrée du 24/12. Le reste de cette entrée est gardé.
+- Ancienne formulation : au moins 80 % sur les 6 derniers problèmes ; difficulté répétée à partir de 5 questions et 3 erreurs ; pas de condition sur la dernière question.
+- Nouvelle formulation : N6 = 5 problèmes, 16/20, dernière question juste 4 fois sur 5, règle par notion inchangée ; N7 = 4 problèmes, 13/16 ; N8 et N9 = 4 problèmes, 16/20 ; dernière question juste 3 fois sur 4 ; difficulté répétée = au moins 3 questions du même type, 2 erreurs et 50 % d'erreurs. Conseil plus court : ce qui va bien, la priorité, quoi revoir, quoi faire. Passage rapide refusé.
+- Raison : 6 problèmes étaient trop longs ; la dernière question évite de passer avec les seules questions simples ; avec 4 problèmes, l'ancien seuil de 3 erreurs ne repérait presque plus rien.
+- Validation : Amor, le 25/12/2026, « je suis d'accord » (règles), « oui » (texte du conseil), « oui Retoucher puis fusionner » (fusion).
+- Conséquences code et tests : module `mathicap_problemes.py` ; audit N6-N9 (12 anomalies corrigées, règles inchangées) ; 357 tests réussis ; essai d'Amor sur Streamlit avec la vraie base.
+- Mise en œuvre : faite, PR 29 fusionnée dans `main` le 25/12/2026 (7584604). Point de recul : `sauvegarde/avant-diagnostic-n6-n9-20261224`.
+
+### 2026-12-24 — Diagnostic N6-N9
+- Document : progression/REGLES_PROGRESSION_DIAGNOSTIC.md (§ 12, § 5.4, § 8.1), POINTS_OUVERTS (D5 à D10).
+- Règle ou décision : conseil N6-N9 à ≥ 80 % sur les 6 derniers problèmes, difficultés cherchées sur ces 6 ; première réponse vérifiée comptée, problème incomplet « à terminer », case vide non réussie mais pas signalée après une question ratée ; N6 : 5 notions à tour de rôle, notion jugée sur son dernier problème (2/4 signalé, deux fois bloque ; 0-1/4 bloque jusqu'à un 3/4) ; pas de Défi en N6-N9 ; ciblés N7-N9 = 3 problèmes au même raisonnement.
+- Ancienne formulation : 80 % sur tout l'historique ; difficultés sur 12 problèmes ; correction ouverte = problème écarté ; N6 : notion à 50 % d'erreurs dès 4 questions bloque.
+- Raison : un élève qui baisse doit consolider, un élève qui progresse ne doit pas porter ses erreurs anciennes ; règle simple à expliquer (remplace la pondération).
+- Validation : Amor, le 24/12/2026, « oui tu peux coder », avec une copie de la version actuelle comme point de recul (branche sauvegarde/avant-diagnostic-n6-n9-20261224).
+- Conséquences code et tests : PR 29 (brouillon), non testée par Amor, non fusionnée.
+
+### 2026-12-24 — Pondération abandonnée en N1-N5
+- Document : progression/REGLES_PROGRESSION_DIAGNOSTIC.md (§ 5.4, § 8.1), POINTS_OUVERTS (D5), FEUILLE_DE_ROUTE (2b).
+- Règle ou décision : pas de pondération du diagnostic en N1-N5 ; N6-N9 : question ouverte, à trancher avec leur diagnostic (piste : « tes 20 dernières questions »).
+- Ancienne formulation : principe validé le 3/12 (20 premières ×1, puis jusqu'à ×2 sur 80 questions), formule non validée.
+- Nouvelle formulation : abandonnée en N1-N5 ; le Défi de passage (8/10) permet à un élève qui progresse de passer tout de suite.
+- Raison : servirait rarement (5-6 exercices suffisent), corrige trop peu (8/20 puis 18/20 : 65 % → ~70 %, seuil 80 %), difficile à expliquer.
+- Validation : Amor, le 24/12/2026, « oui ».
+- Conséquences code et tests : aucune (la pondération n'avait jamais été codée).
+
+- 2026-12-24 (soir) — Validé par Amor et mis en œuvre : parenthèses dans « comparer » N5 ; « Rappel » dans les corrections N2 à chiffre caché ; N1 division euclidienne inchangée (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
+
+- 2026-12-24 (soir) — Audit N1-N5 demandé par Amor, mis en œuvre : un Défi raté ne contredit plus des séries déjà suffisantes ; « À surveiller » gardé avec une notion ratée à deux Défis (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
+
+- 2026-12-24 — Demandé par Amor (test) et mis en œuvre : même suite après un Défi raté sur toutes les pages ; taux des séries cité seulement s'il y a des séries classiques (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
+
+- 2026-12-24 — Demandé par Amor (test) et mis en œuvre : entraînement après Défi mélangé, notion réussie à 3/4 de ses questions (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
+
+- 2026-12-23 — VALIDÉ (Amor, maquette) et mis en œuvre : Ma progression écrit les unités (« 14 exercices sur 16 », « 45 questions sur 56 »), l'origine des questions (exercices, Défi avec son résultat) et le détail des exercices enregistrés (Défi, entraînement, ciblés, séries) ; liste des séries : « Exercices ciblés » ; corrections des multiples N1 avec « Rappel : les multiples de k sont les nombres de la table de k » (Amor préfère les corrections qui rappellent le cours).
+
+- 2026-12-23 — VALIDÉ (Amor, après son test) et mis en œuvre : en N1-N5, les 3 exercices ciblés sont mélangés sur les notions à retravailler (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
+
+- 2026-12-23 — VALIDÉ (Amor) et mis en œuvre : exercices mélangés N1-N5 (4 notions par exercice, à tour de rôle), niveau suivant après 2 questions par notion en N1-N2 et 4 en N3-N5, notion faible N1-N2 (0/2 bloque, 1/2 signalé), « Défi rattrapé » (Défi ≥ 60 % + entraînement réussi = niveau validé), 2e échec de suite = Défi après entraînement réussi sur les notions ratées (REGLES_PROGRESSION_DIAGNOSTIC § 11 sexies).
+
+- 2026-12-23 — Mis en œuvre (audit d'Amor) : explications Défi / séries, présentation du Défi, conseil identique Mon profil / Mes séries, correctif exercice similaire division euclidienne (REGLES_PROGRESSION_DIAGNOSTIC § 11 quinquies).
+
+- 2026-12-22 — VALIDÉ (Amor, 1a 2a 3a) et mis en œuvre : notion ratée à deux Défis réussis = entraînement obligatoire pour valider le passage (REGLES_PROGRESSION_DIAGNOSTIC § 11 quinquies).
+
+- 2026-12-22 — Mis en œuvre (test d'Amor) : entraînement facultatif après un Défi réussi ; message de fin aussi quand un exercice d'entraînement est raté (passage maintenu si le Défi est réussi) (REGLES_PROGRESSION_DIAGNOSTIC § 11 quinquies).
+
+- 2026-12-22 — VALIDÉ (Amor) et mis en œuvre : Défi raté → « retente ta chance demain avec un nouveau Défi » ; liste des séries marque les Défis et les entraînements après Défi (REGLES_PROGRESSION_DIAGNOSTIC § 11 quinquies).
+
+### 2026-12-22 — N1-N5 : règle allégée et Défi de passage
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 quinquies.
+- Règle ou décision : « niveau suivant » si 80 % et chaque notion vue dans au moins un exercice (plus de condition de jours) ; Défi de passage par niveau (1 question par notion, réussi à 80 %, un par jour, correction après vérification), qui sert aussi de test de départ.
+- Ancienne formulation : (§ 11 quater, 21/12) 8 questions par notion et 2 jours différents.
+- Raison : critique d'Amor (risque d'ennui : environ 120 exercices et 2 jours par niveau) ; notions presque identiques de N1 à N5.
+- Validation : Amor, le 22/12/2026 (« Oui, ça me convient », puis « je suis tes recommandations » : 1a, 2a, 3a, 4a et règle allégée).
+- Conséquences code et tests : mathicap_defi.py (nouveau), mathicap_adaptatif.py, mathicap_tableau_bilan.py, mathicap_cours_qcm.py, app.py ; test_defi_passage_20261222.py.
+- Mise en œuvre : branche de test (PR #26), à fusionner après le test d'Amor.
+
+### 2026-12-21 — Tirage à tour de rôle d'après l'historique (N1-N5) et 0/0 dans le bilan
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 quater.
+- Règle ou décision : les opérations (N1-N2) et les sous-chapitres (N3-N5) sortent à tour de rôle d'après les séries enregistrées de l'élève (le moins tiré d'abord), même après une reconnexion ; dans « Réussite par opération / par notion », les notions pas encore travaillées apparaissent avec 0/0, dans l'ordre du cours, et le tableau s'affiche en entier.
+- Ancienne formulation : rotation gardée dans la session seulement (repartait à zéro à chaque reconnexion) ; tableau limité aux notions vues, par ordre alphabétique.
+- Raison : test d'Amor du 21/12/2026 (captures N2 : certaines opérations sorties bien plus souvent que d'autres).
+- Validation : demande d'Amor, le 21/12/2026.
+- Conséquences code et tests : app.py, banque_n1_n6.py, banque_n1_competences.py, banque_n2_competences.py, mathicap_tableau_bilan.py ; test_tirage_tour_de_role_20261221.py, test_notions_0_0_20261221.py.
+- Mise en œuvre : branche de test (PR #26), à fusionner après le test d'Amor.
+
+### 2026-12-21 — N1-N5 : couverture du niveau avant « niveau suivant »
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 quater.
+- Règle ou décision : en plus de 80 % sans notion faible bloquante, chaque notion vue sur au moins 8 questions et des exercices sur au moins 2 jours différents ; sinon « niveau à compléter » avec ce qui reste nommé.
+- Ancienne formulation : (§ 11) 20 questions, 80 % et aucune notion faible bloquante suffisaient.
+- Nouvelle formulation : voir § 11 quater.
+- Raison : question d'Amor (8 à 10 exercices suffisent-ils ?) ; la simulation montre un conseil possible dès 5 exercices, avec la moitié des opérations de N1 jamais vues.
+- Validation : Amor, le 21/12/2026 (« je suis tes recommandations » : 1a, 2a, 3a).
+- Conséquences code et tests : mathicap_adaptatif.py, mathicap_tableau_bilan.py ; test_couverture_n1_n5_20261221.py.
+- Mise en œuvre : commit 778dc68 sur la branche de test (PR), à fusionner après le test d'Amor.
+
+### 2026-12-20 — N1-N5 : première réponse de chaque case (après test)
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 ter.
+- Règle ou décision : première réponse de chaque case, vérifiée avant la correction ; symbole ○ pour une case vide ; détail d'un exercice ; sous-titre.
+- Ancienne formulation : (§ 11 bis) une case vide à la première vérification reste non réussie.
+- Nouvelle formulation : voir § 11 ter.
+- Raison : test d'Amor (S2 Ex1 : Q3 et Q4 laissées vides, puis remplies justes avant la correction, comptées fausses).
+- Validation : Amor, le 20/12/2026 (« 1 oui je valide », « les trois … je suis d'accord »).
+- Conséquences code et tests : app.py, mathicap_tableau_bilan.py ; test_avant_correction_n1_n5_20261220.py.
+- Mise en œuvre : commit sur la branche de test (PR #24), à fusionner après le test d'Amor.
+
+### 2026-12-20 — N1-N5 : réponses avant correction, règle intermédiaire, bilan plus clair
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11 bis.
+- Règle ou décision : en N1-N5, les réponses écrites avant l'ouverture de la correction et celles d'une première vérification incomplète comptent (case vide = fausse) ; règle intermédiaire pour la notion faible ; présentation du bilan.
+- Ancienne formulation : exercice exclu dès la correction ouverte ou la vérification incomplète ; toute notion faible bloquait (règle du 20/12 matin).
+- Nouvelle formulation : voir § 11 bis.
+- Raison : questions indépendantes en N1-N5 ; éviter qu'un seul exercice à 2/4 retienne un bon élève.
+- Validation : Amor, le 20/12/2026 (choix a ; points 1a, 1c, 1d, 1e, 1f, 2 « règle intermédiaire », 4, 5 ; 1b choix A).
+- Conséquences code et tests : app.py, mathicap_adaptatif.py, mathicap_tableau_bilan.py ; test_avant_correction_n1_n5_20261220.py.
+- Mise en œuvre : commit db6e4ed sur la branche de test, à fusionner après le test d'Amor.
+
+### 2026-12-20 — Diagnostic N1-N6 : seuil, notions faibles, opérations N1-N2
+- Document : [règles de progression et de diagnostic](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 11.
+- Règle ou décision : conseil seulement à partir de 20 questions autonomes ; notions faibles repérées sur tout l'historique du niveau ; faible = au moins 4 questions et au moins 50 % d'erreurs ; une notion faible empêche le conseil « niveau suivant » ; opérations N1-N2 affichées ; pondération reportée à un lot séparé.
+- Ancienne formulation : (code) conseil dès 10 questions ; notion faible = au moins 5 questions et 3 erreurs, sur les 12 derniers exercices.
+- Nouvelle formulation : voir § 11.
+- Raison : évaluation du 20/12 : une notion réussie 1 fois sur 4 restait cachée et l'appli conseillait de monter (26 cas sur 180) ; texte du conseil contradictoire.
+- Validation : Amor, le 20/12/2026, en suivant les recommandations C1 b, C2 b, C3 a, C4 b, C5 c.
+- Conséquences code et tests : mathicap_adaptatif.py, mathicap_tableau_bilan.py ; test_diagnostic_n1_n6_20261220.py.
+- Mise en œuvre : commit ac1c5dd sur la branche de test, à fusionner après le test d'Amor.
+
+### 2026-12-20 — Tirage N1/N2 : un sac par niveau
+- Document : — (correction de bug).
+- Règle ou décision : N1 et N2 ont chacun leur propre sac de tirage en rotation.
+- Ancienne formulation : clé commune « competences » (KeyError si N1 puis N2 dans la même session).
+- Nouvelle formulation : clés « N1 … » et « N2 … » ; un élément étranger au sac est ignoré.
+- Raison : bug trouvé le 20/12 et reproduit par Amor.
+- Validation : Amor, le 20/12/2026 (« il faut le corriger, vas y », puis « test ok, tu peux fusionner »).
+- Conséquences code et tests : banque_n1_n6.py, banque_n1_competences.py, banque_n2_competences.py ; test_sac_n1_n2_20261220.py.
+- Mise en œuvre : faite (PR #22, 36f9124).
+
+### 2026-12-18 — Reste imposé difficile au N5
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 10, point 6.
+- Règle ou décision : la version facile du reste imposé (3 et 5, reste 2) est au N4 ; le N5 reçoit une version difficile : deux diviseurs à 2 chiffres ayant un diviseur commun, nombres plus grands, bornes variées.
+- Ancienne formulation : N5-EUC-G8 (petits nombres) au N5.
+- Nouvelle formulation : N4-EUC-G14 (facile) au N4, N5-EUC-G12 (difficile) au N5.
+- Raison : test d'Amor du 18/12 (« l'exercice de ce type mais plus difficile n'apparaît pas en N5 »).
+- Validation : Amor, le 18/12/2026, par message dans le projet.
+- Conséquences code et tests : `banque_n5.py` (`euc5_reste_commun_grand`), `test_n5_lot_20261218.py` (PR #20).
+- Mise en œuvre : en test (PR #20)
+
+### 2026-12-18 — Plan du N5 et « trois critères » liés au N4
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 10.
+- Règle ou décision : N5 = 2 calculs + 1 trou à 5 opérations + 1 erreur/comparer ; 5 ou 6 opérations hors trou, crochets ; Distributivité sans N5-DIS-G1 à G3 ; Division euclidienne : diviseur commun, trois nombres dont deux liés, reste imposé ; N4 : trois nombres parfois liés.
+- Ancienne formulation : N5 inchangé depuis le lot 5 (anciens modèles).
+- Nouvelle formulation : voir § 10.
+- Raison : progression N4 → N5 et remarque d'Amor sur les nombres divisibles par trois nombres.
+- Validation : Amor, le 18/12/2026 (« prépare le N5 … », « ok, je verrai les exercices de test »).
+- Conséquences code et tests : `banque_n5.py`, `banque_trous.py`, `banque_n4.py`, `test_n5_lot_20261218.py` (PR #20).
+- Mise en œuvre : en test (PR #20)
+
+### 2026-12-18 — Trou sous 3 formes en N3-N4, nouveaux types au N4
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 9.
+- Règle ou décision : en N3-N4, le trou prend 3 formes à tour de rôle ; N4 : diviseur commun, multiple commun, frise, quotient donné, « trois critères » à bornes variées ; phrase à traduire et enchaînement d'opérations à juger sur exemples.
+- Ancienne formulation : programme de calcul seul en N3-N4 (17/12).
+- Nouvelle formulation : voir § 9.
+- Raison : test d'Amor du 18/12 (programme trop fréquent, doublons et manque de variété en Division euclidienne N4) et comparaison avec le manuel Nathan.
+- Validation : Amor, le 18/12/2026 (« A », « 1, 2, 3 ok », « 4 et 5 … il faut voir les exercices », « ne pas se limiter au plus grand nombre à 3 chiffres »).
+- Conséquences code et tests : `banque_trous.py`, `banque_n4.py`, tests trous et N4 (PR #19).
+- Mise en œuvre : en test (PR #19)
+
+### 2026-12-17 — Questions à trou de N1 à N4 et nombre d'opérations
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 8.
+- Règle ou décision : une question à trou par exercice de calcul (1 opération en N1, 2 en N2, programme de calcul de 3 étapes en N3, de 4 étapes en N4) ; hors trou, 3 ou 4 opérations en N4, 5 ou 6 en N5.
+- Ancienne formulation : « N1 à N3 inchangés, nouveaux styles en N4 et N5 » (même jour, plus tôt).
+- Nouvelle formulation : voir § 8 ; les compétences de N1 à N3 restent, une question à trou s'y ajoute.
+- Raison : test du N4 par Amor (trous jugés hors programme sous forme d'égalité, nombre d'opérations de 3 à 6).
+- Validation : Amor, le 17/12/2026, par messages dans le projet (« ajoute trou a une opération par exercice dans le n1, 2 opérations en n2… », « Nombre d'opérations ; 3,4 en n4 et 5, 6 et plus en n5 », « je suis ta recommandation », programme de calcul).
+- Conséquences code et tests : `banque_trous.py`, `banque_n4.py`, `test_trous_20261217.py` (PR #19).
+- Mise en œuvre : en test (PR #19, branche de test), N5 à faire
+
+### 2026-12-16 — Objectifs N2 à N5 validés
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) § 4 et § 7.
+- Règle ou décision : N2 à N5 validés tels que proposés plus bas (même jour). Réponse « oui » aux 4 questions : N2 = une seule opération par exercice comme en N1, avec plus de difficulté ; N3 à N5 par partie, questions mélangées ; Priorités avec au moins une opération de plus ; anciens N1 et 3 modèles faciles de Distributivité N5 repris en N2 s'ils ont un piège, sinon retirés.
+- Ancienne formulation : entrée « Objectifs des niveaux N1 à N5 » ci-dessous (N2 à N5 proposés).
+- Nouvelle formulation : N2 à N5 validés.
+- Raison : réponse d'Amor.
+- Validation : Amor, le 16/12/2026, par message dans le projet (« En N2, une seule opération par exercice, comme en N1 >> avec + de difficulté. oui pour les 4 questions »).
+- Conséquences code et tests : lot N2 (écarts E1 à E4 et E6), puis petit lot N3 à N5 (E5).
+- Mise en œuvre : à faire
+
+### 2026-12-16 — Objectifs des niveaux N1 à N5 (N1 validé, N2 à N5 proposés)
+- Document : [objectifs N1 à N5](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) (nouveau).
+- Règle ou décision : N1 = une compétence par exercice (10 compétences), au plus 2 opérations du même type (Priorités : 2 différentes), entiers < 100 et décimaux à 1 chiffre, pas de Distributivité, une courte méthode dans chaque correction (« chaque chiffre se décale de N rangs », « on divise sans la virgule »). Proposé : N2 = la même compétence avec un piège ; N3 = deux opérations différentes ; N4 = calcul composé court ; N5 = calcul composé long avec crochets ; Priorités toujours au moins une opération de plus ; statistique par compétence en N1 et N2, par partie de N3 à N5.
+- Ancienne formulation : référentiel N1 à N9 § 2 (grille) et règle du 5/12 (questions mélangées de N1 à N5).
+- Nouvelle formulation : voir le document ; la grille du 2/12 est conservée et précisée, la règle du 5/12 reste valable de N3 à N5.
+- Raison : demande d'Amor du 16/12 (fixer les objectifs pour planifier le travail et garder une progression nette entre niveaux).
+- Validation : N1 validé par Amor les 7/12 et 16/12/2026 (test Streamlit) ; N2 à N5 **non validés**.
+- Conséquences code et tests : écarts E1 à E6 listés dans le document ; lot N2 puis petit lot N3 à N5, après validation.
+- Mise en œuvre : N1 faite (PR #13, `main` 6a40ef1) · N2 à N5 à faire
+
 ### 2026-12-03 — Pondération : principe confirmé, formule à proposer
 - Document : [règles de progression](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) § 5.4 ; [points ouverts](POINTS_OUVERTS.md) D5.
 - Règle ou décision : le principe (×1 sur les 20 premières questions, coefficient croissant jusqu'à ×2 dans une fenêtre de 80, fenêtre glissante, historique conservé) est confirmé ; la formule exacte n'est pas validée.
