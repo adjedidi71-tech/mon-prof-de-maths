@@ -713,7 +713,7 @@ def generer_modele_p9_m38(seed=None):
                  f"On enlève les {plus} kg de plus de l'équipe bleue : {total} − {plus} = {total - plus} kg."),
                 ("Récolte de l'équipe rouge", rouge, "kg", "L",
                  f"On compte en parts égales : 1 part pour la rouge, 1 pour la bleue et {fois} pour la verte, "
-                 f"soit {parts} parts.\n\n{total - plus} ÷ {parts} = {rouge} kg (réponse 1)."),
+                 f"soit {parts} parts.\n\n{total - plus} kg (réponse 1) : {total - plus} ÷ {parts} = {rouge} kg."),
                 ("Récolte de l'équipe bleue", rouge + plus, "kg", "Q", f"{rouge} + {plus} = {rouge + plus} kg."),
                 ("Récolte de l'équipe verte", fois * rouge, "kg", "Q",
                  f"{fois} × {rouge} = {fois * rouge} kg.\n\n"

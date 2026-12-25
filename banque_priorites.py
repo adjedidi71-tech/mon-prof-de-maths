@@ -12017,10 +12017,10 @@ def _n9_v2_reviser(ex):
             if ca!=cb and ('A' if ca>cb else 'B')==chosen and abs(ca-cb)<=140:break
         else:raise ValueError(mid+' choix du chemin impossible')
         qs[5]=_n9_v2_change_challenge('Après ces changements, combien de pièces de plus le meilleur chemin permet-il de conserver ? Explique au brouillon quel chemin donne ce résultat.',
-          f'le chemin A comporte désormais un péage de {_nf(toll)} pièces. Sur le chemin B, le joueur trouve {_nf(coffers)} coffre'+('s' if coffers>1 else '')+f' supplémentaire'+('s' if coffers>1 else '')+f' de {_nf(gain)} pièces chacun et doit obligatoirement ouvrir tous les coffres supplémentaires. Pour cela, il achète un outil coûtant {_nf(tool)} pièces.')
+          f'le chemin A comporte désormais un péage de {_nf(toll)} pièces. Sur le chemin B, le joueur trouve '+(f'{_nf(coffers)} coffres supplémentaires de {_nf(gain)} pièces chacun et doit obligatoirement ouvrir tous les coffres supplémentaires.' if coffers>1 else f'1 coffre supplémentaire de {_nf(gain)} pièces, qu’il doit obligatoirement ouvrir.')+f' Pour cela, il achète un outil coûtant {_nf(tool)} pièces.')
         ans[5]=abs(ca-cb);labels[5]='Avantage du chemin choisi'
-        b[5]=(f'Chemin A : {_nf(ra)} − {_nf(toll)} = {_nf(ca)} pièces (réponse 2).\n'
-              f'Chemin B : {_nf(rb)} + {_nf(coffers)} × {_nf(gain)} − {_nf(tool)} = {_nf(cb)} pièces (réponse 3).\n'
+        b[5]=(f'Chemin A : {_nf(ra)} pièces (réponse 2), puis {_nf(ra)} − {_nf(toll)} = {_nf(ca)} pièces.\n'
+              f'Chemin B : {_nf(rb)} pièces (réponse 3), puis {_nf(rb)} + {_nf(coffers)} × {_nf(gain)} − {_nf(tool)} = {_nf(cb)} pièces.\n'
               f'Écart : {_nf(max(ca,cb))} − {_nf(min(ca,cb))} = {_nf(abs(ca-cb))} pièces.\n'
               f'**Le chemin {_nf("A" if ca>cb else "B")} est le plus avantageux.**')
     elif mid=='P8-M05':
@@ -12104,7 +12104,7 @@ def _n9_v2_reviser(ex):
         b[3]=(f'Cristaux utilisables : {_nf(stock)} − {_nf(reserve)} = {_nf(stock-reserve)}.\n'
               f'{_nf(stock-reserve)} ÷ {_nf(equip)} = {_nf((stock-reserve)//equip)}, reste {_nf((stock-reserve)%equip)}.\n'
               f'Il y a {_nf(initial)} aventuriers : il achète **{_nf(qty)} équipements** au maximum.')
-        b[4]=f'{_nf(stock)} − {_nf(qty)} × {_nf(equip)} = {_nf(ans[4])} cristaux (réponse 3).'
+        b[4]=(f'{_nf(qty)} équipement'+('s' if qty>1 else '')+f' (réponse 3) : {_nf(stock)} − {_nf(qty)} × {_nf(equip)} = {_nf(ans[4])} cristaux.')
         # 25/12/2026 (Amor) : un seul type de mission, plus de mélange d'offres.
         params=None
         for _ in range(1200):

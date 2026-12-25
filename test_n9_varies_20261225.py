@@ -404,6 +404,31 @@ class TestRetouchesDuTestDAmor(unittest.TestCase):
             self.assertIn("**Nouveau défi :** le fournisseur B ne dispose que de quatre paquets.", enonce)
             self.assertNotIn("nouveau défi seulement", enonce)
 
+    def test_aventure_un_seul_coffre_au_singulier(self):
+        vus = set()
+        for graine in range(80):
+            ex = banque.generer_modele_p8_jeu_video(seed=graine)
+            defi = re.search(r"\*\*Nouveau défi :\*\* (.*)", ex["enonce"])[1]
+            nombre = int(re.search(r"trouve (\d+) coffre", defi)[1])
+            vus.add(nombre)
+            if nombre == 1:
+                self.assertRegex(defi, r"1 coffre supplémentaire de \d+ pièces, qu’il doit obligatoirement ouvrir\.")
+                self.assertNotIn("coffres", defi)
+            else:
+                self.assertIn("coffres supplémentaires de", defi)
+        self.assertEqual(vus, {1, 2, 3})
+
+    def test_reponse_reprise_citee_avec_sa_valeur(self):
+        """« 354 kg (réponse 1) : 354 ÷ 6 = 59 kg » : le renvoi suit la valeur de cette réponse."""
+        for modele in ("p9_m38", "p8_jeu_video", "p9_cristaux"):
+            for graine in range(40):
+                ex = getattr(banque, f"generer_modele_{modele}")(seed=graine)
+                texte = re.sub(r"(?<=\d)[ \u202f\xa0](?=\d{3})", "", ex["correction"])
+                renvois = re.findall(r"(\d+) \w+ \(réponse (\d)\)", texte)
+                self.assertTrue(renvois)
+                for valeur, numero in renvois:
+                    self.assertEqual(int(valeur), ex["champs_reponse"][int(numero) - 1]["attendu"], (modele, graine))
+
     def test_journal_reponse_4_calcule_chaque_imprimante(self):
         for graine in range(60):
             ex = banque.generer_modele_p9_m29(seed=graine)

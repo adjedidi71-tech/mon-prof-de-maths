@@ -7,6 +7,7 @@ import banque_priorites as banque
 import mathicap_problemes as mp
 from mathicap_adaptatif import conseil_argumente, questions_pedagogiques
 from mathicap_competences import competences_par_question
+from mathicap_familles import famille
 from mathicap_tableau_bilan import noter_premieres_reponses, CLE_PREMIERES_REPONSES
 from test_diagnostic_n6_n9_20261224 import Eleve, problemes
 
@@ -76,17 +77,42 @@ class TestCiblesEtConseil(unittest.TestCase):
             self.assertEqual(g["cible"]["etape"], "Résolution finale")
             self.assertIn("Ta priorité est la dernière question", conseil_argumente(g)[2])
 
-    def test_relance_avec_de_nouveaux_modeles(self):
+    @staticmethod
+    def _relances(d, nombre):
+        """(source, 3 ciblés, 3 ciblés de la relance) pour chaque modèle du niveau."""
+        candidats = banque.generer_exercices_priorites(d, nombre)
+        for source in candidats:
+            a = mp.modeles_cibles(source, "Résolution finale", candidats)
+            b = mp.modeles_cibles(source, "Résolution finale",
+                                  banque.generer_exercices_priorites(d, nombre),
+                                  recents=[e["id"] for e in a] + [source["id"]])
+            yield source, a, b
+
+    def test_relance_avec_de_nouveaux_modeles_n7_n8(self):
         repris = total = 0
-        for d, nombre in ((1, 26), (2, 24), (3, 33)):
-            candidats = banque.generer_exercices_priorites(d, nombre)
-            for source in candidats:
-                a = [e["id"] for e in mp.modeles_cibles(source, "Résolution finale", candidats)]
-                b = [e["id"] for e in mp.modeles_cibles(
-                    source, "Résolution finale", candidats, recents=a + [source["id"]])]
-                repris += len(set(a) & set(b))
+        for d, nombre in ((1, 26), (2, 24)):
+            for _, a, b in self._relances(d, nombre):
+                repris += len({e["id"] for e in a} & {e["id"] for e in b})
                 total += 3
         self.assertLess(repris / total, .4)
+
+    def test_relance_n9_meme_raisonnement_autres_nombres(self):
+        """Choix d'Amor du 25/12/2026 : au N9, la relance garde le raisonnement.
+
+        Les mêmes problèmes peuvent revenir, mais avec d'autres nombres.
+        """
+        identiques = repris = 0
+        for source, a, b in self._relances(3, 33):
+            if famille(source["id"]) != "F8":  # un seul modèle dans cette famille
+                self.assertEqual({famille(e["id"]) for e in b}, {famille(source["id"])},
+                                 source["id"])
+            avant = {e["id"]: e["enonce"] for e in a}
+            for e in b:
+                if e["id"] in avant:
+                    repris += 1
+                    identiques += e["enonce"] == avant[e["id"]]
+        self.assertGreater(repris, 0)
+        self.assertLess(identiques / repris, .05)
 
     def test_plus_de_trois_notions_faibles_annoncees(self):
         e = Eleve(problemes(6, 5))
