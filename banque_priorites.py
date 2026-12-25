@@ -11922,8 +11922,9 @@ def _n9_v2_update(ex,questions=None,bodies=None,answers=None,labels=None,prepend
         fragments.append('\n\n'.join(parts))
     out['correction']='\n\n'.join(fragments)
     if out.get('id') == 'P9-M22':
-        out['correction'] = re.sub(r'\b1 tirages? supplémentaires\b',
-                                   '1 tirage supplémentaire', out['correction'])
+        for cle in ('enonce', 'correction'):
+            out[cle] = re.sub(r'\b1 tirages? supplémentaires\b',
+                              '1 tirage supplémentaire', out[cle])
     out['mathicap_revision_n9']='relecture-pedagogique-20261122'
     return out
 

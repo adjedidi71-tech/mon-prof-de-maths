@@ -320,6 +320,13 @@ class TestReecritures(unittest.TestCase):
                 self.assertNotIn("€", ex["enonce"] + ex["correction"])
                 self.assertEqual((champ["attendu"], champ["unite"]), (k, "colis"))
 
+    def test_accord_d_un_seul_tirage(self):
+        textes = [ex["enonce"] + ex["correction"] for ex in
+                  (banque.generer_modele_p9_m22(seed=g) for g in range(TIRAGES))]
+        self.assertTrue(any("1 tirage supplémentaire au" in t for t in textes))
+        for t in textes:
+            self.assertNotRegex(t, r"(?<!\d)1 tirages? supplémentaires")
+
     def test_ancienne_question_5_encore_reconnue(self):
         ex = banque.generer_modele_p9_bibliotheque(seed=1)
         ex["champs_reponse"][4]["libelle"] = "Coût minimal de commande"
