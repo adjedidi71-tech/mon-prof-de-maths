@@ -39,6 +39,7 @@ Exemple de parcours technique : l'élève choisit « 1. Opérations », niveau 4
 | Diagnostic | `mathicap_diagnostic.py` | Premier événement pédagogique immuable par exercice |
 | Diagnostic | `mathicap_competences.py` | Annotations de compétences des 76 modèles N7–N9 |
 | Diagnostic | `mathicap_tableau_bilan.py` | Tableau « Mon bilan de compétences » (lecture seule) |
+| Diagnostic | `mathicap_problemes.py` | Règles et conseil des niveaux 6 à 9 : derniers problèmes, dernière question, notions N6, exercices ciblés |
 | Diagnostic | `mathicap_adaptatif.py` | Regroupement des champs en questions, difficultés répétées, conseil de passage |
 
 Pages présentes mais **sans contenu** : « Fiches de révision », « Évaluations », « Mon Prof IA » (message « en préparation »).

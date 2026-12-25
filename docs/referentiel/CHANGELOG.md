@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-25 — Diagnostic N6-N9 allégé et mis en service
+- Document : progression/REGLES_PROGRESSION_DIAGNOSTIC.md (§ 12, § 5.4, § 5.5, § 8.1), POINTS_OUVERTS (D5, D6, D7, D10), FEUILLE_DE_ROUTE (2b), ARCHITECTURE_MODULES, README.
+- Règle ou décision : remplace la fenêtre de 6 problèmes de l'entrée du 24/12. Le reste de cette entrée est gardé.
+- Ancienne formulation : au moins 80 % sur les 6 derniers problèmes ; difficulté répétée à partir de 5 questions et 3 erreurs ; pas de condition sur la dernière question.
+- Nouvelle formulation : N6 = 5 problèmes, 16/20, dernière question juste 4 fois sur 5, règle par notion inchangée ; N7 = 4 problèmes, 13/16 ; N8 et N9 = 4 problèmes, 16/20 ; dernière question juste 3 fois sur 4 ; difficulté répétée = au moins 3 questions du même type, 2 erreurs et 50 % d'erreurs. Conseil plus court : ce qui va bien, la priorité, quoi revoir, quoi faire. Passage rapide refusé.
+- Raison : 6 problèmes étaient trop longs ; la dernière question évite de passer avec les seules questions simples ; avec 4 problèmes, l'ancien seuil de 3 erreurs ne repérait presque plus rien.
+- Validation : Amor, le 25/12/2026, « je suis d'accord » (règles), « oui » (texte du conseil), « oui Retoucher puis fusionner » (fusion).
+- Conséquences code et tests : module `mathicap_problemes.py` ; audit N6-N9 (12 anomalies corrigées, règles inchangées) ; 357 tests réussis ; essai d'Amor sur Streamlit avec la vraie base.
+- Mise en œuvre : faite, PR 29 fusionnée dans `main` le 25/12/2026 (7584604). Point de recul : `sauvegarde/avant-diagnostic-n6-n9-20261224`.
+
 ### 2026-12-24 — Diagnostic N6-N9
 - Document : progression/REGLES_PROGRESSION_DIAGNOSTIC.md (§ 12, § 5.4, § 8.1), POINTS_OUVERTS (D5 à D10).
 - Règle ou décision : conseil N6-N9 à ≥ 80 % sur les 6 derniers problèmes, difficultés cherchées sur ces 6 ; première réponse vérifiée comptée, problème incomplet « à terminer », case vide non réussie mais pas signalée après une question ratée ; N6 : 5 notions à tour de rôle, notion jugée sur son dernier problème (2/4 signalé, deux fois bloque ; 0-1/4 bloque jusqu'à un 3/4) ; pas de Défi en N6-N9 ; ciblés N7-N9 = 3 problèmes au même raisonnement.

@@ -50,7 +50,7 @@ Statuts : **proposé** · **validé** · **en cours de mise en œuvre** · **obs
 
 | Document | Rôle et contenu | Statut | Version · date | Liens |
 |---|---|---|---|---|
-| [Règles de progression, diagnostic autonome et conseils](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) | Indicateurs « Exercices travaillés » et « Réussite autonome », seuils (20 questions, 80 %), pondération, difficultés répétées, entraînement ciblé, suppression de séries, écarts avec le code | Mixte : validé + 6 points à confirmer · en cours de mise en œuvre | 1.0 · 3/12/2026 | Feuille de route étape 2, points ouverts D5–D10 |
+| [Règles de progression, diagnostic autonome et conseils](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) | Indicateurs « Exercices travaillés » et « Réussite autonome », seuils (20 questions, 80 %), Défi de passage N1-N5, règles N6-N9 (§ 12), difficultés répétées, entraînement ciblé, suppression de séries, écarts avec le code | Mixte : validé + 2 points à confirmer (D8, D9) · N1-N9 du chapitre 1 mis en œuvre | 1.1 · 25/12/2026 | Feuille de route étape 2, points ouverts D5–D10 |
 
 ### C. Références techniques
 

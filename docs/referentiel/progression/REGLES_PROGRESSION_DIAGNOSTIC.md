@@ -3,7 +3,7 @@
 | Champ | Valeur |
 |---|---|
 | Statut | **Mixte** : contient des règles **validées**, des règles **à confirmer** et des **constats de code**. Chaque règle porte son statut dans le texte (« Règle validée », « Point à confirmer », « Le code actuel… »). |
-| Version | 1.0 |
+| Version | 1.1 (25/12/2026 : § 12, règles N6-N9 en vigueur) |
 | Date | 3 décembre 2026 (« État des décisions et du code examiné au 3 décembre 2026 ») |
 | Origine | Document d'Amor, transmis dans le projet le 3 décembre 2026 avec la consigne « prends note, ne change rien ». Copié ici **sans modification du texte**. |
 | Rôle | Fait autorité pour : « Ma progression », « Exercices travaillés », « Réussite autonome », diagnostic, conseil de passage, difficultés répétées, entraînement ciblé, suppression de séries |
@@ -194,7 +194,7 @@ Le but est de ne pas laisser les toutes premières difficultés pénaliser indé
 
 **Formule exacte à confirmer :** une progression linéaire du coefficient a été évoquée, mais la formule mathématique précise n'a pas été explicitement validée. Claude ne doit pas choisir seul une formule définitive. Il doit comparer la règle validée avec le stockage actuel et présenter la formule qu'il propose.
 
-**Décision du 24/12/2026 (Amor) : pondération abandonnée en N1-N5.** Le Défi de passage répond mieux au même besoin : un élève qui progresse passe avec 8/10 au Défi, sans attendre que ses erreurs anciennes pèsent moins. La pondération aurait peu servi (5 à 6 exercices suffisent déjà pour le niveau suivant par les séries) et corrigé trop peu (ex. 8/20 puis 18/20 : 65 % sans pondération, environ 70 % avec, seuil 80 %). Elle est aussi difficile à expliquer à un élève. Aucun code n'est changé. Si le taux de *Ma progression* gêne un jour, une règle simple sera préférée (ex. « tes 20 dernières questions : 90 % »). **N6-N9 : question ouverte**, à trancher avec leur diagnostic (pas de Défi à ces niveaux), de préférence avec la même règle simple plutôt que des coefficients. *Tranché le 24/12/2026 (nuit) : conseil sur les 6 derniers problèmes, sans coefficients (§ 12).*
+**Décision du 24/12/2026 (Amor) : pondération abandonnée en N1-N5.** Le Défi de passage répond mieux au même besoin : un élève qui progresse passe avec 8/10 au Défi, sans attendre que ses erreurs anciennes pèsent moins. La pondération aurait peu servi (5 à 6 exercices suffisent déjà pour le niveau suivant par les séries) et corrigé trop peu (ex. 8/20 puis 18/20 : 65 % sans pondération, environ 70 % avec, seuil 80 %). Elle est aussi difficile à expliquer à un élève. Aucun code n'est changé. Si le taux de *Ma progression* gêne un jour, une règle simple sera préférée (ex. « tes 20 dernières questions : 90 % »). **N6-N9 : question ouverte**, à trancher avec leur diagnostic (pas de Défi à ces niveaux), de préférence avec la même règle simple plutôt que des coefficients. *Tranché le 24/12/2026 (nuit) : conseil sur les derniers problèmes, sans coefficients ; 5 en N6 et 4 en N7-N9 depuis le 25/12/2026 (§ 12).*
 
 ### 5.5. Niveaux 7 à 9 : les problèmes doivent être traités comme des blocs
 
@@ -212,6 +212,8 @@ Repères de structure de la banque actuellement validés :
 - niveaux 8 et 9 : 5 questions par problème.
 
 À titre de conséquence, six problèmes complets représentent 24 questions au niveau 7 et 30 questions aux niveaux 8 et 9. Ce calcul ne transforme pas le seuil de six problèmes en décision validée.
+
+**Tranché le 25/12/2026 (Amor) :** 5 problèmes en N6, 4 en N7, N8 et N9 (§ 12).
 
 ### 5.6. Pas de passage automatique
 
@@ -320,9 +322,9 @@ Les points suivants ressortent de la comparaison avec la branche `main` examiné
 
 ### 8.1. Points à ne pas laisser passer
 
-1. **Pondération absente :** le calcul actuellement codé ne respecte pas encore la règle validée de pondération sur 80 questions. *24/12/2026 : écart levé en N1-N5, la pondération y est abandonnée (§ 5.4) ; en N6-N9, remplacée par le calcul sur les 6 derniers problèmes (§ 12, PR 29 non fusionnée).*
+1. **Pondération absente :** le calcul actuellement codé ne respecte pas encore la règle validée de pondération sur 80 questions. *24/12/2026 : écart levé en N1-N5, la pondération y est abandonnée (§ 5.4) ; en N6-N9, remplacée par le calcul sur les derniers problèmes (§ 12, PR 29 fusionnée le 25/12/2026).*
 2. **Seuil de 20 questions :** le code applique actuellement 10 questions aux niveaux 1 à 6, alors que le seuil retrouvé comme validé est de 20 questions pour établir un diagnostic.
-3. **Six problèmes :** le code exige six problèmes complets aux niveaux 7 à 9, mais le choix final entre cinq et six n'est pas établi.
+3. **Six problèmes :** le code exige six problèmes complets aux niveaux 7 à 9, mais le choix final entre cinq et six n'est pas établi. *25/12/2026 : tranché, 4 problèmes en N7-N9 et 5 en N6 (§ 12).*
 4. **Première vérification incomplète :** vérifier si le verrouillage du premier événement est trop strict par rapport à la règle de première vérification complète.
 5. **Difficulté répétée :** distinguer la règle validée (ne pas proposer d'entraînement ciblé sans difficulté répétée) des seuils numériques actuellement présents dans le code.
 6. **Réponses rédigées :** ne pas les noter automatiquement ; clarifier leur rôle exact dans le décompte d'un problème complet.
@@ -442,17 +444,29 @@ Validé par Amor le 23/12/2026 (« je suis d'accord pour ce lot tel que décrit 
 - 24/12 soir (réponses d'Amor à l'audit) : N5 « comparer » écrit avec des parenthèses (plus de crochets sans rien d'emboîté ; les crochets restent dans les autres questions N5) ; N2 divisibilité à chiffre caché : correction ouverte par « Rappel : un nombre est divisible par 3 (ou 9) si la somme de ses chiffres est divisible par 3 (ou 9). » ; N1 division euclidienne inchangée.
 - 24/12 soir : pondération du diagnostic abandonnée en N1-N5 (Défi de passage à la place), N6-N9 ouverts (§ 5.4).
 
-## 12. Diagnostic des niveaux 6 à 9 (24 décembre 2026)
+## 12. Diagnostic des niveaux 6 à 9 (24 et 25 décembre 2026)
 
-**Statut : validé par Amor le 24/12/2026 (« oui tu peux coder »). Codé dans la PR 29 (brouillon), pas encore testé par Amor ni fusionné.** Point de recul demandé par Amor : la branche `sauvegarde/avant-diagnostic-n6-n9-20261224` (main au commit c4ba5d5) garde la version précédente ; elle ne doit jamais être modifiée.
+**Statut : en vigueur.** Règles validées par Amor le 24/12/2026 (« oui tu peux coder »), allégées le 25/12/2026 (« je suis d'accord »). PR 29 fusionnée dans `main` le 25/12/2026 (7584604), après un audit et l'essai d'Amor sur Streamlit. Point de recul demandé par Amor : la branche `sauvegarde/avant-diagnostic-n6-n9-20261224` (main au commit c4ba5d5) garde la version précédente ; elle ne doit jamais être modifiée.
 
 Règles avant ce lot (constatées dans le code) : N6 = 20 questions, 80 % sur tout l'historique, une notion à 50 % d'erreurs ou plus dès 4 questions bloque ; N7-N9 = 6 problèmes entièrement remplis et 20 questions, 80 % sur tout l'historique, difficulté répétée cherchée dans les 12 derniers problèmes (au moins 3 erreurs et 50 % ou plus, sur 5 questions ou plus). Correction ouverte avant de vérifier : problème non compté.
 
-1. **Conseil sur les 6 derniers problèmes.** Le niveau suivant est conseillé avec au moins 80 % sur les 6 derniers problèmes. Les difficultés sont cherchées sur ces 6 problèmes (au lieu des 12). L'historique complet reste conservé et affiché. La règle marche dans les deux sens. *Exemple :* 38/40 sur 10 problèmes puis 8/16 sur les 4 suivants donnait 46/56 = 82 % (niveau suivant) ; avec la nouvelle règle, 16/24 sur les 6 derniers = 67 % : l'élève consolide. Un élève qui réussit ses 6 premiers problèmes reçoit le conseil tout de suite. Ce choix tient lieu de « règle simple » sur les résultats récents (voir § 5.4) : pas de coefficients.
+1. **Conseil sur les derniers problèmes évalués** (25/12/2026 ; remplace la fenêtre de 6 problèmes validée la veille, jugée trop longue). Le taux, la dernière question et les difficultés se calculent sur la même fenêtre. L'historique complet reste conservé et affiché.
+
+   | Niveau | Derniers problèmes | Réussite | Dernière question juste | Ce qui bloque aussi |
+   |---|---|---|---|---|
+   | N6 | 5 | 16/20 | 4 problèmes sur 5 | une notion pas encore vue, ou non acquise (point 3) |
+   | N7 | 4 | 13/16 | 3 problèmes sur 4 | une difficulté répétée |
+   | N8 et N9 | 4 | 16/20 | 3 problèmes sur 4 | une difficulté répétée |
+
+   - **Dernière question** : elle empêche de passer en ne réussissant que les questions simples. Une case vide ou illisible n'est pas une dernière question juste. *Exemple :* en N8, 4 questions sur 5 dans chaque problème donnent 16/20, mais si les 4 dernières questions sont ratées, l'élève reste en N8.
+   - **Difficulté répétée (N7-N9)** : sur ces 4 problèmes, au moins 3 questions du même type de tâche, au moins 2 erreurs et au moins 50 % d'erreurs. Les types suivent les annotations relues le 1/12/2026 (`mathicap_competences`).
+   - Le début ou le milieu des problèmes souvent raté est signalé (« À surveiller ») sans bloquer (choix de codage signalé à Amor le 25/12).
+   - Les résultats récents priment, sans coefficients (voir § 5.4).
 2. **Réponses comptées.** On compte la première réponse vérifiée de chaque question (comme en N1-N5). Un problème incomplet sans correction ouverte reste « à terminer » et n'entre pas dans le calcul. Quand la correction est ouverte, le problème compte : une case vide compte comme non réussie dans le taux, mais elle n'est pas comptée comme une difficulté si elle suit une question ratée. *Exemple :* Léo rate Q1 et laisse Q2 à Q4 vides : 0/4, mais seule Q1 est signalée. Un élève qui ne fait que les questions faciles ne peut donc pas passer (2 justes + 2 vides = 50 % par problème). L'ancienne règle « correction ouverte = problème écarté » n'est pas gardée.
 3. **N6 : notions à tour de rôle.** Les 5 notions passent avant qu'une revienne (au moins un problème par notion). Chaque notion est jugée sur son **dernier problème** : 3/4 ou 4/4 = bon ; 2/4 = signalé, et bloque s'il se répète deux fois de suite ; 0 ou 1/4 = bloque jusqu'à la réussite d'un nouveau problème sur cette notion (3/4), par exemple un exercice ciblé.
 4. **Pas de Défi en N6-N9.** Avec 3 problèmes, un bon élève pourrait échouer à cause d'un seul énoncé mal compris.
-5. **Exercices ciblés N7-N9** : 3 problèmes au contexte différent mais au même raisonnement (familles de `mathicap_familles`) ; si la banque n'en a pas assez, le raisonnement le plus proche (cas connu : N9 « durées et distances » n'a qu'un modèle).
+5. **Exercices ciblés N7-N9** : la dernière question est travaillée d'abord si elle bloque ; 3 problèmes au contexte différent mais au même raisonnement (familles de `mathicap_familles`) ; si la banque n'en a pas assez, le raisonnement le plus proche (cas connu : N9 « durées et distances » n'a qu'un modèle). Une relance propose d'abord des problèmes que l'élève n'a pas faits récemment.
 6. **Anciennes séries** : leurs réponses restent comptées à l'ancienne façon (les nouvelles portent le marqueur `mathicap_premieres_reponses_n6_n9_v1`), mais le conseil suit la nouvelle règle.
-7. **Non retenu** : un entraînement supplémentaire près de 80 % (le seuil ne serait plus clair). **Limites connues** : une erreur en Q1 peut rendre Q2 fausse avec une bonne méthode, l'appli ne le voit pas.
-8. Inchangé : le passage reste un conseil ; en N9, « critères atteints » (pas de N10).
+7. **Texte du conseil** (accepté par Amor le 25/12/2026) : ce qui va bien, la priorité, ce qu'il faut revoir, quoi faire. *Exemple :* « Tu commences bien : dans tes 4 derniers problèmes, Q1 et Q2 sont toujours justes. Tu as réussi 12 questions sur 16 : il en faut 13. Ta priorité est la dernière question : 1 réussie sur 4, il en faut 3. Revois aussi les questions de lots et de partages. Reste au niveau 7 et fais les 3 exercices ciblés. » Sous le tableau des étapes, une note explique les cases vides non comptées. Le filtre « Avancement » de « Mes séries » ne change ni le bilan ni le conseil.
+8. **Non retenu** : un passage rapide (refusé par Amor le 25/12/2026) ; un entraînement supplémentaire près de 80 % (le seuil ne serait plus clair). **Limites connues** : une erreur en Q1 peut rendre Q2 fausse avec une bonne méthode, l'appli ne le voit pas ; un problème terminé plus tard garde la date de sa première vérification et peut donc ne pas entrer dans les derniers problèmes.
+9. Inchangé : le passage reste un conseil ; en N9, « Bravo, tu as réussi le niveau 9, le dernier du chapitre » (pas de N10).
