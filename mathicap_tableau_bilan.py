@@ -6,6 +6,7 @@ Les tentatives anciennes / partielles / après correction sont exclues du score.
 
 from html import escape
 from mathicap_diagnostic import premier_bilan, valeur_renseignee
+from mathicap_problemes import suit_la_regle
 from mathicap_saisie import (groupes_questions, statuts_champs,
                              statuts_questions, JUSTE, INVALIDE, MANQUANT)
 
@@ -25,11 +26,15 @@ NIVEAU_MAX_AVANT_CORRECTION = 5
 
 
 def avant_correction_admis(exercice):
-    """Vrai si les réponses écrites avant la correction comptent (N1-N5, ch. 1)."""
+    """Vrai si les réponses écrites avant la correction comptent (ch. 1).
+
+    N1-N5 : toujours. N6-N9 : séries créées depuis le lot du 24/12/2026.
+    """
     return (isinstance(exercice, dict)
             and exercice.get("mathicap_chapitre") == CHAPITRE_AVANT_CORRECTION
             and type(exercice.get("mathicap_niveau")) is int
-            and 1 <= exercice["mathicap_niveau"] <= NIVEAU_MAX_AVANT_CORRECTION
+            and (1 <= exercice["mathicap_niveau"] <= NIVEAU_MAX_AVANT_CORRECTION
+                 or suit_la_regle(exercice))
             and exercice.get("reponse_attendue") is None
             and bool(exercice.get("champs_reponse")))
 
@@ -282,6 +287,37 @@ def lignes_detail(detail):
     return lignes
 
 
+# Problème N6-N9 vérifié avec des cases vides, correction pas encore ouverte.
+A_TERMINER = "a_terminer"
+
+
+def _reste_a_terminer(reponses, numero, ev, exercice, saisies):
+    if ev.get("evenement") == "correction":
+        return False
+    toutes = reponses.get(CLE_PREMIERES_REPONSES)
+    fiche = toutes.get(str(numero)) if isinstance(toutes, dict) else None
+    if isinstance(fiche, dict) and fiche.get("correction") is True:
+        return False
+    return any(not valeur_renseignee(saisies.get(c.get("id")))
+               for c in exercice["champs_reponse"]
+               if isinstance(c, dict) and c.get("type") != "texte_libre")
+
+
+def _completer_questions_probleme(questions, repartition, cases, niveau):
+    """N6-N9 : étape fixée avant de retirer les questions illisibles ; case vide
+    après une question ratée : non réussie, mais pas signalée en difficulté."""
+    from mathicap_adaptatif import _etape
+    etapes = [_etape(q, questions, niveau) for q in questions]
+    ratee = False
+    for q, r, case, etape in zip(questions, repartition, cases or [], etapes):
+        if etape:
+            q["etape"] = etape
+        if ratee and case == "vide":
+            q["hors_difficulte"] = True
+        if r is False:
+            ratee = True
+
+
 def _point_avant_correction(ev, serie, fiche, code):
     """Point du diagnostic N1-N5 sans vérification complète.
 
@@ -306,11 +342,18 @@ def _point_avant_correction(ev, serie, fiche, code):
     repartition = repartition_avant_correction(exercice, saisies)
     if not repartition or all(r is None for r in repartition):
         return None
+    problemes = suit_la_regle(exercice)
+    if problemes and _reste_a_terminer(reponses, numero, ev, exercice, saisies):
+        return A_TERMINER
     # Les questions illisibles sont retirées APRÈS le regroupement pédagogique.
     questions, texte_libre, numerotation = questions_pedagogiques(
         exercice, [bool(r) for r in repartition])
     if len(questions) != len(repartition):
         return None
+    if problemes:
+        _completer_questions_probleme(
+            questions, repartition, cases_affichage(exercice, saisies),
+            exercice["mathicap_niveau"])
     questions = [q for q, r in zip(questions, repartition) if r is not None]
     comptees = [r for r in repartition if r is not None]
     return {
@@ -345,6 +388,7 @@ def calculer_bilan(series_filtrees, evenements):
             index[code] = (s, fiche)
     points = []
     nb_exclus = 0
+    a_terminer = []  # N6-N9 : problèmes vérifiés mais incomplets
     for ev in evenements:
         if not isinstance(ev, dict):
             continue
@@ -363,7 +407,10 @@ def calculer_bilan(series_filtrees, evenements):
                     and avant_correction_admis(exercice_ev)
                     and _premieres_reponses(s.get("reponses"), numero_ev) is not None)):
             point = _point_avant_correction(ev, s, fiche, cle)
-            if point is None:
+            if point == A_TERMINER:
+                a_terminer.append((exercice_ev["mathicap_chapitre"],
+                                   exercice_ev["mathicap_niveau"]))
+            elif point is None:
                 nb_exclus += 1
             else:
                 points.append(point)
@@ -439,11 +486,14 @@ def calculer_bilan(series_filtrees, evenements):
             g = positions.setdefault(i, {"bonnes": 0, "total": 0})
             g["bonnes"] += int(correct)
             g["total"] += 1
-    syntheses = [x for x in points if x["niveau"] >= 7 and len(x["questions"]) >= 2]
+    # Dernière question illisible (None) : ni juste ni fausse (audit du 25/12/2026,
+    # la somme plantait et rendait tout le bilan indisponible).
+    syntheses = [x for x in points if x["niveau"] >= 7 and len(x["questions"]) >= 2
+                 and x["questions"][-1] is not None]
     reussites_finales = sum(p["questions"][-1] for p in syntheses)
     return {
         "points": points, "bonnes": bonnes, "total": total,
-        "positions": positions, "exclus": nb_exclus,
+        "positions": positions, "exclus": nb_exclus, "a_terminer": a_terminer,
         "finales_total": len(syntheses), "finales_bonnes": reussites_finales,
     }
 
@@ -529,6 +579,15 @@ def _tous_n1_n5(points):
                                 for p in points)
 
 
+def _une_colonne_par_question(points):
+    """N1-N5, et problèmes N6-N9 dont chaque question a une seule colonne."""
+    return bool(points) and all(
+        p["niveau"] <= NIVEAU_MAX_AVANT_CORRECTION
+        or len(p["questions"]) == len(p.get("questions_pedagogiques") or [])
+        or p.get("detail") is not None
+        for p in points)
+
+
 def _activite_n1_n5(series_filtrees, evenements, chapitre, niveau):
     """(exercices travaillés, exercices dont la correction a été ouverte d'abord)."""
     travailles, codes = 0, {}
@@ -556,13 +615,23 @@ def _activite_n1_n5(series_filtrees, evenements, chapitre, niveau):
     return travailles, consultes
 
 
+def texte_vides_hors_tableaux(n):
+    """Pourquoi le total des étapes est plus petit que la grille (25/12/2026)."""
+    s = "s" if n > 1 else ""
+    return (f"{n} case{s} vide{s} (○) après une question ratée "
+            + ("ne sont pas comptées" if n > 1 else "n'est pas comptée")
+            + " dans ces tableaux : on ne sait pas si tu savais y répondre. "
+            + ("Elles comptent" if n > 1 else "Elle compte")
+            + " quand même comme non réussie" + s + " dans ton score.")
+
+
 def _html_tableau(points):
     recents = points
     if not recents:
         return ""
     maxi = max(len(x["questions"]) for x in recents)
     # N1-N5 : une colonne = une question (cases jumelles regroupées).
-    lettre = "Q" if _tous_n1_n5(recents) else "C"
+    lettre = "Q" if _une_colonne_par_question(recents) else "C"
     titres = "".join(f"<th scope='col'>{lettre}{i}</th>" for i in range(1, maxi + 1))
     lignes = []
     for p in recents:
@@ -622,6 +691,9 @@ def lignes_par_notion(vues, chapitre, niveau):
     """
     from mathicap_adaptatif import notions_attendues
     attendues = notions_attendues(chapitre, niveau) or []
+    if niveau == 6 and chapitre == CHAPITRE_AVANT_CORRECTION:
+        from mathicap_adaptatif import PARTIES_CHAPITRE_1
+        attendues = list(PARTIES_CHAPITRE_1)
     vide = {"bonnes": 0, "total": 0}
     lignes = [(nom, vues.get(nom, vide)) for nom in attendues]
     lignes += [(nom, v) for nom, v in sorted(vues.items()) if nom not in attendues]
@@ -682,13 +754,18 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         lignes = memo["lignes"]
     bilan = calculer_bilan(series_filtrees, lignes)
     if not bilan["points"]:
+        if bilan["a_terminer"]:
+            nb = len(bilan["a_terminer"])
+            st.info(f"{nb} problème{'s' if nb > 1 else ''} à terminer : complète les "
+                    "cases vides et vérifie pour voir ton bilan.")
+            return
         st.info("Pas encore de vérification autonome complète pour ces filtres. "
                 "Les anciennes tentatives ne sont pas reconstituées.")
         return
     # La sélection de la tranche ne change jamais le groupe diagnostiqué.
     points = bilan["points"]
     somme = resumer_questions(points)
-    groupes = analyser_bilan(points)
+    groupes = analyser_bilan(points, bilan["a_terminer"])
     groupe_unique = groupes[0] if len(groupes) == 1 else None
     taux = (round(100 * somme["questions_bonnes"] / somme["questions"])
             if somme["questions"] else 0)
@@ -717,21 +794,24 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
             st.caption(f"{somme['questions_bonnes']}/{somme['questions']} questions notées")
     if groupe_unique and groupe_unique["niveau"] <= NIVEAU_MAX_AVANT_CORRECTION:
         pass
-    elif groupe_unique and groupe_unique["niveau"] >= 7:
-        etape_finale = groupe_unique["stats"]["etapes"].get("Résolution finale") or {}
-        nb_finales = etape_finale.get("total", 0)
-        bonnes_finales = etape_finale.get("bonnes", 0)
+    elif groupe_unique:
+        # N6-N9 (25/12/2026) : le conseil porte sur les derniers problèmes.
+        from mathicap_problemes import problemes_conseil
+        nb_conseil = problemes_conseil(groupe_unique["niveau"])
+        recents = groupe_unique["recents"]
+        nb_points = len(groupe_unique["points"])
         with col_finale:
-            st.metric("Résolutions finales", (
-                f"{round(100 * bonnes_finales / nb_finales)} %"
-                if nb_finales else "—"
-            ))
-            st.caption(f"{bonnes_finales}/{nb_finales} questions finales notées")
+            st.metric(f"{nb_conseil} derniers problèmes",
+                      f"{round(100 * recents['questions_bonnes'] / recents['questions'])} %"
+                      if nb_points >= nb_conseil and recents["questions"] else "—")
+            st.caption(f"{recents['questions_bonnes']}/{recents['questions']} questions"
+                       if nb_points >= nb_conseil
+                       else f"{nb_points} problème{'s' if nb_points > 1 else ''} sur "
+                            f"{nb_conseil} pour l'instant")
         with col_volume:
-            st.metric("Problèmes renseignés",
-                      f"{groupe_unique['stats']['problemes_entierement_renseignes']}"
-                      f"/{len(groupe_unique['points'])}")
-            st.caption("Toutes les cases remplies, sans garantir la réussite")
+            st.metric("Problèmes évalués", str(nb_points))
+            reste = groupe_unique["a_terminer"]
+            st.caption(f"{reste} à terminer" if reste else "du niveau sélectionné")
     else:
         with col_finale:
             st.metric("Questions notées", str(somme["questions"]))
@@ -767,7 +847,9 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                 "Questions évaluées": grp["stats"]["questions"],
                 "Réussite": (f"{round(100 * grp['taux'])} %"
                             if grp["taux"] is not None else "—"),
-                "Conseil": {
+                "Conseil": "Dernier niveau réussi" if (
+                    grp["niveau"] == 9
+                    and grp["statut"] == "progression_envisageable") else {
                     "echantillon_insuffisant": "Continuer à s'entraîner",
                     "verification_humaine_necessaire": "Vérifier les réponses rédigées",
                     "progression_sous_reserve_redaction": "Passage envisageable, rédaction à vérifier",
@@ -792,12 +874,20 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         gauche, droite = st.columns([4, 1.5], gap="small")
         with gauche:
             st.markdown("##### Répartition de mes réponses")
-            st.caption(f"{len(points_tableau)} exercices évalués, du plus récent au plus ancien"
+            pluriel = "s" if len(points_tableau) > 1 else ""
+            st.caption(f"{len(points_tableau)} exercice{pluriel} évalué{pluriel}, du plus récent au plus ancien"
                        + (" · les Défis sont dans « Mes Défis », plus bas" if defis else ""))
         with droite:
             selection, (debut, fin) = _tranche_choisie(st, eleve_id, points_tableau)
         st.html(_html_tableau(selection))
-    if points_tableau and n1_n5:
+    if points_tableau and not n1_n5 and _une_colonne_par_question(points_tableau):
+        st.caption(
+            f"Lignes {debut + 1} à {fin} sur {len(points_tableau)} · "
+            "✓ juste · × fausse · ○ vide, non réussie · — question absente ou "
+            "illisible · 📖 réponse modifiée après l'ouverture de la correction "
+            "(seule la réponse d'avant compte)."
+        )
+    elif points_tableau and n1_n5:
         st.caption(
             f"Lignes {debut + 1} à {fin} sur {len(points_tableau)} · "
             "✓ juste · × fausse · ○ vide, comptée fausse · case coupée : "
@@ -824,7 +914,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                          "Notions ratées": st.column_config.TextColumn(width="large"),
                      })
     details = [p for p in selection + defis if isinstance(p.get("detail"), dict)]
-    if n1_n5 and details:
+    if details:
         with st.expander("Voir le détail d'un exercice", expanded=False):
             choix = st.selectbox(
                 "Exercice", list(range(len(details))),
@@ -869,11 +959,19 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                 "Ces résultats portent sur tous les exercices des filtres, "
                 "quelle que soit la tranche affichée."
             )
-            st.caption("Seules les premières vérifications complètes, sans correction "
-                       "consultée auparavant, entrent dans ce bilan.")
+            st.caption(
+                "Comptée : la première réponse à chaque question, si elle a été "
+                "vérifiée avant l'ouverture de la correction. Un problème incomplet "
+                "attend d'être terminé ; si tu ouvres la correction avant, les cases "
+                "vides comptent comme non réussies.")
+            st.caption(
+                "Le conseil porte sur tes derniers problèmes : 5 au niveau 6, 4 aux "
+                "niveaux 7 à 9. La dernière question doit être réussie dans tous ces "
+                "problèmes, sauf un au plus. Une case laissée "
+                "vide après une question ratée n'est pas signalée comme une difficulté.")
             if bilan["exclus"]:
-                st.caption("Certaines tentatives incomplètes, réalisées après "
-                           "correction ou non détaillables ne sont pas comptées.")
+                st.caption("Dans les anciennes séries, les problèmes incomplets ou "
+                           "ouverts à la correction ne sont pas comptés.")
 
     if len(groupes) != 1:
         return None
@@ -886,7 +984,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                     else "**Types de tâches mathématiques**")
         st.dataframe([
             {colonne: nom,
-             "Partie notée correcte": f"{v['bonnes']}/{v['total']}",
+             "Réussite": f"{v['bonnes']}/{v['total']}",
              "Erreurs": v["total"] - v["bonnes"]}
             for nom, v in lignes_par_notion(
                 stats["competences"], g["chapitre"], g["niveau"])
@@ -901,15 +999,19 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         ordre = ("Début du problème", "Étapes intermédiaires", "Résolution finale")
         st.dataframe([
             {"Étape": label,
-             "Partie notée correcte": f"{stats['etapes'][label]['bonnes']}/{stats['etapes'][label]['total']}",
+             "Réussite": f"{stats['etapes'][label]['bonnes']}/{stats['etapes'][label]['total']}",
              "Erreurs": stats["etapes"][label]["total"] - stats["etapes"][label]["bonnes"]}
             for label in ordre if label in stats["etapes"]
         ], hide_index=True, width="stretch")
+        vides = sum(bool(q.get("hors_difficulte")) for p in g["points"]
+                    for q in p.get("questions_pedagogiques") or [])
+        if vides:
+            st.caption(texte_vides_hors_tableaux(vides))
     elif stats["notions"] and not (g["niveau"] <= 2 and stats["competences"]):
         # N1-N2 : le tableau des opérations, plus précis, suffit (20/12/2026).
         st.markdown("**Réussite selon la notion travaillée**")
         st.dataframe([
-            {"Notion": nom, "Partie notée correcte": f"{v['bonnes']}/{v['total']}",
+            {"Notion": nom, "Réussite": f"{v['bonnes']}/{v['total']}",
              "Erreurs": v["total"] - v["bonnes"]}
             for nom, v in lignes_par_notion(
                 stats["notions"], g["chapitre"], g["niveau"])
@@ -918,13 +1020,6 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
             height=hauteur_tableau(len(lignes_par_notion(
                 stats["notions"], g["chapitre"], g["niveau"]))))
 
-    if g["niveau"] >= 7:
-        st.caption(
-            f"Repères pour progresser : au moins 6 problèmes entièrement "
-            f"renseignés (actuellement {stats['problemes_entierement_renseignes']}), "
-            f"20 questions notées (actuellement {stats['questions']}), "
-            "80 % de réussite et pas de difficulté répétée importante."
-        )
     if stats["problemes_redaction_manquante"]:
         st.caption(
             f"Rédactions : {stats['problemes_redaction_manquante']} problème(s) "
@@ -992,7 +1087,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
     # Audit du 23/12 : le bouton reste proposé quand une difficulté répétée
     # existe, même après un Défi réussi (sinon message contradictoire).
     if (cible and g["statut"] in ("a_consolider", "echantillon_insuffisant",
-                                  "defi_reussi", "encourageant", "a_completer")
+                                  "defi_reussi", "encourageant", "a_completer",
+                                  "progression_envisageable")
             and cible["chapitre"] == "1. Opérations"):
         # N1-N5 (demande d'Amor du 23/12/2026) : 3 exercices mélangés dont
         # les questions portent sur toutes les notions à retravailler.
@@ -1003,10 +1099,13 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
             st.caption("Exercices ciblés : 3 exercices du niveau " + str(g["niveau"])
                        + " sur " + ", ".join(f"« {n} »" for n in notions)
                        + ". Ils permettront une nouvelle première vérification autonome.")
+        elif g["niveau"] == 6:
+            st.caption(f"Exercices ciblés : 3 problèmes du niveau 6 sur « {notions[0]} ». "
+                       "Ils compteront dans ton bilan.")
         else:
-            st.caption("Exercices ciblés : même modèle et même niveau que l'exercice "
-                       "où cette difficulté a été observée. Ils permettront une "
-                       "nouvelle première vérification autonome.")
+            st.caption(f"Exercices ciblés : 3 problèmes différents du niveau {g['niveau']}, "
+                       "avec un raisonnement proche de celui à retravailler. "
+                       "Ils compteront dans ton bilan.")
         if st.button("Générer 3 exercices pour m'améliorer",
                      key=f"mathicap_entrainement_adaptatif_{g['niveau']}",
                      type="primary"):

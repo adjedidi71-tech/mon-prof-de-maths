@@ -22,7 +22,8 @@ class TestNotions00(unittest.TestCase):
 
     def test_n6_et_autres_chapitres_inchanges(self):
         vues = {"B": {"bonnes": 1, "total": 2}, "A": {"bonnes": 2, "total": 2}}
-        self.assertEqual([n for n, _ in lignes_par_notion(vues, CH, 6)], ["A", "B"])
+        # N6 depuis le 24/12/2026 : les 5 notions apparaissent, même à 0/0.
+        self.assertEqual(len(lignes_par_notion(vues, CH, 6)), 7)
         self.assertEqual(len(lignes_par_notion(vues, "2. Nombres relatifs", 1)), 2)
 
 

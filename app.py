@@ -25,6 +25,7 @@ import banque_n1_competences as _mc_banque_n1_competences
 import banque_n2_competences as _mc_banque_n2_competences
 import mathicap_defi as _mc_defi
 import mathicap_melange as _mc_melange
+import mathicap_problemes as _mc_problemes
 from copy import deepcopy
 from supabase import create_client
 from mathicap_accueil import afficher_interface_mathicap, _styles as styles_mathicap_communs
@@ -434,6 +435,7 @@ _mc_nav_auth_ms = round((time.perf_counter() - _mc_nav_debut) * 1000)
 
 from pathlib import Path
 from mathicap_diagnostic import (
+    premier_bilan,
     MARQUEUR as _MC_DIAG_MARQUEUR,
     enregistrer_premier_evenement,
     charger_indicateurs_autonomes,
@@ -4529,7 +4531,8 @@ if est_connecte and st.query_params.get("vue") == "profil":
             and (_niveau_filtre is None or p["niveau"] == _niveau_filtre)
         ]
         _resume_profil = resumer_questions(_points_profil)
-        _groupes_profil = analyser_bilan(_points_profil)
+        _groupes_profil = analyser_bilan(
+            _points_profil, _diag_bilan["a_terminer"])
         _bonnes_autonomes = _resume_profil["questions_bonnes"]
         _questions_autonomes = _resume_profil["questions"]
         _exos_autonomes = len(_points_profil)
@@ -4546,7 +4549,7 @@ if est_connecte and st.query_params.get("vue") == "profil":
             _mc_origine_questions(_points_profil, _questions_autonomes)
             + " On compte ta première réponse à chaque question, avant la correction."
             if _questions_autonomes else
-            "Aucune première vérification autonome complète pour cette sélection."
+            "Aucune première réponse évaluée pour cette sélection."
         )
         st.html(
             '<div class="mc-prog-metric mc-prog-metric--autonome">'
@@ -4586,6 +4589,9 @@ if est_connecte and st.query_params.get("vue") == "profil":
                 st.markdown("**Mon conseil pour progresser**")
                 st.write(_conseil_profil)
                 st.caption(_interpretation_profil)
+                if "3 exercices ciblés" in _conseil_profil:
+                    st.caption("Les exercices ciblés se lancent dans « Mes séries », "
+                               "avec ce niveau dans le filtre.")
         elif _niveau_filtre is None and _groupes_profil:
             st.caption(
                 "Choisis un niveau précis pour obtenir un conseil de progression "
@@ -5108,6 +5114,9 @@ if page_mathicap == "Exercices":
                     type="primary",
                     width="stretch",
                 )
+            # N6-N9 (24/12/2026) : pas de Défi, la règle est expliquée ici.
+            if chapitre == "1. Opérations" and _mc_problemes.explication_page(niveau_reel):
+                st.caption(_mc_problemes.explication_page(niveau_reel).replace(" %", "\u00a0%"))
             # Défi de passage (Amor, 22/12/2026) : chapitre 1, N1 à N5.
             if chapitre == "1. Opérations" and niveau_reel in _mc_defi.NIVEAUX:
                 with st.container(key="mathicap_action_defi"):
@@ -5696,10 +5705,18 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                      or (filtre_niveau.startswith("Niveau ")
                          and filtre_niveau[7:].isdigit()
                          and int(filtre_niveau[7:]) in fiche["niveaux"]))
-                and (filtre_etat == "Tous les avancements" or fiche["etat"] == filtre_etat)
+            ]
+            # Le bilan et le conseil portent sur TOUTES les séries du chapitre et
+            # du niveau, comme dans Ma progression (audit du 25/12/2026) : le
+            # filtre « Avancement » ne trie que la liste. Avant, il retirait des
+            # problèmes du calcul et pouvait conseiller à tort le niveau suivant.
+            fiches_bilan = fiches_visibles
+            fiches_visibles = [
+                fiche for fiche in fiches_visibles
+                if filtre_etat in ("Tous les avancements", fiche["etat"])
             ]
             # Projet 2 — Bilan visuel automatique en lecture seule.
-            # Il respecte les filtres de la liste AVANT sa pagination.
+            # Il respecte les filtres chapitre et niveau, AVANT la pagination.
             # Aucun score ni réponse de série n'est modifié ici.
             from mathicap_tableau_bilan import afficher_tableau_series
             try:
@@ -5711,7 +5728,7 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
             except Exception:
                 _mc_oblig_niveaux, _mc_etats_niveaux = {}, {}
             demande_ciblee = afficher_tableau_series(
-                st, supabase_privee, st.session_state["eleve_id"], fiches_visibles,
+                st, supabase_privee, st.session_state["eleve_id"], fiches_bilan,
                 obligations_defi=_mc_oblig_niveaux, etats_defi=_mc_etats_niveaux,
             )
             if isinstance(demande_ciblee, dict) and demande_ciblee.get("defi_obligation"):
@@ -6108,6 +6125,8 @@ def sauvegarder_serie(exercices):
         raise ValueError("Connecte-toi pour sauvegarder tes exercices.")
          
     code = generer_code_reprise()
+    # N6-N9 : nouvelle règle des premières réponses, nouvelles séries seulement.
+    _mc_problemes.marquer_exercices(exercices)
     try:
         resultat = supabase_privee.table("series_exercices").insert({
             "eleve_id": st.session_state.get("eleve_id"),
@@ -6425,7 +6444,23 @@ def _mc_diag_enregistrer(numero, evenement, exercice, reponses=None):
             st.session_state.get("code_actuel"),
             numero, evenement, exercice, reponses,
         )
-        if isinstance(resultat, dict) and resultat.get("nouveau"):
+        from mathicap_tableau_bilan import avant_correction_admis
+        if avant_correction_admis(exercice):
+            # Premières réponses comptées case par case (N1-N5, puis N6-N9) :
+            # les messages « ne sera pas comptée » seraient faux.
+            # À chaque vérification incomplète, pas seulement la première, tant
+            # que la correction n'est pas ouverte (audit du 25/12/2026).
+            fiches = cache.get("__mc_premieres_reponses_v1")
+            fiche = fiches.get(str(numero)) if isinstance(fiches, dict) else None
+            ferme = isinstance(fiche, dict) and fiche.get("correction") is True
+            bilan = (premier_bilan(exercice, reponses or {})
+                     if evenement == "verification" else None)
+            if (bilan and not bilan["complet"] and not ferme
+                    and exercice.get("mathicap_niveau") >= 6):
+                st.session_state["mc_diag_message_dernier"] = (
+                    "Problème à terminer : il comptera quand toutes les cases "
+                    "seront remplies et vérifiées.")
+        elif isinstance(resultat, dict) and resultat.get("nouveau"):
             if resultat.get("autonome"):
                 st.session_state["mc_diag_message_dernier"] = (
                     "Premier résultat autonome conservé pour le futur diagnostic."
@@ -6440,6 +6475,13 @@ def _mc_diag_enregistrer(numero, evenement, exercice, reponses=None):
                     "Vérification partielle : cette tentative ne sera pas "
                     "comptée comme autonome."
                 )
+        if evenement == "verification":
+            # Tout de suite, sous le bon problème : le début de la page est déjà
+            # affiché, le message sortait sinon au clic suivant (audit du
+            # 25/12/2026). La correction passe par un rappel : lue ensuite.
+            message = st.session_state.pop("mc_diag_message_dernier", None)
+            if message:
+                st.toast(message, duration=6)
         return True
     except Exception:
         st.session_state["mc_diag_erreur_premier_evenement"] = True
@@ -6584,6 +6626,19 @@ def _mc_comptes_tirage_ch1(niveau):
             if isinstance(cle, str) and cle:
                 comptes[cle] = comptes.get(cle, 0) + 1
     return comptes
+
+
+def _mc_series_recentes():
+    """Séries de l'élève, de la plus récente à la plus ancienne ([] si échec)."""
+    eleve_id = st.session_state.get("eleve_id")
+    if not eleve_id:
+        return []
+    try:
+        return (supabase_privee.table("series_exercices")
+                .select("exercices, reponses").eq("eleve_id", eleve_id)
+                .order("created_at", desc=True).limit(300).execute().data or [])
+    except Exception:
+        return []
 
 
 def _mc_comptes_notions_ch1(niveau):
@@ -8290,6 +8345,11 @@ if demande_generation:
                     # de l'élève (test d'Amor du 21/12/2026).
                     notions = _mc_banque_n1_n6.piocher_equilibre(
                         comptes_parties, notions_disponibles, nombre)
+                elif niveau_reel == 6:
+                    # Les 5 notions à tour de rôle (Amor, 24/12/2026).
+                    notions = _mc_problemes.notions_a_tour_de_role(
+                        _mc_series_recentes(), notions_disponibles, nombre,
+                        random.shuffle)
                 else:
                     notions = notions_disponibles.copy()
                     random.shuffle(notions)
@@ -8532,6 +8592,28 @@ if page_mathicap == "Exercices":
                 # Exercices ciblés : une seule notion, même depuis un exercice
                 # mélangé (validé par Amor le 23/12/2026).
                 notion_ciblee = str(commande_ciblee.get("etape", "")).removeprefix("Notion : ")
+            niveau_cible = original.get("mathicap_niveau")
+            if niveau_cible in (7, 8, 9):
+                # Trois problèmes différents, même raisonnement (Amor, 24/12/2026).
+                difficulte_cible = niveau_cible - 6
+                recents_cible = _mathicap_historique_modeles_priorites(
+                    st.session_state.get("eleve_id"), difficulte_cible)
+                nouveaux = _mc_problemes.modeles_cibles(
+                    original, commande_ciblee.get("etape"),
+                    generer_exercices_priorites(
+                        difficulte_cible, {1: 26, 2: 24, 3: 26}[difficulte_cible]),
+                    recents=recents_cible)
+                for ex_cible in nouveaux:
+                    ex_cible["mathicap_chapitre"] = original["mathicap_chapitre"]
+                    ex_cible["mathicap_niveau"] = niveau_cible
+                    ex_cible["mathicap_partie"] = original.get(
+                        "mathicap_partie", "Priorités opératoires")
+                    ex_cible["mathicap_entrainement_cible_v1"] = {
+                        "version": 2, "code_source": code_origine,
+                        "numero_source": numero_origine,
+                        "etape": str(commande_ciblee.get("etape", ""))[:100],
+                    }
+            modeles_pris = {original.get("id")} if niveau_cible == 6 else set()
             for _indice in range(0 if nouveaux else 3):
                 if notion_ciblee is not None:
                     ex_cible = _mc_melange.exercice_mono(
@@ -8544,6 +8626,14 @@ if page_mathicap == "Exercices":
                             ex_cible = None
                 else:
                     ex_cible = _mc_sim_generer_meme_notion(original, deja)
+                    for _essai in range(40):
+                        # N6 : trois problèmes différents sur la même notion.
+                        if (niveau_cible != 6 or ex_cible is None
+                                or ex_cible.get("id") not in modeles_pris):
+                            break
+                        ex_cible = _mc_sim_generer_meme_notion(original, deja)
+                    if ex_cible is not None:
+                        modeles_pris.add(ex_cible.get("id"))
                 if ex_cible is None:
                     break
                 deja.add(ex_cible["enonce"].strip())
@@ -8560,11 +8650,17 @@ if page_mathicap == "Exercices":
             code_nouveau = sauvegarder_serie(nouveaux)
             if not code_nouveau:
                 raise RuntimeError("La sauvegarde de la série n'a pas été confirmée.")
+            if niveau_cible in (7, 8, 9):
+                # Une relance doit proposer d'autres modèles que ceux-ci.
+                _mathicap_memoriser_tirage_priorites(
+                    st.session_state.get("eleve_id"), niveau_cible - 6, nouveaux)
             st.session_state["exercices_actuels"] = nouveaux
             st.session_state["code_actuel"] = code_nouveau
             st.session_state["serie_ouverte_depuis_liste"] = False
             st.session_state["serie_version"] = st.session_state.get("serie_version", 0) + 1
             st.session_state["_mc_diag_entrainement_cree_v1"] = True
+            st.session_state["_mc_diag_but_cible_v1"] = (
+                _mc_problemes.but_des_cibles(commande_ciblee.get("etape")))
             st.query_params["vue"] = "exercices"
             st.query_params["serie_id"] = str(st.session_state["serie_id_actuel"])
         except (ValueError, TypeError, KeyError, RuntimeError) as exc:
@@ -8594,10 +8690,11 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                         + ". Les premières réponses vérifiées seront ajoutées à "
                         "ton bilan ; tes résultats précédents restent inchangés.")
             else:
-                st.info("Trois exercices du même modèle et du même niveau ont été "
-                        "générés pour retravailler ta difficulté. Les premières "
-                        "réponses vérifiées seront ajoutées à ton bilan ; tes "
-                        "résultats précédents restent inchangés.")
+                but = st.session_state.pop("_mc_diag_but_cible_v1", None) or "ta difficulté"
+                st.info("Trois problèmes différents du même niveau ont été générés "
+                        f"pour retravailler {but}. Les premières réponses "
+                        "vérifiées seront ajoutées à ton bilan ; tes résultats "
+                        "précédents restent inchangés.")
         if st.session_state.pop("mc_diag_erreur_premier_evenement", False):
             st.error(
                 "Suivi pédagogique momentanément indisponible. "

@@ -163,9 +163,10 @@ class TestRegleIntermediaire(unittest.TestCase):
         _, _, p = conseil_argumente(g)
         self.assertIn("Reste au niveau 4", p)
 
-    def test_n6_garde_la_regle_stricte(self):
+    def test_n6_deux_sur_quatre_est_signale(self):
+        # Règle d'Amor du 24/12/2026 (remplace la règle stricte du 20/12).
         g = self.groupe(6, [[True, True, False, False]])
-        self.assertEqual(g["statut"], "a_consolider")
+        self.assertEqual([d["bloquante"] for d in g["difficultes"]], [False])
 
 
 if __name__ == "__main__":
