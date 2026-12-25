@@ -12352,7 +12352,7 @@ def _n9_v2_reviser(ex):
     elif mid=='P9-M18':
         need=a['need'];rows,best,_=_n9_v2_make_1d(need,a['a_size'],a['pa'],a['b_size'],a['pb'],4,fee=a['fee'])
         qs[5]=_n9_v2_change_challenge('Quel est le coût minimal des accessoires pour le concours ?',
-          'Pour le nouveau défi seulement, le fournisseur B ne dispose que de quatre paquets. Les paquets A sont disponibles sans limitation. Les frais de livraison de B ne sont payés qu’une seule fois si des paquets B sont commandés.')
+          'le fournisseur B ne dispose que de quatre paquets. Les paquets A sont disponibles sans limitation. Les frais de livraison de B ne sont payés qu’une seule fois si des paquets B sont commandés.')
         ans[5]=best[0];labels[5]='Coût minimal des accessoires'
         b[5]=(f'Besoin : {_nf(need)} accessoires, comme annoncé dans l’énoncé.\n'+rows+
              f'\n**Coût minimal : {_nf(best[0])} €, avec {_nf(best[3])} paquets A et {_nf(best[2])} paquets B.**')

@@ -392,6 +392,18 @@ class TestRetouchesDuTestDAmor(unittest.TestCase):
                     self.assertEqual(ex["enonce"].count("**Nouveau défi :**"), 1)
                     self.assertEqual(len(re.findall(r"(?m)^[1-5]\. ", ex["enonce"])), 5)
 
+    def test_velo_retard_different_de_la_duree_ensemble(self):
+        for graine in range(300):
+            ex = banque.generer_modele_p9_m27(seed=graine)
+            a, b = re.search(r"Depuis le départ de Lina : (\d+) \+ (\d+) =", ex["correction"]).groups()
+            self.assertNotEqual(a, b, graine)
+
+    def test_cosplay_defi_sans_repetition(self):
+        for graine in range(20):
+            enonce = banque.generer_modele_p9_m18(seed=graine)["enonce"]
+            self.assertIn("**Nouveau défi :** le fournisseur B ne dispose que de quatre paquets.", enonce)
+            self.assertNotIn("nouveau défi seulement", enonce)
+
     def test_journal_reponse_4_calcule_chaque_imprimante(self):
         for graine in range(60):
             ex = banque.generer_modele_p9_m29(seed=graine)

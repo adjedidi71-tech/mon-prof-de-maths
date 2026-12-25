@@ -138,6 +138,8 @@ def generer_modele_p9_m27(seed=None):
         seule = lina * retard
         restante = distance - seule
         suite = restante // ensemble
+        if suite == retard:  # « 14 + 14 » : on ne verrait pas d'où vient chaque nombre
+            return None
         return dict(
             titre="La rencontre à vélo",
             intro=[f"Lina et Sami habitent à {n(distance)} m l'un de l'autre. Ils partent en même "
