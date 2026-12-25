@@ -11870,6 +11870,22 @@ def _n9_v2_questions(ex):
     if len(qs)!=5:raise AssertionError(f'{ex["id"]} Q incomplètes')
     return qs
 
+# Consigne du « Nouveau défi » et question 5, pour les problèmes où le titre
+# restait seul sur sa ligne (25/12/2026). Même sens, mêmes données, même réponse.
+_N9_DEFIS_Q5 = {
+    'P9-M14': ('on peut louer des terrains supplémentaires pour terminer le championnat à temps.',
+               'Quel est le coût minimal de location ?'),
+    'P9-M15': ('il faut atteindre le nouvel objectif, tout en respectant les limites de missions rares et d’énergie disponible.',
+               'Quel est le nombre minimal de missions nécessaires ?'),
+    'P9-M17': ('on peut combiner les deux types de navettes, sous la limite de trois B.',
+               'Quel est le coût minimal du transport ?'),
+    'P9-M21': ('pendant la manche, on peut combiner les énigmes faciles et difficiles.',
+               'Quel est le nombre maximal de points supplémentaires que l’équipe peut marquer ?'),
+    'P9-M22': ('on peut combiner les lots A et B, en respectant à la fois le minimum et le maximum de tirages.',
+               'Quel est le coût minimal des lots ?'),
+}
+
+
 def _n9_v2_update(ex,questions=None,bodies=None,answers=None,labels=None,prepend=None,title=None):
     out=deepcopy(ex)
     qs=_n9_v2_questions(out);sections=_n9_v2_sections(out)
@@ -11907,9 +11923,13 @@ def _n9_v2_update(ex,questions=None,bodies=None,answers=None,labels=None,prepend
         questionlines=[f'{_nf(i)}. {_nf(qs[i])}' for i in range(1,5)]+[challenge,'5. '+finalquestion.strip()]
     else:
         questionlines=[f'{_nf(i)}. {_nf(qs[i])}' for i in range(1,6)]
-    # Repère pédagogique validé : ne modifier ni la Q5 ni les données.
+    # Repère pédagogique validé : ne pas modifier les données.
     if out['id'] in {'P9-M12','P9-M14','P9-M15','P9-M17','P9-M20','P9-M21','P9-M22','P9-M23','P9-M24'} and '**Nouveau défi :**' not in intro and not any('**Nouveau défi :**' in line for line in questionlines):
-        questionlines.insert(4, '**Nouveau défi :**')
+        if out['id'] in _N9_DEFIS_Q5:
+            consigne, question = _N9_DEFIS_Q5[out['id']]
+            questionlines[4:] = ['**Nouveau défi :** ' + consigne, '5. ' + question]
+        else:  # modèles retirés du tirage
+            questionlines.insert(4, '**Nouveau défi :**')
     out['enonce']=intro+'\n\n**Questions**\n\n'+'\n\n'.join(questionlines)+'\n\n*Écris tes calculs et ton raisonnement au brouillon. Les champs de réponse sont notés automatiquement ; compare ta méthode avec la correction.*'
     fragments=[]
     for i in range(1,6):

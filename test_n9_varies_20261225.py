@@ -383,6 +383,15 @@ class TestRetouchesDuTestDAmor(unittest.TestCase):
                     self.assertEqual(ex["enonce"].count("**Nouveau défi :**"), 1)
                     self.assertIn("\n\n5. Combien de billets supplémentaires", ex["enonce"])
 
+    def test_aucun_nouveau_defi_vide(self):
+        for graine in range(8):
+            random.seed(graine)
+            for ex in banque.generer_exercices_priorites(3, 33):
+                self.assertNotRegex(ex["enonce"], r"Nouveau défi\s*:\s*\*\*\s*\n", ex["id"])
+                if ex["id"] in banque._N9_DEFIS_Q5:
+                    self.assertEqual(ex["enonce"].count("**Nouveau défi :**"), 1)
+                    self.assertEqual(len(re.findall(r"(?m)^[1-5]\. ", ex["enonce"])), 5)
+
     def test_journal_reponse_4_calcule_chaque_imprimante(self):
         for graine in range(60):
             ex = banque.generer_modele_p9_m29(seed=graine)
