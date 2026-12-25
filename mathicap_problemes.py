@@ -401,8 +401,7 @@ def conseil(g):
                   "erreurs": finales["total"] - finales["bonnes"]}
         interpretation = base + " : " + " ; ".join(
             f"{_designation(d)}, {_score(finale if d['label'] == ETAPE_FINALE else d)}"
-            for d in g["difficultes"][:3])
-        interpretation += _et_autres(g["difficultes"]) + "."
+            for d in g["difficultes"][:3]) + "."
     elif evalues < fenetre:
         interpretation = "Aucune difficulté répétée pour le moment."
     else:
