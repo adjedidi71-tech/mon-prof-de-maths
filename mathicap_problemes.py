@@ -188,13 +188,13 @@ def modeles_cibles(source, etape, candidats, recents=(), nombre=3):
                         and famille(ex.get("id")) == famille(source.get("id")))
         meme_fin = bool(t and siennes and t[-1] == siennes[-1])
         nouveau = ex.get("id") not in recents[:MODELES_RECENTS]
-        if etape in siennes:  # difficulté = un type de tâche
-            proche = (etape in t, nouveau, meme_famille, meme_fin)
-        else:                 # difficulté = une étape du problème
-            proche = (meme_famille, nouveau, meme_fin)
         anciennete = recents.index(ex["id"]) if ex["id"] in recents else len(recents)
         communes = len(set(t) & set(siennes))
-        return proche + (communes, anciennete)
+        # Petite famille déjà parcourue : reprendre d'abord le modèle le plus ancien.
+        proche = ((meme_fin, communes, anciennete) if nouveau
+                  else (anciennete, meme_fin, communes))
+        # Difficulté = un type de tâche : les modèles qui en contiennent d'abord.
+        return (etape in siennes and etape in t, meme_famille, nouveau) + proche
 
     choix = [ex for ex in candidats if ex.get("id") != source.get("id")]
     return sorted(choix, key=cle, reverse=True)[:nombre]
