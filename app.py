@@ -6475,6 +6475,13 @@ def _mc_diag_enregistrer(numero, evenement, exercice, reponses=None):
                     "Vérification partielle : cette tentative ne sera pas "
                     "comptée comme autonome."
                 )
+        if evenement == "verification":
+            # Tout de suite, sous le bon problème : le début de la page est déjà
+            # affiché, le message sortait sinon au clic suivant (audit du
+            # 25/12/2026). La correction passe par un rappel : lue ensuite.
+            message = st.session_state.pop("mc_diag_message_dernier", None)
+            if message:
+                st.toast(message, duration=3)
         return True
     except Exception:
         st.session_state["mc_diag_erreur_premier_evenement"] = True

@@ -122,6 +122,11 @@ class TestCiblesEtConseil(unittest.TestCase):
 
 
 class TestPages(unittest.TestCase):
+    def test_message_a_terminer_affiche_au_clic(self):
+        bloc = APP.split("def _mc_diag_enregistrer(")[1].split("\ndef ")[0]
+        self.assertIn('st.session_state.pop("mc_diag_message_dernier", None)', bloc)
+        self.assertIn("st.toast(message", bloc)
+
     def test_filtre_avancement_hors_du_bilan(self):
         self.assertRegex(APP, r'st\.session_state\["eleve_id"\], fiches_bilan,')
         bloc = APP.split("fiches_bilan = fiches_visibles")[0].rsplit("fiches_visibles = [", 1)[1]
