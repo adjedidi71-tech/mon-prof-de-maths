@@ -20,7 +20,7 @@ from mathicap_tableau_bilan import _details_verification
 
 RACINE = pathlib.Path(__file__).resolve().parent
 APP = (RACINE / "app.py").read_text(encoding="utf-8")
-CAPACITE = {1: 26, 2: 24, 3: 26}
+CAPACITE = {1: 26, 2: 24, 3: 33}
 
 
 def fonctions_app(*noms):

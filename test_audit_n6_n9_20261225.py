@@ -26,7 +26,7 @@ def illisible_en_dernier(e, i):
 
 def exercices_numeriques(niveau, nombre):
     """Problèmes dont la dernière réponse est un nombre (une lettre y est illisible)."""
-    candidats = problemes(niveau, {6: 10, 7: 26, 8: 24, 9: 26}[niveau])
+    candidats = problemes(niveau, {6: 10, 7: 26, 8: 24, 9: 33}[niveau])
     return [e for e in candidats if e["champs_reponse"][-1]["type"] == "nombre"][:nombre]
 
 
@@ -53,14 +53,14 @@ class TestDerniereQuestionIllisible(unittest.TestCase):
 
 class TestTypesDeTaches(unittest.TestCase):
     def test_le_diagnostic_suit_les_annotations_relues(self):
-        for d, nombre in ((1, 26), (2, 24), (3, 26)):
+        for d, nombre in ((1, 26), (2, 24), (3, 33)):
             for ex in banque.generer_exercices_priorites(d, nombre):
                 qs = questions_pedagogiques(ex, [True] * len(ex["champs_reponse"]))[0]
                 self.assertEqual({q["numero"]: q["competences"] for q in qs},
                                  competences_par_question(ex), ex["id"])
 
     def test_corrections_d_amor_du_1er_decembre(self):
-        ex = next(e for e in banque.generer_exercices_priorites(3, 26) if e["id"] == "P8-M03")
+        ex = next(e for e in banque.generer_exercices_priorites(3, 33) if e["id"] == "P8-M03")
         qs = questions_pedagogiques(ex, [True] * 5)[0]
         self.assertEqual([q["competences"] for q in qs[:3]], [["Restes et écarts"]] * 3)
 
@@ -78,7 +78,7 @@ class TestCiblesEtConseil(unittest.TestCase):
 
     def test_relance_avec_de_nouveaux_modeles(self):
         repris = total = 0
-        for d, nombre in ((1, 26), (2, 24), (3, 26)):
+        for d, nombre in ((1, 26), (2, 24), (3, 33)):
             candidats = banque.generer_exercices_priorites(d, nombre)
             for source in candidats:
                 a = [e["id"] for e in mp.modeles_cibles(source, "Résolution finale", candidats)]

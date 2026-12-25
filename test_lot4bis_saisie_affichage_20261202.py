@@ -20,7 +20,7 @@ from mathicap_unites import unite_conforme, unite_connue
 
 RACINE = pathlib.Path(__file__).resolve().parent
 APP = (RACINE / "app.py").read_text(encoding="utf-8")
-CAPACITE = {1: 26, 2: 24, 3: 26}
+CAPACITE = {1: 26, 2: 24, 3: 33}
 NBSP = " "
 
 

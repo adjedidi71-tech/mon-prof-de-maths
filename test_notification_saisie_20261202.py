@@ -56,7 +56,7 @@ class TestNotification(unittest.TestCase):
         self.assertEqual(APP.count("saisies_invalides(exercice"), 2)
         afficher, faux = afficheur()
         random.seed(31)
-        for d, cap in {1: 26, 2: 24, 3: 26}.items():
+        for d, cap in {1: 26, 2: 24, 3: 33}.items():
             for ex in banque.generer_exercices_priorites(d, cap):
                 champs = ex["champs_reponse"]
                 saisies = {c["id"]: "d" for c in champs if c["type"] == "nombre"}
