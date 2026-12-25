@@ -369,5 +369,28 @@ class TestTirage(unittest.TestCase):
         self.assertLess(total / 4000, 2.5)  # 4,3 avant le 25/12/2026
 
 
+class TestRetouchesDuTestDAmor(unittest.TestCase):
+    """Retouches demandées après le test Streamlit du 25/12/2026."""
+
+    def test_spectacle_defi_rempli_et_espaces(self):
+        for graine in range(60):
+            for modele in ("p9_m12", "p9_m14"):
+                ex = getattr(banque, f"generer_modele_{modele}")(seed=graine)
+                self.assertNotRegex(ex["correction"], r"\)[+=×÷−]|[+=×÷−][\d(]")
+                if modele == "p9_m12":
+                    self.assertRegex(ex["enonce"], r"\*\*Nouveau défi :\*\* le collège prévoit de vendre "
+                                                   r"exactement \d+ billets adultes")
+                    self.assertEqual(ex["enonce"].count("**Nouveau défi :**"), 1)
+                    self.assertIn("\n\n5. Combien de billets supplémentaires", ex["enonce"])
+
+    def test_journal_reponse_4_calcule_chaque_imprimante(self):
+        for graine in range(60):
+            ex = banque.generer_modele_p9_m29(seed=graine)
+            r4 = ex["correction"].split("**Réponse 4")[1].split("**Réponse 5")[0].replace("\u202f", "").replace("\xa0", "")
+            a, b, c = re.search(r"Différence : (\d+) − (\d+) = (\d+) pages", re.sub(r"(?<=\d) (?=\d{3})", "", r4)).groups()
+            self.assertEqual(int(a) - int(b), int(c))
+            self.assertEqual(int(c), ex["champs_reponse"][3]["attendu"])
+
+
 if __name__ == "__main__":
     unittest.main()

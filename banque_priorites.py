@@ -11921,6 +11921,9 @@ def _n9_v2_update(ex,questions=None,bodies=None,answers=None,labels=None,prepend
                lambda m:'1 '+{'conteneurs':'conteneur','navettes':'navette','paquets':'paquet','kits':'kit','boîtes':'boîte','lots':'lot','colis':'colis','rouleaux':'rouleau','missions':'mission','cristaux':'cristal','ordinaires':'ordinaire','rares':'rare','difficiles':'difficile','faciles':'facile','terrains':'terrain','tirages':'tirage','unités':'unité','doses':'dose','carreaux':'carreau','coffres':'coffre','aventuriers':'aventurier','pièces':'pièce','batteries':'batterie','équipes':'équipe','séries':'série','souvenirs':'souvenir','spectateurs':'spectateur','billets':'billet'}[m[1]],parts[1])
         fragments.append('\n\n'.join(parts))
     out['correction']='\n\n'.join(fragments)
+    if out.get('id') in ('P9-M12', 'P9-M14'):
+        # Espaces autour des signes : « (7 − 2) + 20 », « (68 + 20) = 70 ».
+        out['correction'] = re.sub(r'(?<=[\d)]) ?([+=×÷−]) ?(?=[\d(])', r' \1 ', out['correction'])
     if out.get('id') == 'P9-M22':
         for cle in ('enonce', 'correction'):
             out[cle] = re.sub(r'\b1 tirages? supplémentaires\b',
@@ -12243,8 +12246,9 @@ def _n9_v2_reviser(ex):
         if not candidates:
             raise ValueError(mid+': aucun groupe de billets réalisable')
         adults,students,total=rng.choice(candidates)
-        qs[5]=(f'Le collège prévoit de vendre exactement {_nf(adults)} billets adultes supplémentaires, et pourra compléter avec des billets élèves. '
-               'Combien de billets supplémentaires doit-il vendre au total au minimum pour atteindre son objectif sans dépasser les places disponibles ?')
+        qs[5]=_n9_v2_change_challenge(
+            'Combien de billets supplémentaires le collège doit-il vendre au total au minimum pour atteindre son objectif sans dépasser les places disponibles ?',
+            f'le collège prévoit de vendre exactement {_nf(adults)} billets adultes supplémentaires, et pourra compléter avec des billets élèves.')
         intro=en.split('**Questions**',1)[0].strip()
         intro=re.sub(r'Il ne peut encore vendre que \d+ billets adultes au maximum\.[^\n]*\n?',
                      'Les nouvelles ventes restent limitées par le nombre de places disponibles.\n\n',intro)

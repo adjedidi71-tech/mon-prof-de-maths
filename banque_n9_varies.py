@@ -250,8 +250,12 @@ def generer_modele_p9_m29(seed=None):
                  f"Ensemble, elles sortent {ancienne} + {nouvelle} = {ensemble} pages par minute.\n\n"
                  f"{n(total)} ÷ {ensemble} = {duree} minutes."),
                 ("Pages de plus avec la nouvelle", (nouvelle - ancienne) * duree, "pages", "R",
-                 f"Chaque minute, la nouvelle imprime {nouvelle} − {ancienne} = {nouvelle - ancienne} pages de plus.\n\n"
-                 f"En {duree} minutes (réponse 3) : {duree} × {nouvelle - ancienne} = {n((nouvelle - ancienne) * duree)} pages."),
+                 f"Les deux imprimantes fonctionnent pendant {duree} minutes (réponse 3).\n\n"
+                 f"Nouvelle imprimante : {nouvelle} × {duree} = {n(nouvelle * duree)} pages.\n\n"
+                 f"Ancienne imprimante : {ancienne} × {duree} = {n(ancienne * duree)} pages.\n\n"
+                 f"Différence : {n(nouvelle * duree)} − {n(ancienne * duree)} = {n((nouvelle - ancienne) * duree)} pages.\n\n"
+                 f"*Autre méthode, plus rapide : {nouvelle} − {ancienne} = {nouvelle - ancienne} pages de plus par minute, "
+                 f"donc {duree} × {nouvelle - ancienne} = {n((nouvelle - ancienne) * duree)} pages de plus.*"),
                 ("Durée totale avec la panne", panne + fin, "min", "D",
                  f"Avant la panne : {panne} × {ensemble} = {n(ensemble * panne)} pages.\n\n"
                  f"Il reste {n(total)} − {n(ensemble * panne)} = {n(reste)} pages pour l'ancienne : "
