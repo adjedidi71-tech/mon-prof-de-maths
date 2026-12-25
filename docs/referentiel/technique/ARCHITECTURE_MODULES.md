@@ -29,15 +29,16 @@ Exemple de parcours technique : l'élève choisit « 1. Opérations », niveau 4
 | Module 2 | `mathicap_qcm_banque_plus.py` | Questions QCM complémentaires |
 | Module 2 | `mathicap_qcm_resultats.py` | Sauvegarde et reprise des QCM, progression QCM |
 | Module 3, N1–N6 | `banque_n1_n6.py` | Gabarits N1 à N6 du chapitre 1 (référentiel N1–N9). Parties migrées : Priorités, Décimaux, Division par un décimal |
-| Module 3, N7–N9 | `banque_priorites.py` (~12 500 lignes) | 76 modèles de problèmes du chapitre 1 (26/24/26). Banque validée : ne pas modifier sans accord |
-| Module 3 | `mathicap_familles.py` | 8 familles de raisonnement ; au plus 2 par série de 5 |
+| Module 3, N7–N9 | `banque_priorites.py` (~12 500 lignes) | Modèles de problèmes du chapitre 1 ; 83 tirés (26/24/33, constante `CAPACITES`), 6 anciens N9 gardés pour les anciennes séries. Banque validée : ne pas modifier sans accord |
+| Module 3, N9 | `banque_n9_varies.py` | 13 modèles P9-M26 à P9-M38 (25/12/2026) |
+| Module 3 | `mathicap_familles.py` | 9 familles de raisonnement ; au plus 2 par série de 5 ; modèles retirés du tirage |
 | Module 3 | `mathicap_historique.py` | Rattache chaque modèle à son niveau réel (5 modèles reclassés) |
 | Saisie | `mathicap_saisie.py` | **Seule** règle de lecture des réponses numériques (exercice, similaire, diagnostic) |
 | Saisie | `mathicap_unites.py` | Dictionnaire des unités admises |
 | Écriture | `mathicap_format.py` | Écriture française des nombres (« 19 600 », « 12,90 € », « 15 € ») |
 | Écriture | `mathicap_accord.py` | Accord au singulier après « 1 » |
 | Diagnostic | `mathicap_diagnostic.py` | Premier événement pédagogique immuable par exercice |
-| Diagnostic | `mathicap_competences.py` | Annotations de compétences des 76 modèles N7–N9 |
+| Diagnostic | `mathicap_competences.py` | Annotations de compétences des modèles N7–N9 |
 | Diagnostic | `mathicap_tableau_bilan.py` | Tableau « Mon bilan de compétences » (lecture seule) |
 | Diagnostic | `mathicap_problemes.py` | Règles et conseil des niveaux 6 à 9 : derniers problèmes, dernière question, notions N6, exercices ciblés |
 | Diagnostic | `mathicap_adaptatif.py` | Regroupement des champs en questions, difficultés répétées, conseil de passage |

@@ -3,7 +3,7 @@
 | Champ | Valeur |
 |---|---|
 | Statut | **Validé** le 2 décembre 2026 (avec ses 5 points) · **en cours de mise en œuvre** (lots 1 et 2 faits, lots 3 à 5 à venir) |
-| Version | 1.0 |
+| Version | 1.1 (25/12/2026 : § 1 bis, niveau 9 rééquilibré) |
 | Date | 2 décembre 2026 |
 | Origine | Document de travail Claude Docs « Référentiel N1 à N9 — Chapitre 1 Opérations » (https://claude.ai/artifact/FMxw9eyRZhUCTMBoizxwBL), copié ici le 3 décembre 2026 sans modification du contenu |
 | Rôle | Contenu cible des exercices N1 à N6 du chapitre 1, et rôle de chaque niveau N1 à N9 ; sert de modèle aux chapitres suivants |
@@ -33,7 +33,16 @@ Règles qui s'appliquent à tous les exercices de N1 à N6 :
 - **Au moins 3 gabarits par case** (partie × niveau), chacun avec un identifiant, pour éviter les répétitions d'une série à l'autre.
 - **Réponses numériques uniquement**, saisies avec la règle commune `mathicap_saisie.py`.
 - **Conventions du guide § 11** : virgule décimale ; « 15 € » mais « 7,70 € » ; espace des milliers (« 1 250 ») ; signe « − » ; accord après « 1 » ; aucun résultat négatif, même intermédiaire.
-- **N7 à N9 ne changent pas.**
+- **N7 à N9 ne changent pas.** *(Vrai pour les lots 1 à 5. Le N9 a été rééquilibré le 25/12/2026 : § 1 bis.)*
+
+## 1 bis. Niveau 9 rééquilibré (validé par Amor le 25 décembre 2026)
+
+- Le N9 compte 33 modèles. 15 se terminent par un choix ou un mélange d'offres, soit environ 2 problèmes par série de 5 (avant : 23 modèles sur 26, plus de 4 par série).
+- Les autres portent sur des durées, des multiples et diviseurs communs, une ressource limitante, une quantité à retrouver, un budget ou un championnat.
+- Multiples et diviseurs communs se trouvent par des listes courtes, sans les mots PGCD et PPCM (absents du programme de 5e).
+- Au moins 4 modèles par famille, pour que les exercices ciblés gardent le même raisonnement. Exceptions : F8 (1 modèle) et F4 (aucun au N9).
+- Le « Nouveau défi » contient toujours la consigne nouvelle ; la question 5 ne contient que la question. Aucune opération n'est dictée.
+- Classement des familles : guide maître V2 § 12.
 
 ## 2. Grille de difficulté par niveau
 
@@ -48,7 +57,7 @@ La difficulté monte par le nombre d'étapes, puis par la taille et l'écriture 
 | N5 | 4 ou 5, avec crochets ou deux parenthèses | Entiers et décimaux mélangés | Aucun | 113 − [5 × (6 + 5) − 20 ÷ 5] |
 | N6 | 1 ou 2 par question ; la question suivante peut reprendre le résultat précédent | Comme N2 | Un énoncé court, toutes les données écrites | Prix d'un kit, puis de 7 kits, puis monnaie rendue |
 | N7 | Plusieurs, avec une méthode à choisir | Banque actuelle | Familles F1 à F8 | Banque actuelle |
-| N8 et N9 | Plusieurs, avec comparaison et étapes cachées | Banque actuelle | Familles F1 à F8 | Banque actuelle |
+| N8 et N9 | Plusieurs, avec comparaison et étapes cachées | Banque actuelle | Familles F1 à F8 (N9 : aussi F9) | Banque actuelle |
 
 Ce qui distingue N6 de N7 : en N6, chaque question dit quoi calculer. Il n'y a ni choix de méthode, ni comparaison d'offres, ni donnée à retrouver.
 
