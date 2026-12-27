@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-27 — Fiche de révision du chapitre 1 (module 4)
+- Document : pedagogie/REGLES_PAGES_ELEVE.md (§ 5), POINTS_OUVERTS (D11, D13), FEUILLE_DE_ROUTE (étape 4), ARCHITECTURE_MODULES.
+- Règle ou décision : la page « Fiches de révision » propose des cartes mémoire et une fiche imprimable.
+- Ancienne formulation : page « en préparation ».
+- Nouvelle formulation : 17 cartes à retourner et une fiche de 5 notions, sur une page A4 ; rien n'est compté dans « Ma progression ».
+- Raison : chercher une réponse avant de la voir aide davantage à mémoriser que relire.
+- Validation : Amor, le 27/12/2026 : « A » (finir le chapitre 1 avant le chapitre 2), « tu peux l'animer avec une carte mémoire », « ok pour la fiche de révision animée », puis « super tu peux fusionner » après l'essai sur Streamlit.
+- Conséquences code et tests : `mathicap_fiches.py`, `mathicap_accueil.py`, `app.py` ; `test_fiches_20261227.py` recalcule les égalités de la fiche ; 424 tests réussis.
+- Mise en œuvre : faite, PR 38 fusionnée dans `main` le 27/12/2026 (2db7bb9).
+
 ### 2026-12-27 — Pages QCM, Mes séries, Cours, Accueil et menu
 - Document : pedagogie/REGLES_PAGES_ELEVE.md (nouveau), POINTS_OUVERTS (D12), FEUILLE_DE_ROUTE (étape 3), ARCHITECTURE_MODULES, README.
 - Règle ou décision : améliorer les pages autres qu'Exercices, en 4 lots.

@@ -26,9 +26,9 @@ Ma recommandation est indiquée. Rien n'est appliqué avant la décision.
 | D8 | Rôle des réponses rédigées (`texte_libre`) dans « problème complet » | Non traité par la décision du 24/12 : reste à présenter | Étape 2 |
 | D9 | Exercices d'entraînement ciblé : dans le score global ou à part ? | Non tranché en général. 24/12 : en N6, un problème ciblé réussi (3/4) débloque une notion ; ciblés N7-N9 = 3 problèmes au même raisonnement (§ 12) | Étape 2 |
 | ~~D10~~ | ~~Seuils de difficulté répétée et de vigilance sur la résolution finale~~ | N7-N9 : au moins 3 questions du même type, 2 erreurs et 50 % d'erreurs sur les 4 derniers problèmes ; dernière question juste dans 3 problèmes sur 4 (4 sur 5 en N6) ; N6 : notion jugée sur son dernier problème. **Décidé les 24 et 25/12/2026 (Amor), REGLES_PROGRESSION_DIAGNOSTIC § 12 ; PR 29 fusionnée le 25/12/2026.** | — |
-| D11 | Cours : garder la rubrique ajoutée « À toi de jouer » ? Simplifier les formules de « À retenir » ? | Garder « À toi de jouer » (elle ne remplace aucune rubrique) ; remplacer les formules littérales par des exemples chiffrés | Étape 3 |
+| D11 | Cours : garder la rubrique ajoutée « À toi de jouer » ? Simplifier les formules de « À retenir » ? | Garder « À toi de jouer » (elle ne remplace aucune rubrique) ; remplacer les formules littérales par des exemples chiffrés. *Fait pour la fiche de révision (27/12/2026, PR 38) ; reste à trancher pour le cours* | Étape 3 |
 | ~~D12~~ | ~~Accueil : retirer la mention « Défis » et remettre « Fiches de révision » avant « Évaluations »~~ | Fiches avant Évaluations : **fait le 27/12/2026 (Amor, PR 36)**. La mention « Défis » reste : le Défi de passage existe depuis le 23/12/2026 (PR 26) | — |
-| D13 | Fiche de révision : impression par le navigateur ou fichier PDF | Impression par le navigateur (plus simple) | Étape 4 |
+| ~~D13~~ | ~~Fiche de révision : impression par le navigateur ou fichier PDF~~ | Impression par le navigateur. **Fait le 27/12/2026 (Amor, PR 38)** | — |
 | D14 | Évaluation chronométrée : durée, nombre et type de questions, niveaux couverts, effet sur « Ma progression » | À proposer après l'étape 2 | Étape 5 |
 | ~~D15~~ | ~~Rééquilibrage du N9 (17 modèles sur 26 sur des offres) : modifie la banque validée~~ | 13 modèles ajoutés, 2 questions 5 réécrites, 6 doublons retirés du tirage. **Décidé et mis en œuvre le 25/12/2026 (Amor, PR 31), REFERENTIEL_N1_N9 § 1 bis** | Étape 1 |
 | D16 | Idée « Voir la correction » : enregistrer les réponses justes données avant la consultation | Petit lot à part, après l'étape 2 | Chantier T4 |
@@ -53,7 +53,7 @@ Vérifié sans contradiction : `HANDOFF.md` § 5.6 demande d'éviter plusieurs c
 | Référentiels des chapitres 2 à 14 (notions, compétences, niveaux) | Seul le catalogue du code existe (`HANDOFF.md` § 5.1) | Avant chaque chapitre |
 | Matrice notion ↔ compétence ↔ programme officiel ↔ niveau | Demandée par `HANDOFF.md` § 5.1, jamais faite | Avant le chapitre 2 |
 | Règles de rédaction du cours et du QCM | Structure de référence (modules 1 et 2) et [règles des pages](pedagogie/REGLES_PAGES_ELEVE.md) (27/12/2026) ; pas encore de guide de rédaction complet | Étape 3 |
-| Spécification de la fiche de révision | Seulement la structure de référence (module 4) | Étape 4 |
+| ~~Spécification de la fiche de révision~~ | [Règles des pages](pedagogie/REGLES_PAGES_ELEVE.md) § 5 (27/12/2026) | — |
 | Spécification de l'évaluation chronométrée | Seulement la structure de référence (module 5) | Étape 5 |
 | Schéma Supabase, règles d'accès (RLS), scripts SQL | Non documentés, non audités | Chantier T1 |
 | Liste des codes de compétences (catégories Q, B, C, D, L, R) | Dans le code `mathicap_competences.py` et le rapport `docs/production/audits/lot2_20261201/` | Étape 2 |

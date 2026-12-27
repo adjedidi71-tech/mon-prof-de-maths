@@ -1,9 +1,9 @@
-# MathiCap — Règles des pages Cours, QCM, Mes séries, Accueil et menu
+# MathiCap — Règles des pages Cours, QCM, Fiche, Mes séries, Accueil et menu
 
 | Champ | Valeur |
 |---|---|
 | Statut | **Validé** par Amor le 27 décembre 2026 (liste en 4 lots, puis accord de fusion pour chaque lot) · mis en œuvre |
-| Version | 1.0 |
+| Version | 1.1 |
 | Rôle | Ce que chaque page doit garder quand on la modifie |
 | Liens | [Structure pédagogique de référence](STRUCTURE_PEDAGOGIQUE_REFERENCE.md) · [Règles de progression](../progression/REGLES_PROGRESSION_DIAGNOSTIC.md) · [CHANGELOG](../CHANGELOG.md) |
 
@@ -36,3 +36,11 @@
 - « Mon espace » s'appelle « Mon profil » et ouvre le profil. Le menu y reste disponible.
 - Les fiches de révision passent avant les évaluations.
 - Le parcours conseillé montre 5 étapes en couleurs, avec un vrai bouton pour chaque rubrique disponible.
+
+## 5. Fiche de révision (PR 38)
+
+- Deux vues : « Cartes mémoire » et « Fiche complète ». Mêmes notions, même ordre que le cours.
+- L'élève cherche la réponse, retourne la carte, puis choisit « Je savais » ou « À revoir ». Une carte à revoir revient plus loin dans la pile.
+- Les cartes ne sont ni enregistrées ni comptées dans « Ma progression » : l'élève se juge lui-même.
+- La fiche résume, elle ne recopie pas le cours. Elle utilise des exemples chiffrés, sans formule avec des lettres.
+- « Imprimer la fiche » utilise l'impression du navigateur : une seule page A4, sans le menu.
