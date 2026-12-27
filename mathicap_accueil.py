@@ -9,10 +9,12 @@ from pathlib import Path
 
 import streamlit as st
 
+from mathicap_defilement import demander_repli_volet, monter_repli_volet
 from mathicap_format import pourcentage as _pourcentage
 
 
 CLASSES = ("6e", "5e", "4e", "3e")
+CLASSES_DISPONIBLES = ("5e",)
 PAGES = (
     "Accueil",
     "Parcours conseillé",
@@ -23,8 +25,15 @@ PAGES = (
     "Évaluations",
     "Mon Prof IA",
     "Mes séries",
-    "Mon espace",
+    "Mon profil",
 )
+# Rubriques annoncées mais pas encore développées (Amor, 27/12/2026).
+PAGES_BIENTOT = ("Fiches de révision", "Évaluations", "Mon Prof IA")
+ICONES = {
+    "Accueil": "🏠", "Parcours conseillé": "🧭", "Cours": "📖", "QCM": "✅",
+    "Exercices": "✏️", "Fiches de révision": "📄", "Évaluations": "⏱️",
+    "Mon Prof IA": "💡", "Mes séries": "📚", "Mon profil": "👤",
+}
 
 LOGO = Path(__file__).with_name("mathicap_logo.png")
 
@@ -36,16 +45,10 @@ def _mathicap_url_pour_page(page: str) -> None:
         "Exercices": "exercices",
         "Cours": "cours",
         "QCM": "qcm",
+        "Mon profil": "profil",
     }.get(page, "accueil")
     if page != "QCM":
         st.query_params.pop("qcm", None)
-
-
-def _mathicap_demander_fermeture_volet() -> None:
-    """Après un clic menu, synchronise l'URL et demande la fermeture."""
-    page = st.session_state.get("mathicap_page", "Accueil")
-    _mathicap_url_pour_page(page)
-    st.session_state["_mathicap_fermer_volet_navigation"] = True
 
 
 def _aller_vers(page: str) -> None:
@@ -56,6 +59,16 @@ def _aller_vers(page: str) -> None:
         st.session_state["afficher_series"] = True
     elif page == "Exercices":
         st.session_state["afficher_series"] = False
+
+
+def _ouvrir_depuis_menu(page: str) -> None:
+    """Lien du menu : ouvre la page et replie le volet, à chaque clic."""
+    _aller_vers(page)
+    demander_repli_volet()
+
+
+def _libelle_menu(page: str) -> str:
+    return f"{ICONES[page]}  {page}" + (" · Bientôt" if page in PAGES_BIENTOT else "")
 
 
 def _styles() -> None:
@@ -488,7 +501,7 @@ def _accueil() -> None:
           <div class="mathicap-hero-motifs" aria-hidden="true"><span class="mathicap-formule">3 × (4 + 2) = 18</span><span class="mathicap-symboles">π &nbsp; x² &nbsp; + &nbsp; ÷</span></div>
           <h1>{salutation}</h1>
           <p>Explore, essaie, progresse ! Chaque petit pas compte.</p>
-          <span class="mathicap-note">Cours · Défis · Exercices · Révisions</span>
+          <span class="mathicap-note">Cours · QCM · Exercices · Défis</span>
         </section>
         """,
         unsafe_allow_html=True,
@@ -568,8 +581,8 @@ def _accueil() -> None:
         ("📖", "Cours & points à retenir", "Comprendre avec des exemples.", "Cours"),
         ("✅", "QCM rapides", "Tester ce que j'ai compris.", "QCM"),
         ("✏️", "Exercices progressifs", "Du niveau 1 au niveau 9.", "Exercices"),
-        ("⏱️", "Évaluations", "Me préparer aux contrôles.", "Évaluations"),
         ("📄", "Fiches de révision", "Retrouver l'essentiel.", "Fiches de révision"),
+        ("⏱️", "Évaluations", "Me préparer aux contrôles.", "Évaluations"),
         ("💡", "Mon Prof IA", "Une explication, un indice.", "Mon Prof IA"),
     )
     with st.container(key="mathicap_cartes"):
@@ -577,7 +590,8 @@ def _accueil() -> None:
         for colonne, (icone, titre, description, page) in zip(colonnes, activites):
             with colonne:
                 st.button(
-                    f"{icone}  **{titre}**  \n{description}",
+                    f"{icone}  **{titre}**  \n{description}"
+                    + ("  \n🕒 **Bientôt**" if page in PAGES_BIENTOT else ""),
                     key=f"mathicap_activite_{page}",
                     width="stretch",
                     wrap=True,
@@ -591,6 +605,42 @@ def _accueil() -> None:
             args=("Mes séries",),
         )
 
+# (icône, titre, description, texte du bouton, page)
+ETAPES_PARCOURS = (
+    ("📖", "Je lis le cours", "La méthode, des exemples et les points à retenir.",
+     "Ouvrir le cours", "Cours"),
+    ("✅", "Je vérifie que j'ai compris", "Un QCM de 10 questions sur la notion.",
+     "Faire un QCM", "QCM"),
+    ("✏️", "Je m'entraîne", "Des exercices progressifs, à ton niveau.",
+     "Faire des exercices", "Exercices"),
+    ("📄", "Je révise l'essentiel", "La fiche de révision du chapitre.",
+     "", "Fiches de révision"),
+    ("⏱️", "Je me teste", "Une évaluation, lorsque tu es prêt.",
+     "", "Évaluations"),
+)
+
+
+def _parcours_conseille() -> None:
+    """Étapes en couleurs ; un vrai bouton pour chaque rubrique disponible."""
+    st.html(
+        '<section class="mc-parcours-tete"><h1>🧭 Parcours conseillé</h1>'
+        '<p>Chapitre 1 : Opérations. Avance étape par étape, à ton rythme.</p></section>'
+    )
+    for numero, (icone, titre, texte, bouton, page) in enumerate(ETAPES_PARCOURS, 1):
+        with st.container(key=f"mc_parcours_etape_{numero}"):
+            st.html(
+                f'<div class="mc-parcours-etape"><span class="mc-parcours-numero">{numero}</span>'
+                f'<div><h2>{icone} {titre}</h2><p>{texte}</p></div></div>'
+            )
+            if bouton:
+                st.button(bouton, key=f"mc_parcours_bouton_{numero}",
+                          on_click=_aller_vers, args=(page,))
+            else:
+                st.markdown("🕒 **Bientôt**")
+    st.button("← Retour à l'accueil", key="mc_parcours_accueil",
+              on_click=_aller_vers, args=("Accueil",))
+
+
 def _page_en_preparation(page: str) -> None:
     # Modules pédagogiques autonomes : aucun accès aux tables d’exercices.
     if page in ("Cours", "QCM"):
@@ -600,27 +650,42 @@ def _page_en_preparation(page: str) -> None:
         else:
             afficher_qcm(aller_vers=_aller_vers)
         return
-    st.title(page)
     if page == "Parcours conseillé":
-        st.subheader("Première proposition : chapitre 1 — Opérations")
-        st.markdown(
-            "1. Lire le cours et ses points à retenir.\n"
-            "2. Répondre à un QCM de compréhension.\n"
-            "3. Faire quelques exercices progressifs.\n"
-            "4. Consulter la fiche de révision.\n"
-            "5. Passer une évaluation lorsque tu es prêt."
-        )
-        st.caption("Les étapes non encore développées seront disponibles progressivement.")
-        st.button(
-            "Commencer avec les exercices existants",
-            on_click=_aller_vers,
-            args=("Exercices",),
-        )
+        _parcours_conseille()
+        return
+    st.title(page)
+    if page == "Mon profil":
+        # Connecté, « Mon profil » s'ouvre par l'URL avant d'arriver ici (app.py).
+        st.info("Connecte-toi pour ouvrir ton profil et suivre ta progression.")
     elif page == "Mon Prof IA":
         st.info("L'assistant IA n'est pas encore connecté. Cette rubrique sera développée et testée séparément.")
     else:
         st.info(f"La rubrique « {page} » est en préparation. Les exercices existants restent accessibles.")
     st.button("Retour à l'accueil", on_click=_aller_vers, args=("Accueil",))
+
+
+def afficher_menu() -> str:
+    """Menu latéral, commun à toutes les pages (« Mon profil » compris)."""
+    with st.sidebar:
+        if LOGO.is_file():
+            st.image(str(LOGO), width=120)
+        else:
+            st.title("MathiCap Collège")
+        st.divider()
+        # Des liens plutôt que des points à cocher (Amor, 27/12/2026).
+        page = st.session_state.setdefault("mathicap_page", "Accueil")
+        with st.container(key="mathicap_menu", gap=None):
+            for nom in PAGES:
+                st.button(
+                    _libelle_menu(nom), key=f"mathicap_menu_{PAGES.index(nom)}",
+                    type="primary" if nom == page else "secondary",
+                    width="stretch", on_click=_ouvrir_depuis_menu, args=(nom,),
+                )
+        st.divider()
+        st.caption("MathiCap Collège · Programme en développement")
+
+    monter_repli_volet()
+    return page
 
 
 def afficher_interface_mathicap() -> str:
@@ -629,56 +694,13 @@ def afficher_interface_mathicap() -> str:
     Pour toute autre page, le contenu est affiché puis st.stop() empêche
     l'ancien générateur d'exercices de se lancer en arrière-plan.
     """
- 
+
     if "mathicap_page" not in st.session_state:
         st.session_state["mathicap_page"] = "Accueil"
     if "mathicap_classe" not in st.session_state:
         st.session_state["mathicap_classe"] = "5e"
 
-    with st.sidebar:
-        if LOGO.is_file():
-            st.image(str(LOGO), width=120)
-        else:
-            st.title("MathiCap Collège")
-        st.divider()
-        page = st.radio(
-            "Navigation", PAGES, key="mathicap_page",
-            on_change=_mathicap_demander_fermeture_volet,
-        )
-        st.divider()
-        st.caption("MathiCap Collège · Programme en développement")
-
-    # La fermeture visuelle du volet exige un clic navigateur sur le vrai bouton
-    # Streamlit. Le script reste idempotent : ne pas rouvrir un volet déjà fermé.
-    if st.session_state.pop("_mathicap_fermer_volet_navigation", False):
-        st.html(
-            """<script>
-            (() => {
-                let tentatives = 0;
-                const fermer = () => {
-                    const volet = document.querySelector('[data-testid="stSidebar"]');
-                    if (!volet) return false;
-                    if (volet.getAttribute('aria-expanded') === 'false' ||
-                        volet.getAttribute('data-collapsed') === 'true') return true;
-                    const bouton = volet.querySelector(
-                        '[data-testid="stSidebarCollapseButton"] button'
-                    ) || document.querySelector(
-                        '[data-testid="stSidebarCollapseButton"] button'
-                    );
-                    if (!bouton) return false;
-                    bouton.click();
-                    return true;
-                };
-                const essayer = () => {
-                    if (!fermer() && tentatives++ < 25) {
-                        setTimeout(essayer, 100);
-                    }
-                };
-                requestAnimationFrame(essayer);
-            })();
-            </script>""",
-            unsafe_allow_javascript=True,
-        )
+    page = afficher_menu()
 
     ancienne_page = st.session_state.get("_mathicap_page_precedente")
 
@@ -712,27 +734,50 @@ def afficher_interface_mathicap() -> str:
         for nom, (fond, texte, accent) in couleurs.items():
             selectionnee = nom == classe_active
 
-            fond_bouton = accent if selectionnee else fond
+            fond_bouton = texte if selectionnee else fond
             texte_bouton = "#FFFFFF" if selectionnee else texte
-            epaisseur = "3px" if selectionnee else "1px"
+            ombre = f"0 5px 14px {accent}66" if selectionnee else "none"
 
             regles_css.append(
                 f"""
                 .st-key-mathicap_bouton_{nom} button {{
                     background-color: {fond_bouton} !important;
                     color: {texte_bouton} !important;
-                    border: {epaisseur} solid {accent} !important;
-                    border-radius: 10px !important;
-                    min-height: 56px !important;
-                    font-weight: 700 !important;
-                    font-size: 1.05rem !important;
+                    border: 2px solid {texte if selectionnee else accent} !important;
+                    box-shadow: {ombre} !important;
+                }}
+                .st-key-mathicap_bouton_{nom} button p {{
+                    color: {texte_bouton} !important;
+                }}
+                .st-key-mathicap_bouton_{nom} button:hover {{
+                    box-shadow: 0 5px 14px {accent}55 !important;
                 }}
                 """
             )
 
+        # Nom de la classe en grand, disponibilité en petit (Amor, 27/12/2026).
         # Adaptation mobile : quatre boutons sur une ligne
         regles_css.append(
             """
+            .st-key-mathicap_ligne_classes button {
+                border-radius: 16px !important;
+                min-height: 74px !important;
+                padding: 8px 6px !important;
+                text-decoration: none !important;
+                transition: box-shadow .18s ease;
+            }
+            .st-key-mathicap_ligne_classes button p {
+                margin: 0 !important;
+                white-space: normal !important;
+                text-align: center !important;
+                font-size: .82rem !important;
+                font-weight: 600 !important;
+                line-height: 1.35 !important;
+            }
+            .st-key-mathicap_ligne_classes button p strong {
+                font-size: 1.45rem;
+                font-weight: 800;
+            }
             @media (max-width: 640px) {
                 .st-key-mathicap_ligne_classes
                 [data-testid="stHorizontalBlock"] {
@@ -749,8 +794,16 @@ def afficher_interface_mathicap() -> str:
                 }
 
                 .st-key-mathicap_ligne_classes button {
-                    min-height: 48px !important;
-                    padding: 6px 4px !important;
+                    min-height: 64px !important;
+                    padding: 6px 2px !important;
+                }
+
+                .st-key-mathicap_ligne_classes button p {
+                    font-size: .72rem !important;
+                }
+
+                .st-key-mathicap_ligne_classes button p strong {
+                    font-size: 1.2rem;
                 }
             }
             """
@@ -765,7 +818,8 @@ def afficher_interface_mathicap() -> str:
             for colonne, nom in zip(colonnes_classes, couleurs):
                 with colonne:
                     st.button(
-                        nom,
+                        f"**{'✓ ' if nom == classe_active else ''}{nom}**  \n"
+                        + ("Disponible" if nom in CLASSES_DISPONIBLES else "Bientôt"),
                         key=f"mathicap_bouton_{nom}",
                         width="stretch",
                         on_click=choisir_classe,

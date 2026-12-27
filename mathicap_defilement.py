@@ -131,3 +131,40 @@ def monter_haut_de_page():
     jeton = st.session_state.pop(_CLE_HAUT, None)
     _COMPOSANT_HAUT(key="mathicap_haut_de_page", data={"jeton": jeton} if jeton else {},
                     height=0)
+
+
+# --- Menu : replier le volet gauche après chaque lien -----------------------
+_CLE_VOLET = "_mc_replier_volet"
+
+# Le jeton change à chaque clic : sans lui, le navigateur ne relançait pas un
+# script identique et le volet ne se repliait qu'une fois sur deux.
+_JS_VOLET = r"""
+export default function(component) {
+    const jeton = component.data && component.data.jeton;
+    if (!jeton || window.__mcDernierRepli === jeton) return;
+    window.__mcDernierRepli = jeton;
+    let essais = 0;
+    const replier = () => {
+        const volet = document.querySelector('[data-testid="stSidebar"]');
+        const bouton = document.querySelector('[data-testid="stSidebarCollapseButton"] button');
+        if (volet && volet.getBoundingClientRect().right <= 1) return;  // déjà replié
+        if (volet && bouton) { bouton.click(); return; }
+        if (essais++ < 25) setTimeout(replier, 100);
+    };
+    requestAnimationFrame(replier);
+}
+"""
+
+_COMPOSANT_VOLET = st.components.v2.component("mathicap_repli_volet_v1", js=_JS_VOLET)
+
+
+def demander_repli_volet():
+    """À appeler dans le rappel d'un lien du menu."""
+    st.session_state[_CLE_VOLET] = uuid4().hex
+
+
+def monter_repli_volet():
+    """À monter après le menu, sur toutes les pages (hauteur nulle)."""
+    jeton = st.session_state.pop(_CLE_VOLET, None)
+    _COMPOSANT_VOLET(key="mathicap_repli_volet", data={"jeton": jeton} if jeton else {},
+                     height=0)
