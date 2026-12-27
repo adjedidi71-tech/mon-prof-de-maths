@@ -31,7 +31,7 @@ class TestMenu(unittest.TestCase):
     def test_bientot_seulement_sur_les_rubriques_absentes(self):
         self.assertEqual(
             [p for p in map(self.m["_libelle_menu"], self.m["PAGES"]) if "Bientôt" in p],
-            ["⏱️  Évaluations · Bientôt", "💡  Mon Prof IA · Bientôt"])
+            ["💡  Mon Prof IA · Bientôt"])
 
     def test_mon_profil_remplace_mon_espace(self):
         self.assertIn("Mon profil", self.m["PAGES"])
