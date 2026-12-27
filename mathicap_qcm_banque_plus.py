@@ -90,7 +90,7 @@ def enrichir_banque(bank):
         a['euclidienne'].append(_num(f'plus_e_quot_{i:02}',
             f'{n} objets sont rangés par lots de {d}. Combien de lots complets peut-on faire ?',
             q,[q+1,q-1,r],
-            f'On peut former {q} lots de {d} objets, il reste {r} objet(s).',2))
+            f'On peut former {q} lots de {d} objets, il reste {r} objet{"s" if r > 1 else ""}.',2))
     cas_diviseurs = [(42,7,[8,9,10]),(54,9,[5,7,8]),(72,8,[5,7,11]),
                      (45,5,[4,7,8]),(63,7,[4,8,10]),(56,8,[5,9,11]),
                      (84,6,[5,9,11]),(90,10,[7,8,11]),(48,6,[5,7,10]),
@@ -100,7 +100,7 @@ def enrichir_banque(bank):
         a['euclidienne'].append(_texte(f'plus_e_diviseur_{i:02}',
              f'Lequel de ces nombres est un diviseur de {n} ?',str(d),[str(v) for v in others],
              f'{n} ÷ {d} = {n//d}, sans reste. Donc {d} est un diviseur de {n}.',2))
-    nombres_neuf=[378,729,459,243,648,936,882,207,315,864]
+    nombres_neuf=[567,729,459,243,648,936,882,207,315,864]
     for i,n in enumerate(nombres_neuf,1):
         somme=sum(map(int,str(n)))
         assert somme%9==0
@@ -194,7 +194,7 @@ def enrichir_banque(bank):
             f'Le premier commun est {m}.', 2))
 
     # Division décimale : le choix de la transformation et le quotient.
-    cas_decimal = [('0,7',12),('0,3',14),('0,4',9),('0,6',8),('0,25',24),
+    cas_decimal = [('0,7',13),('0,3',14),('0,4',9),('0,6',8),('0,25',24),
                    ('0,5',18),('1,2',7),('0,8',15),('1,5',6),('2,5',8),
                    ('0,09',20),('0,12',50),('0,15',16),('0,75',8),
                    ('0,2',35),('0,05',40),('0,45',6),('0,18',15)]
@@ -239,7 +239,7 @@ def enrichir_banque(bank):
             f'On calcule la parenthèse en premier : {b}+{c}={b+c}, puis {a1}×{b+c}={r}.',2))
 
     # Distributivité : développer, factoriser et vérifier le résultat.
-    cas_dist = [(2,7,9),(3,12,4),(5,8,6),(4,15,3),(6,11,7),
+    cas_dist = [(2,9,7),(3,12,4),(5,8,6),(4,15,3),(6,11,7),
                 (7,9,5),(8,12,6),(9,11,3),(3,18,7),(5,14,9)]
     for i,(m,b,c) in enumerate(cas_dist,1):
         r=m*(b+c)
@@ -294,8 +294,8 @@ def enrichir_banque(bank):
              '145',['150','144','142'],
              '145 se termine par 5, et non par 0.'),
             ('Quel nombre est divisible par 3, mais pas par 9 ?',
-             '123',['126','121','127'],
-             '1 + 2 + 3 = 6 : multiple de 3 mais pas de 9.'),
+             '132',['135','131','137'],
+             '1 + 3 + 2 = 6 : multiple de 3 mais pas de 9.'),
             ('Parmi ces nombres, lequel est divisible par 9 ?',
              '378',['376','371','379'],
              '3 + 7 + 8 = 18 : 18 est un multiple de 9.'),
@@ -329,9 +329,9 @@ def enrichir_banque(bank):
              'Non : la division par zéro est impossible.',
              ['Oui : on obtient 0.','Oui : on obtient 6,3.','Oui : on obtient 63.'],
              'Aucun nombre multiplié par 0 ne permet de retrouver 6,3.'),
-            ('Un ruban mesure 3,6 m. On coupe des morceaux de 0,9 m. Combien ?',
-             '4 morceaux',['3 morceaux','9 morceaux','40 morceaux'],
-             '3,6 ÷ 0,9 = 36 ÷ 9 = 4.'),
+            ('Une ficelle mesure 4,8 m. On coupe des morceaux de 0,6 m. Combien ?',
+             '8 morceaux',['6 morceaux','7 morceaux','80 morceaux'],
+             '4,8 ÷ 0,6 = 48 ÷ 6 = 8.'),
             ('Tu as 2,4 L de jus. Combien de verres de 0,3 L peux-tu remplir ?',
              '8 verres',['6 verres','0,8 verre','80 verres'],
              '2,4 ÷ 0,3 = 24 ÷ 3 = 8.'),
@@ -356,8 +356,8 @@ def enrichir_banque(bank):
              'Dans 18 − 6 + 2, on obtient 14, pas 10.'),
             ('24 ÷ (3 × 2) = ?', '4',['16','10','12'],
              'Avec les parenthèses : 3 × 2 = 6, puis 24 ÷ 6 = 4.'),
-            ('24 ÷ 3 × 2 = ?', '16',['4','12','8'],
-             'Sans parenthèses, on fait d’abord 24 ÷ 3 = 8, puis 8 × 2 = 16.'),
+            ('40 ÷ 5 × 4 = ?', '32',['2','12','20'],
+             'Sans parenthèses, on fait d’abord 40 ÷ 5 = 8, puis 8 × 4 = 32.'),
             ('Pourquoi 7 + 3 × 4 vaut 19 et non 40 ?',
              'Parce que la multiplication se calcule avant l’addition.',
              ['Parce que 7 + 3 vaut 19.','Parce que le 4 ne compte pas.','Parce qu’il faut ajouter des parenthèses invisibles autour de 7 + 3.'],

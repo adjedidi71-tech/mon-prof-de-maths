@@ -7,6 +7,8 @@ après vérification de la session de l'élève.
 """
 from __future__ import annotations
 import random
+import re
+from collections import Counter
 from html import escape
 from uuid import uuid4
 import streamlit as st
@@ -94,7 +96,7 @@ INDICES_MICRO = {
     'distributivite': 'Multiplie 4 par 6, puis 4 par 3, et ajoute les deux résultats.',
 }
 
-QUESTION_BANK = {'decimaux': [{'id': 'd01', 'question': '12,4 + 3,75 = ?', 'options': ['15,79', '16,15', '15,115', '16,79'], 'answer': 1, 'explain': '12,40 + 3,75 = 16,15.', 'level': 1}, {'id': 'd02', 'question': '8,5 − 2,75 = ?', 'options': ['6,25', '5,75', '5,85', '6,75'], 'answer': 1, 'explain': '8,50 − 2,75 = 5,75.', 'level': 1}, {'id': 'd03', 'question': '2,4 × 1,5 = ?', 'options': ['3,6', '36', '2,9', '0,36'], 'answer': 0, 'explain': '24 × 15 = 360 ; avec deux chiffres décimaux, 3,60.', 'level': 1}, {'id': 'd04', 'question': '0,7 × 0,6 = ?', 'options': ['4,2', '0,42', '0,042', '1,3'], 'answer': 1, 'explain': '7 × 6 = 42 et deux chiffres décimaux : 0,42.', 'level': 1}, {'id': 'd05', 'question': '18,2 + 0,08 = ?', 'options': ['18,10', '18,28', '18,208', '18,82'], 'answer': 1, 'explain': '18,20 + 0,08 = 18,28.', 'level': 1}, {'id': 'd06', 'question': '15 − 4,65 = ?', 'options': ['11,65', '10,45', '10,35', '11,35'], 'answer': 2, 'explain': '15,00 − 4,65 = 10,35.', 'level': 1}, {'id': 'd07', 'question': '3,25 × 2 = ?', 'options': ['6,5', '6,05', '3,50', '65'], 'answer': 0, 'explain': 'Deux fois 3,25 donne 6,50.', 'level': 1}, {'id': 'd08', 'question': '0,4 + 0,06 = ?', 'options': ['0,10', '0,46', '0,406', '4,6'], 'answer': 1, 'explain': '0,40 + 0,06 = 0,46.', 'level': 1}, {'id': 'd09', 'question': '5,6 × 0,1 = ?', 'options': ['56', '5,06', '0,56', '0,056'], 'answer': 2, 'explain': 'Multiplier par 0,1 revient à diviser par 10.', 'level': 1}, {'id': 'd10', 'question': 'Un livre coûte 7,80 € et un stylo 1,35 €. Total ?', 'options': ['8,15 €', '8,95 €', '9,15 €', '9,25 €'], 'answer': 2, 'explain': '7,80 + 1,35 = 9,15 €.', 'level': 1}, {'id': 'd11', 'question': '12,04 − 1,9 = ?', 'options': ['11,14', '10,14', '10,24', '11,04'], 'answer': 1, 'explain': '12,04 − 1,90 = 10,14.', 'level': 1}, {'id': 'd12', 'question': '1,2 × 0,5 = ?', 'options': ['6', '0,6', '0,06', '1,7'], 'answer': 1, 'explain': '12 × 5 = 60 ; deux chiffres décimaux donnent 0,60.', 'level': 1}], 'euclidienne': [{'id': 'e01', 'question': '77 partagé en groupes de 9 : quotient et reste ?', 'options': ['8 et 5', '9 et 4', '7 et 8', '8 et 7'], 'answer': 0, 'explain': '77 = 9 × 8 + 5 et 5 est inférieur à 9.', 'level': 1}, {'id': 'e02', 'question': '53 ÷ 6 : quel reste ?', 'options': ['3', '4', '5', '6'], 'answer': 2, 'explain': '53 = 6 × 8 + 5.', 'level': 1}, {'id': 'e03', 'question': 'Dans une division euclidienne par 7, quel reste est impossible ?', 'options': ['0', '3', '6', '7'], 'answer': 3, 'explain': 'Le reste doit être strictement inférieur au diviseur, ici 7.', 'level': 1}, {'id': 'e04', 'question': 'Quel nombre est divisible par 9 ?', 'options': ['235', '243', '245', '248'], 'answer': 1, 'explain': '2 + 4 + 3 = 9, multiple de 9.', 'level': 1}, {'id': 'e05', 'question': 'Quel nombre est divisible par 3 mais PAS par 9 ?', 'options': ['135', '123', '117', '171'], 'answer': 1, 'explain': '1 + 2 + 3 = 6, divisible par 3 mais pas par 9.', 'level': 1}, {'id': 'e06', 'question': 'Lequel est un diviseur de 42 ?', 'options': ['5', '6', '8', '10'], 'answer': 1, 'explain': '42 = 6 × 7.', 'level': 1}, {'id': 'e07', 'question': 'Le nombre 48 est un multiple de…', 'options': ['5', '6', '7', '9'], 'answer': 1, 'explain': '48 = 6 × 8.', 'level': 1}, {'id': 'e08', 'question': '65 = 8 × 8 + 1. Quel est le quotient de 65 ÷ 8 ?', 'options': ['1', '7', '8', '9'], 'answer': 2, 'explain': '65 ÷ 8 : quotient 8, reste 1.', 'level': 1}, {'id': 'e09', 'question': 'Une division euclidienne est exacte quand…', 'options': ['le reste vaut 0', 'le quotient vaut 0', 'le diviseur vaut 1', 'le reste dépasse le diviseur'], 'answer': 0, 'explain': 'Une division exacte laisse un reste nul.', 'level': 1}, {'id': 'e10', 'question': 'Combien de sachets COMPLETS de 6 billes avec 38 billes ?', 'options': ['5', '6', '7', '8'], 'answer': 1, 'explain': '38 = 6 × 6 + 2 : 6 sachets complets.', 'level': 1}, {'id': 'e11', 'question': 'Quel est le reste de 100 ÷ 9 ?', 'options': ['0', '1', '2', '9'], 'answer': 1, 'explain': '100 = 9 × 11 + 1.', 'level': 1}, {'id': 'e12', 'question': 'Quel critère montre que 378 est divisible par 9 ?', 'options': ['Son dernier chiffre est pair', '3 + 7 + 8 = 18', 'Il finit par 8', 'Il est supérieur à 100'], 'answer': 1, 'explain': '3 + 7 + 8 = 18, multiple de 9.', 'level': 1}], 'division_decimale': [{'id': 'v01', 'question': '8,4 ÷ 0,7 = ?', 'options': ['1,2', '12', '0,12', '120'], 'answer': 1, 'explain': '8,4 ÷ 0,7 = 84 ÷ 7 = 12.', 'level': 1}, {'id': 'v02', 'question': '6,3 ÷ 0,9 = ?', 'options': ['0,7', '7', '70', '5,4'], 'answer': 1, 'explain': '63 ÷ 9 = 7.', 'level': 1}, {'id': 'v03', 'question': '1,26 ÷ 0,3 = ?', 'options': ['0,42', '42', '4,2', '3,6'], 'answer': 2, 'explain': '12,6 ÷ 3 = 4,2.', 'level': 1}, {'id': 'v04', 'question': '9,1 ÷ 2,8 = ?', 'options': ['32,5', '3,25', '2,8', '0,325'], 'answer': 1, 'explain': '91 ÷ 28 = 3,25.', 'level': 1}, {'id': 'v05', 'question': 'Pour transformer 5,6 ÷ 0,4, on écrit…', 'options': ['56 ÷ 4', '5,6 ÷ 4', '56 ÷ 0,4', '0,56 ÷ 4'], 'answer': 0, 'explain': 'Multiplier le dividende ET le diviseur par 10.', 'level': 1}, {'id': 'v06', 'question': '4,5 ÷ 0,5 = ?', 'options': ['0,9', '9', '90', '4'], 'answer': 1, 'explain': '45 ÷ 5 = 9.', 'level': 1}, {'id': 'v07', 'question': '1,2 ÷ 0,03 = ?', 'options': ['0,4', '4', '40', '400'], 'answer': 2, 'explain': 'Multiplier les deux nombres par 100 : 120 ÷ 3 = 40.', 'level': 1}, {'id': 'v08', 'question': 'Quelle égalité est vraie ?', 'options': ['2,4 ÷ 0,6 = 24 ÷ 6', '2,4 ÷ 0,6 = 2,4 ÷ 6', '2,4 ÷ 0,6 = 24 ÷ 0,6', '2,4 ÷ 0,6 = 0,24 ÷ 6'], 'answer': 0, 'explain': 'On déplace les deux virgules de la même façon.', 'level': 1}, {'id': 'v09', 'question': '3,6 ÷ 1,2 = ?', 'options': ['0,3', '3', '30', '4,8'], 'answer': 1, 'explain': '36 ÷ 12 = 3.', 'level': 1}, {'id': 'v10', 'question': '0,84 ÷ 0,07 = ?', 'options': ['1,2', '0,12', '12', '120'], 'answer': 2, 'explain': '84 ÷ 7 = 12.', 'level': 1}, {'id': 'v11', 'question': 'Pour vérifier 2,5 ÷ 0,5 = 5, on calcule…', 'options': ['5 + 0,5', '5 × 0,5', '2,5 × 0,5', '5 − 0,5'], 'answer': 1, 'explain': '5 × 0,5 = 2,5.', 'level': 1}, {'id': 'v12', 'question': 'Un ruban de 3,6 m est découpé en morceaux de 0,9 m. Nombre de morceaux ?', 'options': ['3', '4', '5', '9'], 'answer': 1, 'explain': '3,6 ÷ 0,9 = 36 ÷ 9 = 4.', 'level': 1}], 'priorites': [{'id': 'p01', 'question': '18 − 3 × 4 = ?', 'options': ['60', '6', '15', '24'], 'answer': 1, 'explain': '3 × 4 = 12, puis 18 − 12 = 6.', 'level': 1}, {'id': 'p02', 'question': '(18 − 3) × 4 = ?', 'options': ['6', '15', '60', '72'], 'answer': 2, 'explain': 'Parenthèses : 18 − 3 = 15, puis × 4.', 'level': 1}, {'id': 'p03', 'question': '4 + 3 × 5 = ?', 'options': ['35', '19', '23', '20'], 'answer': 1, 'explain': '3 × 5 = 15, puis 4 + 15 = 19.', 'level': 1}, {'id': 'p04', 'question': '24 ÷ 3 × 2 = ?', 'options': ['4', '16', '12', '2'], 'answer': 1, 'explain': 'Division et multiplication ont même priorité : de gauche à droite.', 'level': 1}, {'id': 'p05', 'question': '20 − (6 + 4) = ?', 'options': ['10', '18', '22', '30'], 'answer': 0, 'explain': '6 + 4 = 10, puis 20 − 10 = 10.', 'level': 1}, {'id': 'p06', 'question': '7 + 12 ÷ 3 = ?', 'options': ['19', '11', '6', '7'], 'answer': 1, 'explain': '12 ÷ 3 = 4, puis 7 + 4 = 11.', 'level': 1}, {'id': 'p07', 'question': '5 × (3 + 2) = ?', 'options': ['17', '25', '20', '15'], 'answer': 1, 'explain': 'La parenthèse vaut 5, donc 5 × 5 = 25.', 'level': 1}, {'id': 'p08', 'question': '30 ÷ 5 + 2 × 4 = ?', 'options': ['32', '14', '8', '24'], 'answer': 1, 'explain': '6 + 8 = 14.', 'level': 1}, {'id': 'p09', 'question': '9 − 8 ÷ 2 + 1 = ?', 'options': ['2', '6', '7', '1'], 'answer': 1, 'explain': '9 − 4 + 1 = 6.', 'level': 1}, {'id': 'p10', 'question': 'Quelle expression vaut 21 ?', 'options': ['3 × (5 + 2)', '3 × 5 + 2', '(3 + 5) × 2', '3 + 5 × 2'], 'answer': 0, 'explain': '3 × 7 = 21.', 'level': 1}, {'id': 'p11', 'question': '(12 + 8) ÷ 4 = ?', 'options': ['6', '5', '8', '20'], 'answer': 1, 'explain': '20 ÷ 4 = 5.', 'level': 1}, {'id': 'p12', 'question': '36 ÷ (3 × 4) = ?', 'options': ['48', '12', '3', '9'], 'answer': 2, 'explain': '3 × 4 = 12, puis 36 ÷ 12 = 3.', 'level': 1}], 'distributivite': [{'id': 't01', 'question': '3 × (4 + 2) = ?', 'options': ['3 × 4 + 2', '3 × 4 + 3 × 2', '3 + 4 × 2', '3 × 6 + 2'], 'answer': 1, 'explain': 'Distribuer 3 sur les deux termes : 12 + 6 = 18.', 'level': 1}, {'id': 't02', 'question': '5 × (12 − 2) = ?', 'options': ['5 × 12 − 5 × 2', '5 × 12 − 2', '5 × 10 − 2', '12 × 2 − 5'], 'answer': 0, 'explain': '5 × 12 − 5 × 2 = 60 − 10 = 50.', 'level': 1}, {'id': 't03', 'question': '4 × (6 + 3) = ?', 'options': ['30', '36', '24', '45'], 'answer': 1, 'explain': '4 × 6 + 4 × 3 = 24 + 12 = 36.', 'level': 1}, {'id': 't04', 'question': '7 × 19 = ?', 'options': ['7 × (20 − 1)', '7 × (20 + 1)', '7 + 20 − 1', '20 × (7 + 1)'], 'answer': 0, 'explain': '19 = 20 − 1, donc 140 − 7 = 133.', 'level': 1}, {'id': 't05', 'question': 'Quelle expression est égale à 2 × 5 + 2 × 3 ?', 'options': ['2 × (5 × 3)', '2 × (5 + 3)', '(2 + 5) × 3', '2 + 5 + 3'], 'answer': 1, 'explain': '2 est un facteur commun : 2 × (5 + 3).', 'level': 1}, {'id': 't06', 'question': '6 × (10 + 4) = ?', 'options': ['64', '84', '68', '140'], 'answer': 1, 'explain': '60 + 24 = 84.', 'level': 1}, {'id': 't07', 'question': '8 × 99 = ?', 'options': ['8 × (100 + 1)', '8 × (100 − 1)', '8 × 9 × 9', '800 + 8'], 'answer': 1, 'explain': '800 − 8 = 792.', 'level': 1}, {'id': 't08', 'question': '3 × (7 − 2) = ?', 'options': ['3 × 7 − 2', '3 × 7 − 3 × 2', '3 × 7 + 3 × 2', '3 × (7 + 2)'], 'answer': 1, 'explain': '21 − 6 = 15.', 'level': 1}, {'id': 't09', 'question': '2,5 × (8 + 2) = ?', 'options': ['20', '25', '10', '250'], 'answer': 1, 'explain': '2,5 × 8 + 2,5 × 2 = 20 + 5 = 25.', 'level': 1}, {'id': 't10', 'question': 'Quel est le facteur commun dans 9 × 4 + 9 × 6 ?', 'options': ['4', '6', '9', '10'], 'answer': 2, 'explain': 'Les deux termes contiennent le facteur 9.', 'level': 1}, {'id': 't11', 'question': '15 × 12 − 15 × 2 = ?', 'options': ['15 × 10', '15 × 14', '13 × 10', '15 × 12 × 2'], 'answer': 0, 'explain': '15 × (12 − 2) = 15 × 10 = 150.', 'level': 1}, {'id': 't12', 'question': 'Le développement correct de 2 × (a + b) est…', 'options': ['2a + b', '2a + 2b', 'a + 2b', '2ab'], 'answer': 1, 'explain': 'On multiplie a ET b par 2.', 'level': 1}]}
+QUESTION_BANK = {'decimaux': [{'id': 'd01', 'question': '12,4 + 3,75 = ?', 'options': ['15,79', '16,15', '15,115', '16,79'], 'answer': 1, 'explain': '12,40 + 3,75 = 16,15.', 'level': 1}, {'id': 'd02', 'question': '8,5 − 2,75 = ?', 'options': ['6,25', '5,75', '5,85', '6,75'], 'answer': 1, 'explain': '8,50 − 2,75 = 5,75.', 'level': 1}, {'id': 'd03', 'question': '2,4 × 1,5 = ?', 'options': ['3,6', '36', '2,9', '0,36'], 'answer': 0, 'explain': '24 × 15 = 360 ; avec deux chiffres décimaux, 3,60.', 'level': 1}, {'id': 'd04', 'question': '0,7 × 0,6 = ?', 'options': ['4,2', '0,42', '0,042', '1,3'], 'answer': 1, 'explain': '7 × 6 = 42 et deux chiffres décimaux : 0,42.', 'level': 1}, {'id': 'd05', 'question': '18,2 + 0,08 = ?', 'options': ['18,10', '18,28', '18,208', '18,82'], 'answer': 1, 'explain': '18,20 + 0,08 = 18,28.', 'level': 1}, {'id': 'd06', 'question': '15 − 4,65 = ?', 'options': ['11,65', '10,45', '10,35', '11,35'], 'answer': 2, 'explain': '15,00 − 4,65 = 10,35.', 'level': 1}, {'id': 'd07', 'question': '3,25 × 2 = ?', 'options': ['6,5', '6,05', '3,50', '65'], 'answer': 0, 'explain': 'Deux fois 3,25 donne 6,50.', 'level': 1}, {'id': 'd08', 'question': '0,4 + 0,06 = ?', 'options': ['0,10', '0,46', '0,406', '4,6'], 'answer': 1, 'explain': '0,40 + 0,06 = 0,46.', 'level': 1}, {'id': 'd09', 'question': '5,6 × 0,1 = ?', 'options': ['56', '5,06', '0,56', '0,056'], 'answer': 2, 'explain': 'Multiplier par 0,1 revient à diviser par 10.', 'level': 1}, {'id': 'd10', 'question': 'Un livre coûte 7,80 € et un stylo 1,35 €. Total ?', 'options': ['8,15 €', '8,95 €', '9,15 €', '9,25 €'], 'answer': 2, 'explain': '7,80 + 1,35 = 9,15 €.', 'level': 1}, {'id': 'd11', 'question': '12,04 − 1,9 = ?', 'options': ['11,14', '10,14', '10,24', '11,04'], 'answer': 1, 'explain': '12,04 − 1,90 = 10,14.', 'level': 1}, {'id': 'd12', 'question': '1,2 × 0,5 = ?', 'options': ['6', '0,6', '0,06', '1,7'], 'answer': 1, 'explain': '12 × 5 = 60 ; deux chiffres décimaux donnent 0,60.', 'level': 1}], 'euclidienne': [{'id': 'e01', 'question': '77 partagé en groupes de 9 : quotient et reste ?', 'options': ['8 et 5', '9 et 4', '7 et 8', '8 et 7'], 'answer': 0, 'explain': '77 = 9 × 8 + 5 et 5 est inférieur à 9.', 'level': 1}, {'id': 'e02', 'question': '53 ÷ 6 : quel reste ?', 'options': ['3', '4', '5', '6'], 'answer': 2, 'explain': '53 = 6 × 8 + 5.', 'level': 1}, {'id': 'e03', 'question': 'Dans une division euclidienne par 7, quel reste est impossible ?', 'options': ['0', '3', '6', '7'], 'answer': 3, 'explain': 'Le reste doit être strictement inférieur au diviseur, ici 7.', 'level': 1}, {'id': 'e04', 'question': 'Quel nombre est divisible par 9 ?', 'options': ['235', '243', '245', '248'], 'answer': 1, 'explain': '2 + 4 + 3 = 9, multiple de 9.', 'level': 1}, {'id': 'e05', 'question': 'Quel nombre est divisible par 3 mais PAS par 9 ?', 'options': ['135', '123', '117', '171'], 'answer': 1, 'explain': '1 + 2 + 3 = 6, divisible par 3 mais pas par 9.', 'level': 1}, {'id': 'e06', 'question': 'Lequel est un diviseur de 42 ?', 'options': ['5', '6', '8', '10'], 'answer': 1, 'explain': '42 = 6 × 7.', 'level': 1}, {'id': 'e07', 'question': 'Le nombre 48 est un multiple de…', 'options': ['5', '6', '7', '9'], 'answer': 1, 'explain': '48 = 6 × 8.', 'level': 1}, {'id': 'e08', 'question': '65 = 8 × 8 + 1. Quel est le quotient de 65 ÷ 8 ?', 'options': ['1', '7', '8', '9'], 'answer': 2, 'explain': '65 ÷ 8 : quotient 8, reste 1.', 'level': 1}, {'id': 'e09', 'question': 'Une division euclidienne est exacte quand…', 'options': ['le reste vaut 0', 'le quotient vaut 0', 'le diviseur vaut 1', 'le reste dépasse le diviseur'], 'answer': 0, 'explain': 'Une division exacte laisse un reste nul.', 'level': 1}, {'id': 'e10', 'question': 'Combien de sachets COMPLETS de 6 billes avec 38 billes ?', 'options': ['5', '6', '7', '8'], 'answer': 1, 'explain': '38 = 6 × 6 + 2 : 6 sachets complets.', 'level': 1}, {'id': 'e11', 'question': 'Quel est le reste de 100 ÷ 9 ?', 'options': ['0', '1', '2', '9'], 'answer': 1, 'explain': '100 = 9 × 11 + 1.', 'level': 1}, {'id': 'e12', 'question': 'Quel critère montre que 378 est divisible par 9 ?', 'options': ['Son dernier chiffre est pair', '3 + 7 + 8 = 18', 'Il finit par 8', 'Il est supérieur à 100'], 'answer': 1, 'explain': '3 + 7 + 8 = 18, multiple de 9.', 'level': 1}], 'division_decimale': [{'id': 'v01', 'question': '8,4 ÷ 0,7 = ?', 'options': ['1,2', '12', '0,12', '120'], 'answer': 1, 'explain': '8,4 ÷ 0,7 = 84 ÷ 7 = 12.', 'level': 1}, {'id': 'v02', 'question': '6,3 ÷ 0,9 = ?', 'options': ['0,7', '7', '70', '5,4'], 'answer': 1, 'explain': '63 ÷ 9 = 7.', 'level': 1}, {'id': 'v03', 'question': '1,26 ÷ 0,3 = ?', 'options': ['0,42', '42', '4,2', '3,6'], 'answer': 2, 'explain': '12,6 ÷ 3 = 4,2.', 'level': 1}, {'id': 'v04', 'question': '9,1 ÷ 2,8 = ?', 'options': ['32,5', '3,25', '2,8', '0,325'], 'answer': 1, 'explain': '91 ÷ 28 = 3,25.', 'level': 1}, {'id': 'v05', 'question': 'Pour transformer 5,6 ÷ 0,4, on écrit…', 'options': ['56 ÷ 4', '5,6 ÷ 4', '56 ÷ 0,4', '0,56 ÷ 4'], 'answer': 0, 'explain': 'Multiplier le dividende ET le diviseur par 10.', 'level': 1}, {'id': 'v06', 'question': '4,5 ÷ 0,5 = ?', 'options': ['0,9', '9', '90', '4'], 'answer': 1, 'explain': '45 ÷ 5 = 9.', 'level': 1}, {'id': 'v07', 'question': '1,2 ÷ 0,03 = ?', 'options': ['0,4', '4', '40', '400'], 'answer': 2, 'explain': 'Multiplier les deux nombres par 100 : 120 ÷ 3 = 40.', 'level': 1}, {'id': 'v08', 'question': 'Quelle égalité est vraie ?', 'options': ['2,4 ÷ 0,6 = 24 ÷ 6', '2,4 ÷ 0,6 = 2,4 ÷ 6', '2,4 ÷ 0,6 = 24 ÷ 0,6', '2,4 ÷ 0,6 = 0,24 ÷ 6'], 'answer': 0, 'explain': 'On multiplie les deux nombres par 10 : le quotient ne change pas.', 'level': 1}, {'id': 'v09', 'question': '3,6 ÷ 1,2 = ?', 'options': ['0,3', '3', '30', '4,8'], 'answer': 1, 'explain': '36 ÷ 12 = 3.', 'level': 1}, {'id': 'v10', 'question': '0,84 ÷ 0,07 = ?', 'options': ['1,2', '0,12', '12', '120'], 'answer': 2, 'explain': '84 ÷ 7 = 12.', 'level': 1}, {'id': 'v11', 'question': 'Pour vérifier 2,5 ÷ 0,5 = 5, on calcule…', 'options': ['5 + 0,5', '5 × 0,5', '2,5 × 0,5', '5 − 0,5'], 'answer': 1, 'explain': '5 × 0,5 = 2,5.', 'level': 1}, {'id': 'v12', 'question': 'Un ruban de 3,6 m est découpé en morceaux de 0,9 m. Nombre de morceaux ?', 'options': ['3', '4', '5', '9'], 'answer': 1, 'explain': '3,6 ÷ 0,9 = 36 ÷ 9 = 4.', 'level': 1}], 'priorites': [{'id': 'p01', 'question': '18 − 3 × 4 = ?', 'options': ['60', '6', '15', '24'], 'answer': 1, 'explain': '3 × 4 = 12, puis 18 − 12 = 6.', 'level': 1}, {'id': 'p02', 'question': '(18 − 3) × 4 = ?', 'options': ['6', '15', '60', '72'], 'answer': 2, 'explain': 'Parenthèses : 18 − 3 = 15, puis × 4.', 'level': 1}, {'id': 'p03', 'question': '4 + 3 × 5 = ?', 'options': ['35', '19', '23', '20'], 'answer': 1, 'explain': '3 × 5 = 15, puis 4 + 15 = 19.', 'level': 1}, {'id': 'p04', 'question': '24 ÷ 3 × 2 = ?', 'options': ['4', '16', '12', '2'], 'answer': 1, 'explain': 'Division et multiplication ont même priorité : de gauche à droite.', 'level': 1}, {'id': 'p05', 'question': '20 − (6 + 4) = ?', 'options': ['10', '18', '22', '30'], 'answer': 0, 'explain': '6 + 4 = 10, puis 20 − 10 = 10.', 'level': 1}, {'id': 'p06', 'question': '7 + 12 ÷ 3 = ?', 'options': ['19', '11', '6', '7'], 'answer': 1, 'explain': '12 ÷ 3 = 4, puis 7 + 4 = 11.', 'level': 1}, {'id': 'p07', 'question': '5 × (3 + 2) = ?', 'options': ['17', '25', '20', '15'], 'answer': 1, 'explain': 'La parenthèse vaut 5, donc 5 × 5 = 25.', 'level': 1}, {'id': 'p08', 'question': '30 ÷ 5 + 2 × 4 = ?', 'options': ['32', '14', '8', '24'], 'answer': 1, 'explain': '6 + 8 = 14.', 'level': 1}, {'id': 'p09', 'question': '9 − 8 ÷ 2 + 1 = ?', 'options': ['2', '6', '7', '1'], 'answer': 1, 'explain': '9 − 4 + 1 = 6.', 'level': 1}, {'id': 'p10', 'question': 'Quelle expression vaut 21 ?', 'options': ['3 × (5 + 2)', '3 × 5 + 2', '(3 + 5) × 2', '3 + 5 × 2'], 'answer': 0, 'explain': '3 × 7 = 21.', 'level': 1}, {'id': 'p11', 'question': '(12 + 8) ÷ 4 = ?', 'options': ['6', '5', '8', '20'], 'answer': 1, 'explain': '20 ÷ 4 = 5.', 'level': 1}, {'id': 'p12', 'question': '36 ÷ (3 × 4) = ?', 'options': ['48', '12', '3', '9'], 'answer': 2, 'explain': '3 × 4 = 12, puis 36 ÷ 12 = 3.', 'level': 1}], 'distributivite': [{'id': 't01', 'question': '3 × (4 + 2) = ?', 'options': ['3 × 4 + 2', '3 × 4 + 3 × 2', '3 + 4 × 2', '3 × 6 + 2'], 'answer': 1, 'explain': 'Distribuer 3 sur les deux termes : 12 + 6 = 18.', 'level': 1}, {'id': 't02', 'question': '5 × (12 − 2) = ?', 'options': ['5 × 12 − 5 × 2', '5 × 12 − 2', '5 × 10 − 2', '12 × 2 − 5'], 'answer': 0, 'explain': '5 × 12 − 5 × 2 = 60 − 10 = 50.', 'level': 1}, {'id': 't03', 'question': '4 × (6 + 3) = ?', 'options': ['30', '36', '24', '45'], 'answer': 1, 'explain': '4 × 6 + 4 × 3 = 24 + 12 = 36.', 'level': 1}, {'id': 't04', 'question': '7 × 19 = ?', 'options': ['7 × (20 − 1)', '7 × (20 + 1)', '7 + 20 − 1', '20 × (7 + 1)'], 'answer': 0, 'explain': '19 = 20 − 1, donc 140 − 7 = 133.', 'level': 1}, {'id': 't05', 'question': 'Quelle expression est égale à 2 × 5 + 2 × 3 ?', 'options': ['2 × (5 × 3)', '2 × (5 + 3)', '(2 + 5) × 3', '2 + 5 + 3'], 'answer': 1, 'explain': '2 est un facteur commun : 2 × (5 + 3).', 'level': 1}, {'id': 't06', 'question': '6 × (10 + 4) = ?', 'options': ['64', '84', '68', '140'], 'answer': 1, 'explain': '60 + 24 = 84.', 'level': 1}, {'id': 't07', 'question': '8 × 99 = ?', 'options': ['8 × (100 + 1)', '8 × (100 − 1)', '8 × 9 × 9', '800 + 8'], 'answer': 1, 'explain': '800 − 8 = 792.', 'level': 1}, {'id': 't08', 'question': '3 × (7 − 2) = ?', 'options': ['3 × 7 − 2', '3 × 7 − 3 × 2', '3 × 7 + 3 × 2', '3 × (7 + 2)'], 'answer': 1, 'explain': '21 − 6 = 15.', 'level': 1}, {'id': 't09', 'question': '2,5 × (8 + 2) = ?', 'options': ['20', '25', '10', '250'], 'answer': 1, 'explain': '2,5 × 8 + 2,5 × 2 = 20 + 5 = 25.', 'level': 1}, {'id': 't10', 'question': 'Quel est le facteur commun dans 9 × 4 + 9 × 6 ?', 'options': ['4', '6', '9', '10'], 'answer': 2, 'explain': 'Les deux termes contiennent le facteur 9.', 'level': 1}, {'id': 't11', 'question': '15 × 12 − 15 × 2 = ?', 'options': ['15 × 10', '15 × 14', '13 × 10', '15 × 12 × 2'], 'answer': 0, 'explain': '15 × (12 − 2) = 15 × 10 = 150.', 'level': 1}, {'id': 't12', 'question': 'Le développement correct de 2 × (a + b) est…', 'options': ['2a + b', '2a + 2b', 'a + 2b', '2ab'], 'answer': 1, 'explain': 'On multiplie a ET b par 2.', 'level': 1}]}
 from mathicap_qcm_banque_plus import enrichir_banque
 enrichir_banque(QUESTION_BANK)
 
@@ -152,6 +154,10 @@ def _style():
     .mc-kicker {font-weight:750;color:#205cbb;font-size:.82rem;letter-spacing:.025em}
     .mc-quiz-box {max-width:850px;border-radius:20px;padding:16px 19px;
          background:linear-gradient(115deg,#eff7ff,#f8f3ff);margin:13px 0;}
+    /* Sur téléphone, « Question suivante » garde la même place à chaque question. */
+    @media(max-width:640px) {
+       .st-key-mc_qcm_navigation [data-testid="stHorizontalBlock"] {flex-direction:column-reverse}
+    }
     .mc-quiz-box h2 {font-size:1.32rem;color:#173969;line-height:1.35;}
     /* Les commandes QCM sont stylisées une seule fois dans app.py. */
     @media (prefers-reduced-motion: reduce) { .mc-lecon-entete::before {animation:none !important} }
@@ -499,33 +505,72 @@ def afficher_cours(aller_vers=None):
     )
 
 
+def _modele_question(question):
+    """Forme de l'énoncé sans ses nombres : « 8,4 ÷ 0,7 = ? » → « # ÷ # = ? »."""
+    return re.sub(r'\d+(?:[ \u202f]\d{3})*(?:,\d+)?', '#', str(question['question']))
+
+
+# Au plus 3 questions de même forme sur 10 (Amor, 27/12/2026).
+MAX_MEME_MODELE = 3
+
+
+def _choisir_questions(pool, quantite, deja, maximum, hasard):
+    """Questions variées, en évitant celles déjà posées.
+
+    « deja » va de la question la plus récente à la plus ancienne. Ordre de
+    préférence : jamais posée, puis posée il y a le plus longtemps. La limite
+    par modèle n'est dépassée que si la banque ne suffit pas.
+
+    Les énoncés de forme rare (petits problèmes, règles à expliquer) forment un
+    seul groupe, avec sa part de questions : sans cela, un premier QCM pourrait
+    les épuiser et le suivant les reposerait aussitôt.
+    """
+    formes = Counter(_modele_question(q) for q in pool)
+    frequents = {m for m, n in formes.items() if n >= 3 * maximum}
+    rares = sum(n for m, n in formes.items() if m not in frequents)
+    part_rares = max(1, quantite - maximum * len(frequents),
+                     round(quantite * rares / len(pool)))
+    rang = {}
+    for position, identifiant in enumerate(deja):
+        rang.setdefault(identifiant, position)
+    ordre = list(pool)
+    hasard.shuffle(ordre)
+    ordre.sort(key=lambda q: -rang.get(q['id'], len(deja)))
+    selection, reserve, compteur = [], [], Counter()
+    for question in ordre:
+        modele = _modele_question(question)
+        rare = modele not in frequents
+        if compteur[modele] < maximum and not (rare and compteur['rares'] >= part_rares):
+            compteur[modele] += 1
+            compteur['rares'] += rare
+            selection.append(question)
+        else:
+            reserve.append(question)
+        if len(selection) == quantite:
+            break
+    return selection + reserve[:quantite - len(selection)]
+
+
 def _tirer_questions(notion):
-    """10 questions différentes, priorité aux questions non vues récemment."""
+    """10 questions différentes, variées, d'abord celles jamais posées."""
     hasard = random.SystemRandom()
-    deja = set(st.session_state.get('mc_qcm_questions_deja_vues', set()))
+    deja = list(st.session_state.get('mc_qcm_questions_deja_vues', []))
     try:
         from mathicap_qcm_resultats import questions_deja_vues
-        deja.update(questions_deja_vues(12))
+        connues = set(deja)
+        deja += [i for i in questions_deja_vues() if i not in connues]
     except Exception:
         pass  # Un incident de stockage ne doit pas bloquer un QCM.
-
-    def choisir(nom, quantite):
-        pool = QUESTION_BANK[nom]
-        nouvelles = [q for q in pool if q['id'] not in deja]
-        selection = hasard.sample(nouvelles, min(quantite, len(nouvelles)))
-        if len(selection) < quantite:
-            deja_choisies = {q['id'] for q in selection}
-            autres = [q for q in pool if q['id'] not in deja_choisies]
-            selection += hasard.sample(autres, quantite - len(selection))
-        return selection
 
     if notion == ALL_KEY:
         questions = []
         for identifiant in COURSE_IDS:
-            questions.extend(choisir(identifiant, 2))
-        hasard.shuffle(questions)
+            questions.extend(_choisir_questions(
+                QUESTION_BANK[identifiant], 2, deja, 1, hasard))
     else:
-        questions = choisir(notion, 10)
+        questions = _choisir_questions(
+            QUESTION_BANK[notion], 10, deja, MAX_MEME_MODELE, hasard)
+    hasard.shuffle(questions)
 
     resultat = []
     for question in questions:
@@ -536,8 +581,9 @@ def _tirer_questions(notion):
         copie['answer'] = ordre.index(question['answer'])
         resultat.append(copie)
 
-    deja.update(q['id'] for q in resultat)
-    st.session_state['mc_qcm_questions_deja_vues'] = deja
+    nouvelles = [q['id'] for q in resultat]
+    st.session_state['mc_qcm_questions_deja_vues'] = nouvelles + [
+        i for i in deja if i not in nouvelles]
     return resultat
 
 def _demarrer(notion):
@@ -575,13 +621,14 @@ def _sauvegarder_partie_en_cours():
         )
 
 
-def _ouvrir_serie_qcm(partie_id):
+def _ouvrir_serie_qcm(partie_id, revoir=False):
     """Callback : recharge la série avant la création du sélecteur de notion."""
     from mathicap_qcm_resultats import charger_partie
     partie, message = charger_partie(partie_id)
     if not partie:
         st.session_state['mc_qcm_erreur_ouverture'] = message
         return
+    partie['revoir'] = revoir
     st.session_state['mathicap_qcm_notion'] = partie['notion']
     st.session_state['mathicap_qcm_partie'] = partie
     st.session_state.pop('mc_qcm_erreur_ouverture', None)
@@ -660,8 +707,7 @@ def _afficher_question_interactive():
         st.rerun()
     i = partie['index']
     q = questions[i]
-    st.progress(i / 10, text=f'Question {i + 1} sur 10')
-    st.caption(f"Réponses renseignées : {len(partie.get('reponses', {}))} sur 10 — corrections à la fin")
+    st.progress(i / 10, text=f'Question {i + 1} sur 10 · corrections à la fin')
     etat_sauvegarde = st.session_state.get('mc_qcm_etat_sauvegarde')
     if etat_sauvegarde and not etat_sauvegarde[0]:
         st.caption('⚠️ ' + etat_sauvegarde[1])
@@ -676,8 +722,8 @@ def _afficher_question_interactive():
                 f"{mesure['base_ms']} ms ; total : {mesure['total_ms']} ms "
                 f"({mesure['action']})."
             )
-    st.html('<div class="mc-quiz-box"><div class="mc-kicker">QUESTION '
-            + str(i + 1) + '/10</div><h2>' + escape(str(q['question']))
+    st.html('<div class="mc-quiz-box"><h2>'
+            + escape(str(q['question']).replace(' €', '\u00a0€'))
             + '</h2></div>')
     champ = f'mc_qcm_radio_{ident}_{i}'
     precedente = partie['reponses'].get(q['id'])
@@ -689,33 +735,78 @@ def _afficher_question_interactive():
     avertissement = st.session_state.pop('mc_qcm_avertissement', None)
     if avertissement:
         st.warning(avertissement)
-    gauche, droite = st.columns(2, gap='small')
-    with gauche:
-        if i > 0:
-            st.button('← Question précédente', key='mc_qcm_precedente',
-                      on_click=_changer_question_qcm, args=(ident, -1))
-    with droite:
-        dernier = i == len(questions) - 1
-        libelle = '✅ Terminer mon QCM' if dernier else 'Question suivante →'
-        st.button(libelle, key='mc_qcm_suivante', disabled=(choix is None),
-                  on_click=_changer_question_qcm, args=(ident, 1))
+    with st.container(key='mc_qcm_navigation'):
+        gauche, droite = st.columns(2, gap='small')
+        with gauche:
+            if i > 0:
+                st.button('← Question précédente', key='mc_qcm_precedente',
+                          on_click=_changer_question_qcm, args=(ident, -1))
+        with droite:
+            dernier = i == len(questions) - 1
+            libelle = '✅ Terminer mon QCM' if dernier else 'Question suivante →'
+            st.button(libelle, key='mc_qcm_suivante',
+                      width='stretch', disabled=(choix is None),
+                      on_click=_changer_question_qcm, args=(ident, 1))
+
+
+def _reglages_qcm(partie):
+    """Choix de la notion et démarrage : une seule fois par page."""
+    with st.container(key='mc_choix_notion_qcm'):
+        select = _notion_selector('mathicap_qcm_notion', allow_all=True)
+    if partie and not partie.get('terminee'):
+        st.caption('Ton QCM en cours reste enregistré : tu pourras le reprendre plus tard.')
+    with st.container(key='mc_qcm_demarrer_zone'):
+        st.button('🎯 Démarrer un nouveau QCM', key='mc_qcm_demarrer',
+                  type='primary', width='stretch',
+                  on_click=_demarrer_depuis_bouton, args=(select,))
+    return select
+
+
+def _rouvrir_apres_actualisation():
+    """Après une actualisation du navigateur, rouvre le QCM noté dans l'URL."""
+    identifiant = st.query_params.get('qcm')
+    if not identifiant or not st.session_state.get('eleve_id'):
+        return
+    from mathicap_qcm_resultats import charger_partie
+    partie, _ = charger_partie(identifiant)
+    if partie:
+        st.session_state['mathicap_qcm_partie'] = partie
+        st.session_state['mathicap_qcm_notion'] = partie['notion']
+    else:
+        st.query_params.pop('qcm', None)
+
+
+def _afficher_correction_qcm(partie):
+    questions = partie['questions']
+    st.markdown('#### Correction de tes 10 questions')
+    for no, q in enumerate(questions, 1):
+        choisie = partie['reponses'].get(q['id'])
+        juste = choisie == q['answer']
+        st.markdown(f"**Question {no} — {'✅ Bonne réponse' if juste else '❌ À revoir'}**")
+        st.write(q['question'])
+        st.write('**Ta réponse :** ' + (q['options'][choisie] if isinstance(choisie, int) and 0 <= choisie < len(q['options']) else 'Aucune'))
+        if not juste:
+            st.write('**Bonne réponse :** ' + q['options'][q['answer']])
+        st.caption('Explication : ' + q['explain'])
+        if no < len(questions):
+            st.divider()
 
 
 def afficher_qcm(aller_vers=None):
     _style()
-    st.subheader('QCM rapides')
-    _chapitre_entete('QCM : 10 questions, une seule bonne réponse par question')
-    with st.container(key='mc_choix_notion_qcm'):
-        select = _notion_selector('mathicap_qcm_notion', allow_all=True)
+    if not st.session_state.get('mathicap_qcm_partie'):
+        _rouvrir_apres_actualisation()
     partie = st.session_state.get('mathicap_qcm_partie')
+    if partie and st.query_params.get('qcm') != partie['id']:
+        st.query_params['qcm'] = partie['id']
     erreur_ouverture = st.session_state.pop('mc_qcm_erreur_ouverture', None)
-    if erreur_ouverture:
-        st.warning(erreur_ouverture, width=850)
 
-    # Seules les parties en cours sont sauvegardées avec leurs dix questions.
-    # Les QCM terminés gardent leur score en base, pas leurs contenus.
     if not partie:
-        from mathicap_qcm_resultats import charger_parties
+        st.subheader('QCM rapides')
+        _chapitre_entete('QCM : 10 questions, une seule bonne réponse par question')
+        if erreur_ouverture:
+            st.warning(erreur_ouverture, width=850)
+        from mathicap_qcm_resultats import charger_parties, dernier_qcm_termine, LABELS
         parties_sauvees, erreur_sauvees = charger_parties(20)
         if parties_sauvees:
             with st.container(key='mc_qcm_reprise_zone'):
@@ -728,25 +819,16 @@ def afficher_qcm(aller_vers=None):
                                   on_click=_ouvrir_serie_qcm, args=(p['partie_id'],))
         elif erreur_sauvees and st.session_state.get('eleve_id'):
             st.caption('Séries QCM indisponibles : ' + erreur_sauvees)
-
-    if not partie:
-        from mathicap_qcm_resultats import charger_resultats, LABELS
-        lignes, _ = charger_resultats(1)
-        if lignes:
-            dernier = lignes[0]
-            st.info('Dernier QCM terminé : '
-                    + LABELS.get(dernier['notion'], dernier['notion'])
-                    + ' — ' + str(dernier['bonnes']) + '/10. '
-                    'Le détail des réponses reste consultable uniquement pendant la session du QCM.')
-
-    if partie and partie['notion'] != select:
-        st.info('Une partie est en cours dans une autre notion. Démarre un nouveau QCM pour changer.', width=850)
-    with st.container(key='mc_qcm_demarrer_zone'):
-        st.button('🎯 Démarrer un nouveau QCM', key='mc_qcm_demarrer',
-                  type='primary', width='stretch',
-                  on_click=_demarrer_depuis_bouton, args=(select,))
-    if not partie:
+        select = _reglages_qcm(None)
         st.info('Choisis une notion et commence. Réponds aux 10 questions : ton score et les corrections seront affichés seulement à la fin.', width=850)
+        dernier, correction_gardee = dernier_qcm_termine()
+        if dernier:
+            st.markdown('**Dernier QCM terminé :** '
+                        + LABELS.get(dernier['notion'], dernier['notion'])
+                        + f" — {dernier['bonnes']}/10.")
+            if correction_gardee:
+                st.button('🔎 Revoir la correction', key='mc_qcm_derniere_correction',
+                          on_click=_ouvrir_serie_qcm, args=(dernier['partie_id'], True))
         st.button('📖 Revoir le cours', key='mc_qcm_vers_cours',
                   on_click=_aller_du_qcm_au_cours, args=(select, aller_vers))
         return
@@ -754,6 +836,15 @@ def afficher_qcm(aller_vers=None):
     questions = partie['questions']
     ident = partie['id']
     terminee = bool(partie.get('terminee') or partie.get('index', 0) >= len(questions))
+    nom_notion = 'Tout le chapitre' if partie['notion'] == ALL_KEY else COURSE_LABELS.get(partie['notion'], '')
+
+    if not terminee:
+        # La question d'abord ; les réglages sont repliés dessous.
+        st.markdown('#### QCM · ' + nom_notion)
+        _afficher_question_interactive()
+        with st.expander('⚙️ Changer de notion ou recommencer'):
+            _reglages_qcm(partie)
+        return
 
     if terminee:
         if not _qcm_complet(partie):
@@ -767,6 +858,7 @@ def afficher_qcm(aller_vers=None):
 
         bonnes = _score_qcm(partie)
         score = int(100 * bonnes / len(questions))
+        st.markdown('#### QCM · ' + nom_notion)
         st.markdown('### 🏅 Ton QCM est terminé !')
         st.metric('Ton score', f'{bonnes} / 10')
         st.progress(score / 100, text=f'{score} % de bonnes réponses')
@@ -801,21 +893,12 @@ def afficher_qcm(aller_vers=None):
                     st.rerun()
 
         # Toujours accessible après la dixième question, y compris après sauvegarde.
-        if st.button('🔎 Revoir mes réponses', key='mc_qcm_revoir'):
+        if st.button('Masquer la correction' if partie.get('revoir') else '🔎 Revoir mes réponses',
+                     key='mc_qcm_revoir'):
             partie['revoir'] = not partie.get('revoir', False)
             st.rerun()
         if partie.get('revoir', False):
-            st.markdown('#### Correction de tes 10 questions')
-            for no, q in enumerate(questions, 1):
-                choisie = partie['reponses'].get(q['id'])
-                juste = choisie == q['answer']
-                st.markdown(f"**Question {no} — {'✅ Bonne réponse' if juste else '❌ À revoir'}**")
-                st.write(q['question'])
-                st.write('**Ta réponse :** ' + (q['options'][choisie] if isinstance(choisie, int) and 0 <= choisie < len(q['options']) else 'Aucune'))
-                st.write('**Bonne réponse :** ' + q['options'][q['answer']])
-                st.caption('Explication : ' + q['explain'])
-                if no < len(questions):
-                    st.divider()
+            _afficher_correction_qcm(partie)
 
         resultat_lignes, erreur_resultats = charger_resultats(5)
         if resultat_lignes:
@@ -827,7 +910,6 @@ def afficher_qcm(aller_vers=None):
             st.caption(erreur_resultats)
         st.button('📖 Revoir le cours', key='mc_qcm_cours_apres',
                   on_click=_aller_du_qcm_au_cours,
-                  args=(partie.get('notion', select), aller_vers))
-        return
-
-    _afficher_question_interactive()
+                  args=(partie['notion'], aller_vers))
+        st.markdown('#### Faire un autre QCM')
+        _reglages_qcm(partie)
