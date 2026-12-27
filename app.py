@@ -606,8 +606,9 @@ st.markdown("""
     display: grid !important;
     /* La recherche occupe jusqu'à 320px, mais se réduit progressivement
        avec la fenêtre plutôt que d'empiéter sur la marque ou le profil. */
+    /* Le logo garde sa place, même quand le volet gauche réduit la page. */
     grid-template-columns:
-        minmax(0, 1fr)
+        minmax(min(var(--mc-brand-w), 45%), 1fr)
         minmax(0, clamp(180px, calc(100vw - 430px), 320px))
         auto !important;
     align-items: start !important;
@@ -616,6 +617,20 @@ st.markdown("""
     width: 100% !important;
     max-width: 100% !important;
     overflow-x: clip !important;
+}
+
+/* Recherche ouverte dans une page étroite : le champ garde une place lisible. */
+@media (min-width: 621px) and (max-width: 1200px) {
+    [data-testid="stHorizontalBlock"]:has(.st-key-mathicap_logo_clic):has(.mc-recherche-ouverte)
+    .st-key-mathicap_logo_clic button::after { visibility: hidden !important; }
+}
+@media (min-width: 621px) {
+    [data-testid="stHorizontalBlock"]:has(.st-key-mathicap_logo_clic):has(.mc-recherche-ouverte) {
+        grid-template-columns:
+            minmax(min(var(--mc-brand-w), 24%), 1fr)
+            minmax(0, clamp(180px, calc(100vw - 430px), 320px))
+            auto !important;
+    }
 }
 
 [data-testid="stHorizontalBlock"]:has(.st-key-mathicap_logo_clic)
@@ -1775,6 +1790,7 @@ st.markdown("""
 .st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button,
 .st-key-mc_cours_vers_qcm button,
 .st-key-mathicap_commencer button,
+[class*="st-key-mc_parcours_bouton_"] button,
 [class*="st-key-mc_sim_verification_"] button {
     background: #0b3d91 !important;
     color: #ffffff !important;
@@ -1793,6 +1809,7 @@ st.markdown("""
 .st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button:hover,
 .st-key-mc_cours_vers_qcm button:hover,
 .st-key-mathicap_commencer button:hover,
+[class*="st-key-mc_parcours_bouton_"] button:hover,
 [class*="st-key-mc_sim_verification_"] button:hover {
     background: #082f70 !important;
     border-color: #082f70 !important;
@@ -1804,11 +1821,13 @@ st.markdown("""
 .st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button p,
 .st-key-mc_cours_vers_qcm button p,
 .st-key-mathicap_commencer button p,
+[class*="st-key-mc_parcours_bouton_"] button p,
 [class*="st-key-mc_sim_verification_"] button p {
     color: #ffffff !important;
 }
 /* « Notion suivante » (cours) et « Reprendre » (accueil) : boutons à contour. */
 .st-key-mathicap_reprendre button,
+.st-key-mathicap_voir_parcours button,
 .st-key-mc_cours_suivante button {
     background: #ffffff !important;
     border: 1px solid #0b3d91 !important;
@@ -1825,6 +1844,7 @@ st.markdown("""
     min-height: 48px !important;
 }
 .st-key-mathicap_reprendre button:hover,
+.st-key-mathicap_voir_parcours button:hover,
 .st-key-mc_cours_suivante button:hover {
     background: #eef4ff !important;
     text-decoration: none !important;
@@ -1978,6 +1998,49 @@ st.markdown("""
     }
 }
 
+
+/* Menu de gauche : des liens, la page ouverte est surlignée. */
+.st-key-mathicap_menu button {
+    width: 100% !important;
+    justify-content: flex-start !important;
+    padding: 9px 12px !important;
+    border-radius: 10px !important;
+    color: #173e79 !important;
+}
+.st-key-mathicap_menu button > div { justify-content: flex-start !important; }
+.st-key-mathicap_menu button:hover { background: #dfeafb !important; text-decoration: none !important; }
+.st-key-mathicap_menu button[kind="primary"] { background: #0b3d91 !important; }
+.st-key-mathicap_menu button[kind="primary"] p { color: #ffffff !important; font-weight: 700 !important; }
+
+/* Parcours conseillé : en-tête et étapes en couleurs. */
+.mc-parcours-tete {
+    max-width: 900px; box-sizing: border-box; padding: 22px 24px;
+    border: 1px solid #bddcf6; border-radius: 20px;
+    background: linear-gradient(118deg, #dceeff 0%, #eef7ff 48%, #fff0d5 100%);
+}
+.mc-parcours-tete h1 { margin: 0 0 8px; padding: 0; color: #092c63; font-size: clamp(1.5rem, 3.4vw, 2.1rem); }
+.mc-parcours-tete p { margin: 0; color: #35557f; font-size: 1.05rem; }
+[class*="st-key-mc_parcours_etape_"] {
+    --mc-c: #2d7be8; --mc-f: #eaf4ff;
+    max-width: 900px !important; box-sizing: border-box !important;
+    padding: 16px 20px !important; gap: 10px !important;
+    border-left: 6px solid var(--mc-c) !important; border-radius: 16px !important;
+    background: var(--mc-f) !important;
+}
+.st-key-mc_parcours_etape_2 { --mc-c: #21a46a; --mc-f: #ebfaef; }
+.st-key-mc_parcours_etape_3 { --mc-c: #e39a24; --mc-f: #fff4e3; }
+.st-key-mc_parcours_etape_4 { --mc-c: #8752d6; --mc-f: #f1eafa; }
+.st-key-mc_parcours_etape_5 { --mc-c: #1b9aa0; --mc-f: #e7faf9; }
+.mc-parcours-etape { display: flex; gap: 14px; align-items: flex-start; }
+.mc-parcours-etape h2 { margin: 0 0 4px; padding: 0; color: #12325f; font-size: 1.15rem; line-height: 1.35; }
+.mc-parcours-etape p { margin: 0; color: #35506f; line-height: 1.5; }
+.mc-parcours-numero {
+    flex: 0 0 36px; height: 36px; border-radius: 50%; background: #ffffff;
+    border: 2px solid var(--mc-c); color: #12325f;
+    display: flex; align-items: center; justify-content: center; font-weight: 800;
+}
+[class*="st-key-mc_parcours_etape_"] [data-testid="stButton"],
+[class*="st-key-mc_parcours_etape_"] [data-testid="stMarkdown"] { margin-left: 50px; }
 
 /* QCM — exceptions explicites aux boutons sans cadre de MathiCap.
    Uniquement les clés du questionnaire : ne change ni l'en-tête ni les exercices. */

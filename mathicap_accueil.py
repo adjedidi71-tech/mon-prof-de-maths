@@ -9,6 +9,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from mathicap_defilement import demander_repli_volet, monter_repli_volet
 from mathicap_format import pourcentage as _pourcentage
 
 
@@ -27,6 +28,11 @@ PAGES = (
 )
 # Rubriques annoncées mais pas encore développées (Amor, 27/12/2026).
 PAGES_BIENTOT = ("Fiches de révision", "Évaluations", "Mon Prof IA")
+ICONES = {
+    "Accueil": "🏠", "Parcours conseillé": "🧭", "Cours": "📖", "QCM": "✅",
+    "Exercices": "✏️", "Fiches de révision": "📄", "Évaluations": "⏱️",
+    "Mon Prof IA": "💡", "Mes séries": "📚", "Mon profil": "👤",
+}
 
 LOGO = Path(__file__).with_name("mathicap_logo.png")
 
@@ -44,13 +50,6 @@ def _mathicap_url_pour_page(page: str) -> None:
         st.query_params.pop("qcm", None)
 
 
-def _mathicap_demander_fermeture_volet() -> None:
-    """Après un clic menu, synchronise l'URL et demande la fermeture."""
-    page = st.session_state.get("mathicap_page", "Accueil")
-    _mathicap_url_pour_page(page)
-    st.session_state["_mathicap_fermer_volet_navigation"] = True
-
-
 def _aller_vers(page: str) -> None:
     """Callback exécuté avant le prochain rendu des widgets Streamlit."""
     st.session_state["mathicap_page"] = page
@@ -61,8 +60,14 @@ def _aller_vers(page: str) -> None:
         st.session_state["afficher_series"] = False
 
 
+def _ouvrir_depuis_menu(page: str) -> None:
+    """Lien du menu : ouvre la page et replie le volet, à chaque clic."""
+    _aller_vers(page)
+    demander_repli_volet()
+
+
 def _libelle_menu(page: str) -> str:
-    return f"{page} · Bientôt" if page in PAGES_BIENTOT else page
+    return f"{ICONES[page]}  {page}" + (" · Bientôt" if page in PAGES_BIENTOT else "")
 
 
 def _styles() -> None:
@@ -599,6 +604,42 @@ def _accueil() -> None:
             args=("Mes séries",),
         )
 
+# (icône, titre, description, texte du bouton, page)
+ETAPES_PARCOURS = (
+    ("📖", "Je lis le cours", "La méthode, des exemples et les points à retenir.",
+     "Ouvrir le cours", "Cours"),
+    ("✅", "Je vérifie que j'ai compris", "Un QCM de 10 questions sur la notion.",
+     "Faire un QCM", "QCM"),
+    ("✏️", "Je m'entraîne", "Des exercices progressifs, à ton niveau.",
+     "Faire des exercices", "Exercices"),
+    ("📄", "Je révise l'essentiel", "La fiche de révision du chapitre.",
+     "", "Fiches de révision"),
+    ("⏱️", "Je me teste", "Une évaluation, lorsque tu es prêt.",
+     "", "Évaluations"),
+)
+
+
+def _parcours_conseille() -> None:
+    """Étapes en couleurs ; un vrai bouton pour chaque rubrique disponible."""
+    st.html(
+        '<section class="mc-parcours-tete"><h1>🧭 Parcours conseillé</h1>'
+        '<p>Chapitre 1 : Opérations. Avance étape par étape, à ton rythme.</p></section>'
+    )
+    for numero, (icone, titre, texte, bouton, page) in enumerate(ETAPES_PARCOURS, 1):
+        with st.container(key=f"mc_parcours_etape_{numero}"):
+            st.html(
+                f'<div class="mc-parcours-etape"><span class="mc-parcours-numero">{numero}</span>'
+                f'<div><h2>{icone} {titre}</h2><p>{texte}</p></div></div>'
+            )
+            if bouton:
+                st.button(bouton, key=f"mc_parcours_bouton_{numero}",
+                          on_click=_aller_vers, args=(page,))
+            else:
+                st.markdown("🕒 **Bientôt**")
+    st.button("← Retour à l'accueil", key="mc_parcours_accueil",
+              on_click=_aller_vers, args=("Accueil",))
+
+
 def _page_en_preparation(page: str) -> None:
     # Modules pédagogiques autonomes : aucun accès aux tables d’exercices.
     if page in ("Cours", "QCM"):
@@ -608,23 +649,11 @@ def _page_en_preparation(page: str) -> None:
         else:
             afficher_qcm(aller_vers=_aller_vers)
         return
-    st.title(page)
     if page == "Parcours conseillé":
-        st.subheader("Première proposition : chapitre 1 — Opérations")
-        st.markdown(
-            "1. Lire le cours et ses points à retenir.\n"
-            "2. Répondre à un QCM de compréhension.\n"
-            "3. Faire quelques exercices progressifs.\n"
-            "4. Consulter la fiche de révision (bientôt).\n"
-            "5. Passer une évaluation lorsque tu es prêt (bientôt)."
-        )
-        st.caption("Les étapes non encore développées seront disponibles progressivement.")
-        st.button(
-            "Commencer avec les exercices existants",
-            on_click=_aller_vers,
-            args=("Exercices",),
-        )
-    elif page == "Mon profil":
+        _parcours_conseille()
+        return
+    st.title(page)
+    if page == "Mon profil":
         # Connecté, « Mon profil » s'ouvre par l'URL avant d'arriver ici (app.py).
         st.info("Connecte-toi pour ouvrir ton profil et suivre ta progression.")
     elif page == "Mon Prof IA":
@@ -642,45 +671,19 @@ def afficher_menu() -> str:
         else:
             st.title("MathiCap Collège")
         st.divider()
-        page = st.radio(
-            "Navigation", PAGES, key="mathicap_page",
-            format_func=_libelle_menu,
-            on_change=_mathicap_demander_fermeture_volet,
-        )
+        # Des liens plutôt que des points à cocher (Amor, 27/12/2026).
+        page = st.session_state.setdefault("mathicap_page", "Accueil")
+        with st.container(key="mathicap_menu", gap=None):
+            for nom in PAGES:
+                st.button(
+                    _libelle_menu(nom), key=f"mathicap_menu_{PAGES.index(nom)}",
+                    type="primary" if nom == page else "secondary",
+                    width="stretch", on_click=_ouvrir_depuis_menu, args=(nom,),
+                )
         st.divider()
         st.caption("MathiCap Collège · Programme en développement")
 
-    # La fermeture visuelle du volet exige un clic navigateur sur le vrai bouton
-    # Streamlit. Le script reste idempotent : ne pas rouvrir un volet déjà fermé.
-    if st.session_state.pop("_mathicap_fermer_volet_navigation", False):
-        st.html(
-            """<script>
-            (() => {
-                let tentatives = 0;
-                const fermer = () => {
-                    const volet = document.querySelector('[data-testid="stSidebar"]');
-                    if (!volet) return false;
-                    if (volet.getAttribute('aria-expanded') === 'false' ||
-                        volet.getAttribute('data-collapsed') === 'true') return true;
-                    const bouton = volet.querySelector(
-                        '[data-testid="stSidebarCollapseButton"] button'
-                    ) || document.querySelector(
-                        '[data-testid="stSidebarCollapseButton"] button'
-                    );
-                    if (!bouton) return false;
-                    bouton.click();
-                    return true;
-                };
-                const essayer = () => {
-                    if (!fermer() && tentatives++ < 25) {
-                        setTimeout(essayer, 100);
-                    }
-                };
-                requestAnimationFrame(essayer);
-            })();
-            </script>""",
-            unsafe_allow_javascript=True,
-        )
+    monter_repli_volet()
     return page
 
 

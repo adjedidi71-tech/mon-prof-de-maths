@@ -15,7 +15,7 @@ class FauxStreamlit:
 
 def charger():
     """Constantes et petites fonctions du menu, sans lancer Streamlit."""
-    noms = {"PAGES", "PAGES_BIENTOT", "_libelle_menu", "_mathicap_url_pour_page"}
+    noms = {"PAGES", "PAGES_BIENTOT", "ICONES", "_libelle_menu", "_mathicap_url_pour_page"}
     corps = [n for n in ast.parse(ACCUEIL).body
              if getattr(n, "name", None) in noms
              or (isinstance(n, ast.Assign) and n.targets[0].id in noms)]
@@ -31,7 +31,8 @@ class TestMenu(unittest.TestCase):
     def test_bientot_seulement_sur_les_rubriques_absentes(self):
         self.assertEqual(
             [p for p in map(self.m["_libelle_menu"], self.m["PAGES"]) if "Bientôt" in p],
-            ["Fiches de révision · Bientôt", "Évaluations · Bientôt", "Mon Prof IA · Bientôt"])
+            ["📄  Fiches de révision · Bientôt", "⏱️  Évaluations · Bientôt",
+             "💡  Mon Prof IA · Bientôt"])
 
     def test_mon_profil_remplace_mon_espace(self):
         self.assertIn("Mon profil", self.m["PAGES"])
@@ -44,6 +45,15 @@ class TestMenu(unittest.TestCase):
         self.assertIn("afficher_menu()", bloc)
         self.assertIn("st.stop()", bloc)
 
+    def test_menu_en_liens_qui_replie_le_volet(self):
+        # Retour d'Amor du 27/12 : des liens, et un volet replié à chaque clic.
+        self.assertNotIn("st.radio(", ACCUEIL)
+        rappel = ACCUEIL[ACCUEIL.index("def _ouvrir_depuis_menu"):][:250]
+        self.assertIn("_aller_vers(page)", rappel)
+        self.assertIn("demander_repli_volet()", rappel)
+        defilement = (RACINE / "mathicap_defilement.py").read_text(encoding="utf-8")
+        self.assertIn("st.session_state[_CLE_VOLET] = uuid4().hex", defilement)
+
     def test_retour_arriere_depuis_le_profil(self):
         self.assertIn('if _vue_mathicap != "profil" and '
                       'st.session_state.get("mathicap_page") == "Mon profil":', APP)
@@ -54,8 +64,16 @@ class TestAccueil(unittest.TestCase):
         cartes = ACCUEIL[ACCUEIL.index("activites = ("):]
         self.assertLess(cartes.index('"Fiches de révision"'), cartes.index('"Évaluations"'))
 
+    def test_parcours_conseille(self):
+        etapes = next(ast.literal_eval(n.value) for n in ast.parse(ACCUEIL).body
+                      if isinstance(n, ast.Assign) and n.targets[0].id == "ETAPES_PARCOURS")
+        self.assertEqual([e[4] for e in etapes],
+                         ["Cours", "QCM", "Exercices", "Fiches de révision", "Évaluations"])
+        bientot = charger()["PAGES_BIENTOT"]
+        self.assertTrue(all(bool(e[3]) != (e[4] in bientot) for e in etapes))
+
     def test_vrais_boutons(self):
-        for cle in ("mathicap_commencer", "mathicap_reprendre"):
+        for cle in ("mathicap_commencer", "mathicap_reprendre", "mathicap_voir_parcours"):
             self.assertIn(f'key="{cle}"', ACCUEIL)
             self.assertIn(f".st-key-{cle} button", APP)
 
