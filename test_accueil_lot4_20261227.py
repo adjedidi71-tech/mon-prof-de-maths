@@ -72,6 +72,10 @@ class TestAccueil(unittest.TestCase):
         bientot = charger()["PAGES_BIENTOT"]
         self.assertTrue(all(bool(e[3]) != (e[4] in bientot) for e in etapes))
 
+    def test_boutons_de_classe(self):
+        self.assertIn('CLASSES_DISPONIBLES = ("5e",)', ACCUEIL)
+        self.assertIn('"Disponible" if nom in CLASSES_DISPONIBLES else "Bientôt"', ACCUEIL)
+
     def test_vrais_boutons(self):
         for cle in ("mathicap_commencer", "mathicap_reprendre", "mathicap_voir_parcours"):
             self.assertIn(f'key="{cle}"', ACCUEIL)

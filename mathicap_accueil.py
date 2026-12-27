@@ -14,6 +14,7 @@ from mathicap_format import pourcentage as _pourcentage
 
 
 CLASSES = ("6e", "5e", "4e", "3e")
+CLASSES_DISPONIBLES = ("5e",)
 PAGES = (
     "Accueil",
     "Parcours conseillé",
@@ -733,27 +734,50 @@ def afficher_interface_mathicap() -> str:
         for nom, (fond, texte, accent) in couleurs.items():
             selectionnee = nom == classe_active
 
-            fond_bouton = accent if selectionnee else fond
+            fond_bouton = texte if selectionnee else fond
             texte_bouton = "#FFFFFF" if selectionnee else texte
-            epaisseur = "3px" if selectionnee else "1px"
+            ombre = f"0 5px 14px {accent}66" if selectionnee else "none"
 
             regles_css.append(
                 f"""
                 .st-key-mathicap_bouton_{nom} button {{
                     background-color: {fond_bouton} !important;
                     color: {texte_bouton} !important;
-                    border: {epaisseur} solid {accent} !important;
-                    border-radius: 10px !important;
-                    min-height: 56px !important;
-                    font-weight: 700 !important;
-                    font-size: 1.05rem !important;
+                    border: 2px solid {texte if selectionnee else accent} !important;
+                    box-shadow: {ombre} !important;
+                }}
+                .st-key-mathicap_bouton_{nom} button p {{
+                    color: {texte_bouton} !important;
+                }}
+                .st-key-mathicap_bouton_{nom} button:hover {{
+                    box-shadow: 0 5px 14px {accent}55 !important;
                 }}
                 """
             )
 
+        # Nom de la classe en grand, disponibilité en petit (Amor, 27/12/2026).
         # Adaptation mobile : quatre boutons sur une ligne
         regles_css.append(
             """
+            .st-key-mathicap_ligne_classes button {
+                border-radius: 16px !important;
+                min-height: 74px !important;
+                padding: 8px 6px !important;
+                text-decoration: none !important;
+                transition: box-shadow .18s ease;
+            }
+            .st-key-mathicap_ligne_classes button p {
+                margin: 0 !important;
+                white-space: normal !important;
+                text-align: center !important;
+                font-size: .82rem !important;
+                font-weight: 600 !important;
+                line-height: 1.35 !important;
+            }
+            .st-key-mathicap_ligne_classes button p strong {
+                font-size: 1.45rem;
+                font-weight: 800;
+            }
             @media (max-width: 640px) {
                 .st-key-mathicap_ligne_classes
                 [data-testid="stHorizontalBlock"] {
@@ -770,8 +794,16 @@ def afficher_interface_mathicap() -> str:
                 }
 
                 .st-key-mathicap_ligne_classes button {
-                    min-height: 48px !important;
-                    padding: 6px 4px !important;
+                    min-height: 64px !important;
+                    padding: 6px 2px !important;
+                }
+
+                .st-key-mathicap_ligne_classes button p {
+                    font-size: .72rem !important;
+                }
+
+                .st-key-mathicap_ligne_classes button p strong {
+                    font-size: 1.2rem;
                 }
             }
             """
@@ -786,7 +818,8 @@ def afficher_interface_mathicap() -> str:
             for colonne, nom in zip(colonnes_classes, couleurs):
                 with colonne:
                     st.button(
-                        nom,
+                        f"**{'✓ ' if nom == classe_active else ''}{nom}**  \n"
+                        + ("Disponible" if nom in CLASSES_DISPONIBLES else "Bientôt"),
                         key=f"mathicap_bouton_{nom}",
                         width="stretch",
                         on_click=choisir_classe,
