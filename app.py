@@ -1807,12 +1807,6 @@ st.markdown("""
 [class*="st-key-mc_sim_verification_"] button p {
     color: #ffffff !important;
 }
-/* Accueil : les deux boutons remplissent leur colonne. */
-.st-key-mathicap_commencer button,
-.st-key-mathicap_reprendre button {
-    width: 100% !important;
-    min-height: 48px !important;
-}
 /* « Notion suivante » (cours) et « Reprendre » (accueil) : boutons à contour. */
 .st-key-mathicap_reprendre button,
 .st-key-mc_cours_suivante button {
@@ -1823,6 +1817,12 @@ st.markdown("""
     padding: 8px 20px !important;
     text-align: center !important;
     justify-content: center !important;
+}
+/* Accueil : les deux boutons remplissent leur colonne. */
+.st-key-mathicap_commencer button,
+.st-key-mathicap_reprendre button {
+    width: 100% !important;
+    min-height: 48px !important;
 }
 .st-key-mathicap_reprendre button:hover,
 .st-key-mc_cours_suivante button:hover {
