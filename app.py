@@ -1809,6 +1809,31 @@ st.markdown("""
     }
 }
 
+/* Mes séries : les trois indicateurs du bilan restent côte à côte sur téléphone. */
+@media (max-width: 640px) {
+    .st-key-mc_bilan_indicateurs [data-testid="stHorizontalBlock"] {
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
+    }
+    .st-key-mc_bilan_indicateurs [data-testid="stColumn"] {
+        min-width: 0 !important;
+        width: auto !important;
+        flex: 1 1 0% !important;
+    }
+    .st-key-mc_bilan_indicateurs [data-testid="stMetricValue"] {
+        font-size: 1.5rem !important;
+    }
+    .st-key-mc_bilan_indicateurs [data-testid="stMetricLabel"] p {
+        font-size: .78rem !important;
+        white-space: normal !important;
+    }
+    .st-key-mc_bilan_indicateurs [data-testid="stCaptionContainer"] p {
+        font-size: .74rem !important;
+        line-height: 1.35 !important;
+    }
+}
+
 /* Problèmes N6 à N9 : chaque question est suivie de sa case (15/12/2026).
    Un peu d'air avant chaque question ; la case seule garde une largeur
    raisonnable sur PC et prend toute la largeur sur smartphone. */
@@ -5186,7 +5211,7 @@ def recuperer_exercices_eleve(eleve_id):
 
     resultat = (
         supabase_privee.table("series_exercices")
-        .select("id, code_reprise, exercices, reponses, progression")
+        .select("id, code_reprise, exercices, reponses, progression, created_at")
         .eq("eleve_id", eleve_id)
         .order("created_at", desc=True)
         .execute()
@@ -5969,6 +5994,12 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
             # hauteur qu'au moment de l'ouverture (composant de hauteur nulle).
             monter_defilement_series()
 
+            # Date et résultat de chaque série (Amor, 27/12/2026) : mêmes questions
+            # comptées que dans le bilan.
+            from mathicap_tableau_bilan import resultats_series_affichees
+            _mc_resultats_series = resultats_series_affichees(
+                st, st.session_state["eleve_id"], fiches_visibles)
+
             # Les numéros ont été calculés sur toutes les séries du chapitre.
             # Les filtres ne renumérotent jamais les séries affichées.
             for fiche in fiches_visibles:
@@ -5992,7 +6023,10 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                             on_change=synchroniser_selection,
                         )
                     with colonne_detail:
-                        st.markdown(f"**Série {numero_serie}** · {titre_chapitre}")
+                        _mc_jour = _mc_defi._jour_paris(serie.get("created_at"))
+                        _mc_date = (f" · {_mc_jour[8:10]}/{_mc_jour[5:7]}/{_mc_jour[:4]}"
+                                    if len(_mc_jour) == 10 else "")
+                        st.markdown(f"**Série {numero_serie}** · {titre_chapitre}{_mc_date}")
                         st.caption(" · ".join(filter(None, (
                             titres_niveaux, fiche.get("genre"),
                             _pluriel(total, "exercice"), fiche["etat"],
@@ -6002,6 +6036,12 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                             text=(f"{renseignes}/{total} exercices avec réponse "
                                   f"({pourcentage} %)")
                         )
+                        _mc_resultat = _mc_resultats_series.get(serie["id"])
+                        if _mc_resultat:
+                            st.markdown(
+                                f"**Réussite :** {_pluriel(_mc_resultat[0], 'question')} "
+                                f"sur {_mc_resultat[1]} "
+                                f"({round(100 * _mc_resultat[0] / _mc_resultat[1])} %)")
                         with st.container(
                             horizontal=True,
                             horizontal_alignment="left",
