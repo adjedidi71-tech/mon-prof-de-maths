@@ -30,7 +30,7 @@ Ma recommandation est indiquée. Rien n'est appliqué avant la décision.
 | D12 | Accueil : retirer la mention « Défis » et remettre « Fiches de révision » avant « Évaluations » | Oui | Étape 3 |
 | D13 | Fiche de révision : impression par le navigateur ou fichier PDF | Impression par le navigateur (plus simple) | Étape 4 |
 | D14 | Évaluation chronométrée : durée, nombre et type de questions, niveaux couverts, effet sur « Ma progression » | À proposer après l'étape 2 | Étape 5 |
-| D15 | Rééquilibrage du N9 (17 modèles sur 26 sur des offres) : modifie la banque validée | Ajouter des modèles d'autres familles plutôt que modifier les existants | Étape 1 |
+| ~~D15~~ | ~~Rééquilibrage du N9 (17 modèles sur 26 sur des offres) : modifie la banque validée~~ | 13 modèles ajoutés, 2 questions 5 réécrites, 6 doublons retirés du tirage. **Décidé et mis en œuvre le 25/12/2026 (Amor, PR 31), REFERENTIEL_N1_N9 § 1 bis** | Étape 1 |
 | D16 | Idée « Voir la correction » : enregistrer les réponses justes données avant la consultation | Petit lot à part, après l'étape 2 | Chantier T4 |
 | D17 | Une fois validée, la feuille de route remplace `HANDOFF.md` § 9 | Oui, avec un renvoi dans `HANDOFF.md` | Étape 0 |
 

@@ -27,7 +27,7 @@ Légende des statuts : ✅ existe et fonctionne · 🔧 existe mais à corriger 
 | 1. Cours | ✅ 5 notions, rubriques Je découvre, Je comprends, Dans la vie quotidienne, À retenir, Erreur à éviter. 🔧 « Un exemple expliqué » s'appelle « Autres exemples guidés » ; rubrique ajoutée « À toi de jouer » ❓ ; formules littérales dans « À retenir » (a = b × q + r, k(a + b) = ka + kb) | 🆕 | 🆕 |
 | 2. QCM | ✅ 10 questions, score, correction expliquée. 🔧 contenu jamais audité en entier (HANDOFF § 2.1) | 🆕 | 🆕 |
 | 3. Exercices N1–N3, N4–N6 | ✅ Priorités, Décimaux, Division par un décimal au nouveau format (lots 1 et 2). 🔧 Division euclidienne et Distributivité à l'ancien format (lot 3) ; N6 incomplet (lot 4) | 🆕 (le catalogue affiche les chapitres ; certains chemins utilisent une IA non validée ou « Exercices à développer ») | 🆕 bloqué dans l'appli |
-| 3. Exercices N7–N9 | ✅ 76 modèles validés, familles, exercices similaires. 🔧 N9 : 17 modèles sur 26 portent sur des offres | 🆕 | 🆕 |
+| 3. Exercices N7–N9 | ✅ 83 modèles tirés, familles, exercices similaires. ✅ N9 rééquilibré le 25/12/2026 (PR 31) | 🆕 | 🆕 |
 | Ma progression, diagnostic | ✅ deux indicateurs séparés, premier résultat immuable, conseil sans montée automatique. 🔧 7 écarts avec les règles validées (pondération, seuil 20 en N1–N6…) ; ❓ 6 points à confirmer | dépend du registre commun | — |
 | 4. Fiche de révision | 🆕 page « en préparation » | 🆕 | 🆕 |
 | 5. Évaluation chronométrée | 🆕 page « en préparation » ; ❓ durée et nombre de questions non fixés | 🆕 | 🆕 |
@@ -40,7 +40,7 @@ Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** d
 | Étape | Objectif | Dépend de | Décisions d'Amor avant de coder | Statut |
 |---|---|---|---|---|
 | 0 | Référentiel documentaire central | — | Validation de ce dossier | En cours |
-| 1 | Terminer les exercices du chapitre 1 (lots 3, 4, 5, rééquilibrage N9) | 0 | Programme de 5e (lot 3) ; rééquilibrage N9 | **Priorité actuelle** (3/12) · lots 1–2 faits |
+| 1 | Terminer les exercices du chapitre 1 (lots 3, 4, 5, rééquilibrage N9) | 0 | Programme de 5e (lot 3) ; rééquilibrage N9 | **Fait** (lots 1 à 5 en décembre, rééquilibrage N9 le 25/12/2026, PR 31) |
 | 2 | Mettre « Ma progression » et le diagnostic en conformité | 0 ; idéalement 1 | 6 points à confirmer | À faire |
 | 3 | Mettre le Cours, le QCM et l'accueil du chapitre 1 en conformité | 0 | « À toi de jouer », formules, « Défis » | À faire |
 | 4 | Créer la fiche de révision du chapitre 1 | 3 | Format et impression | À faire |
@@ -70,7 +70,7 @@ Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** d
    - *Lot 3* : Division euclidienne (cases jumelles quotient + reste), multiples et diviseurs ; Distributivité (calcul astucieux, factorisation).
    - *Lot 4* : N6 pour les 5 parties (3 gabarits de problèmes simples par partie).
    - *Lot 5* : audit complet (1 000 tirages par gabarit) et mise à jour du guide V2 § 13.
-   - *Rééquilibrage N9* : 17 modèles sur 26 portent sur des offres (familles F3 et F7).
+   - *Rééquilibrage N9* : 17 modèles sur 26 portent sur des offres (familles F3 et F7). *Fait le 25/12/2026, PR 31 : 33 modèles, 15 sur des offres.*
 3. **Dépendances.** Étape 0 (pour tracer les décisions). Lot 3 avant lot 4 (N6 reprend des problèmes de N4–N5). Lot 5 après 3 et 4.
 4. **Écarts.** 34 gabarits au départ, au moins 90 prévus. Division euclidienne et Distributivité encore à l'ancien format (sans cases jumelles). Plus petit multiple commun et plus grand diviseur commun (B, N5) : présence au programme de 5e non vérifiée.
 5. **Fichiers.** `banque_n1_n6.py` (gabarits), `app.py` (affichage des cases jumelles), `mathicap_adaptatif.py` (regroupement par métadonnée `question`, à vérifier sans le modifier si possible), nouveaux tests `test_lot3_*.py`, rapports `docs/production/audits/`. Rééquilibrage N9 : `banque_priorites.py` ❓ (banque validée).
@@ -156,7 +156,7 @@ Classes de 6e, 4e et 3e ; parcours conseillé personnalisé ; « Mon Prof IA ».
 | T2 — Fixer les versions des dépendances et de Python | Reproductibilité (seul Streamlit est fixé) | Lot technique isolé |
 | T3 — Mettre à jour `HANDOFF.md` § 14 et le `README.md` du dépôt | Ne mentionnent pas le lot C, les PR 4, 6 et 7 ni ce référentiel | Après validation de l'étape 0 |
 | T4 — Idée « Voir la correction » | Enregistrer les réponses justes données avant la consultation et les afficher dans « Exercices travaillés » | En attente d'Amor ; petit lot à part, après l'étape 2 |
-| T5 — Oracles des 76 modèles N7–N9 | Seuls 6 modèles ont un recalcul indépendant | Au fil de l'eau, sans modifier la banque |
+| T5 — Oracles des modèles N7–N9 | Les 13 nouveaux modèles N9 ont un recalcul depuis l'énoncé (25/12/2026) ; parmi les 76 plus anciens, seuls 6 en avaient un au 3/12 | Au fil de l'eau, sans modifier la banque |
 
 ## 5. Suivi
 

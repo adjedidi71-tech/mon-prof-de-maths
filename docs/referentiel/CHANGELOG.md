@@ -33,6 +33,18 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-25 — Niveau 9 du chapitre 1 : problèmes variés
+- Document : pedagogie/REFERENTIEL_N1_N9_CHAPITRE1.md (§ 1 bis), progression/REGLES_PROGRESSION_DIAGNOSTIC.md (§ 12, point 5), POINTS_OUVERTS (D15), FEUILLE_DE_ROUTE, ARCHITECTURE_MODULES, README, guide V2 § 12.
+- Règle ou décision : le N9 ne se termine plus presque toujours par un choix ou un mélange d'offres.
+- Ancienne formulation : 26 modèles, dont 23 avec une question 5 sur des offres (17 seulement si on regardait la famille) ; environ 4,3 problèmes sur 5 par série.
+- Nouvelle formulation : 33 modèles, dont 15 sur des offres, environ 2,2 par série de 5 (simulation). 13 nouveaux problèmes (durées, multiples et diviseurs par listes courtes, ressource limitante, quantité à retrouver) ; question 5 de P9-M04 et P9-M05 réécrite ; 6 doublons retirés du tirage mais gardés pour les anciennes séries ; nouvelle famille F9 « Multiples et diviseurs ».
+- Relance des exercices ciblés au N9 : même raisonnement, les mêmes problèmes peuvent revenir avec d'autres nombres. En N7-N8, la règle « d'abord des problèmes nouveaux » ne change pas.
+- Rédaction : le « Nouveau défi » contient toujours la consigne, et la question 5 seulement la question ; une réponse reprise est citée avec sa valeur (« 340 kg (réponse 1) : 340 ÷ 4 = 85 kg ») ; dans « L'impression du journal », on calcule chaque quantité, puis la différence.
+- Raison : une série de N9 répétait le même type de fin ; un élève doit rencontrer plusieurs raisonnements.
+- Validation : Amor, le 25/12/2026 : « Oui, tout le plan » (carte), « Mêmes problèmes, autres nombres » (carte sur la relance), puis « oui d'accord pour la fusion » après ses essais sur Streamlit. La présentation du « Nouveau défi », les accords et les renvois aux réponses ont été corrigés à l'initiative de Claude pendant ces essais.
+- Conséquences code et tests : `banque_n9_varies.py`, `banque_priorites.py` (`CAPACITES`), `mathicap_familles.py`, `mathicap_competences.py`, `mathicap_unites.py`, `app.py` ; `test_n9_varies_20261225.py` recalcule les réponses des nouveaux modèles à partir de l'énoncé ; 378 tests réussis.
+- Mise en œuvre : faite, PR 31 fusionnée dans `main` le 25/12/2026 (9d7a30b).
+
 ### 2026-12-25 — Diagnostic N6-N9 allégé et mis en service
 - Document : progression/REGLES_PROGRESSION_DIAGNOSTIC.md (§ 12, § 5.4, § 5.5, § 8.1), POINTS_OUVERTS (D5, D6, D7, D10), FEUILLE_DE_ROUTE (2b), ARCHITECTURE_MODULES, README.
 - Règle ou décision : remplace la fenêtre de 6 problèmes de l'entrée du 24/12. Le reste de cette entrée est gardé.
