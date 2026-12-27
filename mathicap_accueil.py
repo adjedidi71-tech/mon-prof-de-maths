@@ -23,8 +23,10 @@ PAGES = (
     "Évaluations",
     "Mon Prof IA",
     "Mes séries",
-    "Mon espace",
+    "Mon profil",
 )
+# Rubriques annoncées mais pas encore développées (Amor, 27/12/2026).
+PAGES_BIENTOT = ("Fiches de révision", "Évaluations", "Mon Prof IA")
 
 LOGO = Path(__file__).with_name("mathicap_logo.png")
 
@@ -36,6 +38,7 @@ def _mathicap_url_pour_page(page: str) -> None:
         "Exercices": "exercices",
         "Cours": "cours",
         "QCM": "qcm",
+        "Mon profil": "profil",
     }.get(page, "accueil")
     if page != "QCM":
         st.query_params.pop("qcm", None)
@@ -56,6 +59,10 @@ def _aller_vers(page: str) -> None:
         st.session_state["afficher_series"] = True
     elif page == "Exercices":
         st.session_state["afficher_series"] = False
+
+
+def _libelle_menu(page: str) -> str:
+    return f"{page} · Bientôt" if page in PAGES_BIENTOT else page
 
 
 def _styles() -> None:
@@ -488,7 +495,7 @@ def _accueil() -> None:
           <div class="mathicap-hero-motifs" aria-hidden="true"><span class="mathicap-formule">3 × (4 + 2) = 18</span><span class="mathicap-symboles">π &nbsp; x² &nbsp; + &nbsp; ÷</span></div>
           <h1>{salutation}</h1>
           <p>Explore, essaie, progresse ! Chaque petit pas compte.</p>
-          <span class="mathicap-note">Cours · Défis · Exercices · Révisions</span>
+          <span class="mathicap-note">Cours · QCM · Exercices · Défis</span>
         </section>
         """,
         unsafe_allow_html=True,
@@ -568,8 +575,8 @@ def _accueil() -> None:
         ("📖", "Cours & points à retenir", "Comprendre avec des exemples.", "Cours"),
         ("✅", "QCM rapides", "Tester ce que j'ai compris.", "QCM"),
         ("✏️", "Exercices progressifs", "Du niveau 1 au niveau 9.", "Exercices"),
-        ("⏱️", "Évaluations", "Me préparer aux contrôles.", "Évaluations"),
         ("📄", "Fiches de révision", "Retrouver l'essentiel.", "Fiches de révision"),
+        ("⏱️", "Évaluations", "Me préparer aux contrôles.", "Évaluations"),
         ("💡", "Mon Prof IA", "Une explication, un indice.", "Mon Prof IA"),
     )
     with st.container(key="mathicap_cartes"):
@@ -577,7 +584,8 @@ def _accueil() -> None:
         for colonne, (icone, titre, description, page) in zip(colonnes, activites):
             with colonne:
                 st.button(
-                    f"{icone}  **{titre}**  \n{description}",
+                    f"{icone}  **{titre}**  \n{description}"
+                    + ("  \n🕒 **Bientôt**" if page in PAGES_BIENTOT else ""),
                     key=f"mathicap_activite_{page}",
                     width="stretch",
                     wrap=True,
@@ -607,8 +615,8 @@ def _page_en_preparation(page: str) -> None:
             "1. Lire le cours et ses points à retenir.\n"
             "2. Répondre à un QCM de compréhension.\n"
             "3. Faire quelques exercices progressifs.\n"
-            "4. Consulter la fiche de révision.\n"
-            "5. Passer une évaluation lorsque tu es prêt."
+            "4. Consulter la fiche de révision (bientôt).\n"
+            "5. Passer une évaluation lorsque tu es prêt (bientôt)."
         )
         st.caption("Les étapes non encore développées seront disponibles progressivement.")
         st.button(
@@ -616,6 +624,9 @@ def _page_en_preparation(page: str) -> None:
             on_click=_aller_vers,
             args=("Exercices",),
         )
+    elif page == "Mon profil":
+        # Connecté, « Mon profil » s'ouvre par l'URL avant d'arriver ici (app.py).
+        st.info("Connecte-toi pour ouvrir ton profil et suivre ta progression.")
     elif page == "Mon Prof IA":
         st.info("L'assistant IA n'est pas encore connecté. Cette rubrique sera développée et testée séparément.")
     else:
@@ -623,18 +634,8 @@ def _page_en_preparation(page: str) -> None:
     st.button("Retour à l'accueil", on_click=_aller_vers, args=("Accueil",))
 
 
-def afficher_interface_mathicap() -> str:
-    """Affiche la navigation et retourne 'Exercices' ou 'Mes séries'.
-
-    Pour toute autre page, le contenu est affiché puis st.stop() empêche
-    l'ancien générateur d'exercices de se lancer en arrière-plan.
-    """
- 
-    if "mathicap_page" not in st.session_state:
-        st.session_state["mathicap_page"] = "Accueil"
-    if "mathicap_classe" not in st.session_state:
-        st.session_state["mathicap_classe"] = "5e"
-
+def afficher_menu() -> str:
+    """Menu latéral, commun à toutes les pages (« Mon profil » compris)."""
     with st.sidebar:
         if LOGO.is_file():
             st.image(str(LOGO), width=120)
@@ -643,6 +644,7 @@ def afficher_interface_mathicap() -> str:
         st.divider()
         page = st.radio(
             "Navigation", PAGES, key="mathicap_page",
+            format_func=_libelle_menu,
             on_change=_mathicap_demander_fermeture_volet,
         )
         st.divider()
@@ -679,6 +681,22 @@ def afficher_interface_mathicap() -> str:
             </script>""",
             unsafe_allow_javascript=True,
         )
+    return page
+
+
+def afficher_interface_mathicap() -> str:
+    """Affiche la navigation et retourne 'Exercices' ou 'Mes séries'.
+
+    Pour toute autre page, le contenu est affiché puis st.stop() empêche
+    l'ancien générateur d'exercices de se lancer en arrière-plan.
+    """
+ 
+    if "mathicap_page" not in st.session_state:
+        st.session_state["mathicap_page"] = "Accueil"
+    if "mathicap_classe" not in st.session_state:
+        st.session_state["mathicap_classe"] = "5e"
+
+    page = afficher_menu()
 
     ancienne_page = st.session_state.get("_mathicap_page_precedente")
 

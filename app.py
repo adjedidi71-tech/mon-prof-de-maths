@@ -29,7 +29,7 @@ import mathicap_melange as _mc_melange
 import mathicap_problemes as _mc_problemes
 from copy import deepcopy
 from supabase import create_client
-from mathicap_accueil import afficher_interface_mathicap, _styles as styles_mathicap_communs
+from mathicap_accueil import afficher_interface_mathicap, afficher_menu, _styles as styles_mathicap_communs
 from auth_persistante import (
     enregistrer_session,
     supprimer_session,
@@ -1774,6 +1774,7 @@ st.markdown("""
 .st-key-mc_qcm_revoir button,
 .st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button,
 .st-key-mc_cours_vers_qcm button,
+.st-key-mathicap_commencer button,
 [class*="st-key-mc_sim_verification_"] button {
     background: #0b3d91 !important;
     color: #ffffff !important;
@@ -1791,6 +1792,7 @@ st.markdown("""
 .st-key-mc_qcm_revoir button:hover,
 .st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button:hover,
 .st-key-mc_cours_vers_qcm button:hover,
+.st-key-mathicap_commencer button:hover,
 [class*="st-key-mc_sim_verification_"] button:hover {
     background: #082f70 !important;
     border-color: #082f70 !important;
@@ -1801,10 +1803,18 @@ st.markdown("""
 .st-key-mc_qcm_revoir button p,
 .st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button p,
 .st-key-mc_cours_vers_qcm button p,
+.st-key-mathicap_commencer button p,
 [class*="st-key-mc_sim_verification_"] button p {
     color: #ffffff !important;
 }
-/* Cours : « Notion suivante », bouton secondaire à contour. */
+/* Accueil : les deux boutons remplissent leur colonne. */
+.st-key-mathicap_commencer button,
+.st-key-mathicap_reprendre button {
+    width: 100% !important;
+    min-height: 48px !important;
+}
+/* « Notion suivante » (cours) et « Reprendre » (accueil) : boutons à contour. */
+.st-key-mathicap_reprendre button,
 .st-key-mc_cours_suivante button {
     background: #ffffff !important;
     border: 1px solid #0b3d91 !important;
@@ -1814,6 +1824,7 @@ st.markdown("""
     text-align: center !important;
     justify-content: center !important;
 }
+.st-key-mathicap_reprendre button:hover,
 .st-key-mc_cours_suivante button:hover {
     background: #eef4ff !important;
     text-decoration: none !important;
@@ -4886,7 +4897,13 @@ if _vue_mathicap != "exercices":
     st.session_state["_mc_rehydrater_champs_apres_navigation"] = True
 
 if est_connecte and st.query_params.get("vue") == "profil":
+    # Le menu reste disponible sur « Mon profil » (27/12/2026).
+    st.session_state["mathicap_page"] = "Mon profil"
+    afficher_menu()
     st.stop()
+if _vue_mathicap != "profil" and st.session_state.get("mathicap_page") == "Mon profil":
+    # Retour arrière du navigateur depuis le profil.
+    st.session_state["mathicap_page"] = "Accueil"
 
 # Une série ouverte depuis « Mes séries » reste désormais dans cette rubrique.
 # L'ancien drapeau ne doit plus déplacer automatiquement l'élève.
