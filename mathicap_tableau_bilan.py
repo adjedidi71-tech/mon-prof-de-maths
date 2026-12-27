@@ -6,6 +6,7 @@ Les tentatives anciennes / partielles / après correction sont exclues du score.
 
 from html import escape
 from mathicap_diagnostic import premier_bilan, valeur_renseignee
+from mathicap_format import pourcentage as _pourcentage
 from mathicap_problemes import suit_la_regle
 from mathicap_saisie import (groupes_questions, statuts_champs,
                              statuts_questions, JUSTE, INVALIDE, MANQUANT)
@@ -725,9 +726,66 @@ def lignes_defis(defis):
     return lignes
 
 
-def hauteur_tableau(lignes):
-    """Hauteur d'un st.dataframe qui affiche toutes ses lignes (35 px chacune)."""
-    return 35 * (max(1, lignes) + 1) + 3
+def html_lignes(lignes):
+    """Tableau simple à partir de dictionnaires : toutes les colonnes restent visibles.
+
+    Le texte passe à la ligne au lieu de pousser « Réussite » et « Erreurs »
+    hors d'un écran de téléphone (Amor, 27/12/2026).
+    """
+    if not lignes:
+        return ""
+    colonnes = list(lignes[0])
+
+    def cellule(nom, valeur, premiere):
+        texte = escape(str(valeur))
+        if premiere:
+            return f"<th scope='row'>{texte}</th>"
+        court = " class='mc-court'" if len(str(valeur)) <= 8 else ""
+        return f"<td{court}>{texte}</td>"
+
+    tete = "".join(f"<th scope='col'>{escape(c)}</th>" for c in colonnes)
+    corps = "".join(
+        "<tr>" + "".join(cellule(c, ligne.get(c, ""), i == 0)
+                         for i, c in enumerate(colonnes)) + "</tr>"
+        for ligne in lignes)
+    return """
+    <style>
+    .mc-tab-wrap{overflow-x:auto;width:100%;margin:4px 0 10px}
+    .mc-tab{border-collapse:collapse;width:100%;font-size:.9rem;color:#253a51}
+    .mc-tab th,.mc-tab td{padding:8px 9px;border-bottom:1px solid #dfe6ee;
+      text-align:left;vertical-align:top;font-weight:400;overflow-wrap:break-word}
+    .mc-tab thead th{background:#f3f6fa;color:#47617a;font-weight:650;font-size:.8rem}
+    .mc-tab .mc-court{white-space:nowrap}
+    @media(max-width:540px){.mc-tab{font-size:.82rem}
+      .mc-tab thead th{font-size:.72rem}.mc-tab th,.mc-tab td{padding:7px 5px}}
+    </style><div class='mc-tab-wrap'><table class='mc-tab'><thead><tr>""" + (
+        tete + "</tr></thead><tbody>" + corps + "</tbody></table></div>")
+
+
+def _tableau(st, lignes):
+    st.html(html_lignes(lignes))
+
+
+def resultats_par_serie(points):
+    """{id de série: (questions justes, questions comptées)}, comme dans le bilan."""
+    resultats = {}
+    for p in points:
+        questions = p.get("questions_pedagogiques") or []
+        bonnes, total = resultats.get(p.get("serie_id"), (0, 0))
+        resultats[p.get("serie_id")] = (
+            bonnes + sum(bool(q["bonne"]) for q in questions), total + len(questions))
+    return {k: v for k, v in resultats.items() if v[1]}
+
+
+def resultats_series_affichees(st, eleve_id, fiches):
+    """Résultat de chaque série, sans nouvelle lecture : le bilan vient de lire."""
+    memo = st.session_state.get("_mc_heat_cache")
+    if not isinstance(memo, dict) or memo.get("compte") != eleve_id:
+        return {}
+    try:
+        return resultats_par_serie(calculer_bilan(fiches, memo["lignes"])["points"])
+    except Exception:
+        return {}  # Le résultat est un complément : la liste doit toujours s'afficher.
 
 
 def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_defi=None,
@@ -767,11 +825,12 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
     somme = resumer_questions(points)
     groupes = analyser_bilan(points, bilan["a_terminer"])
     groupe_unique = groupes[0] if len(groupes) == 1 else None
-    taux = (round(100 * somme["questions_bonnes"] / somme["questions"])
-            if somme["questions"] else 0)
+    taux = _pourcentage(somme["questions_bonnes"], somme["questions"])
 
     # Trois indicateurs faciles à comprendre, avec leurs dénominateurs.
-    col_score, col_finale, col_volume = st.columns(3, gap="small")
+    # Sur téléphone, ils restent côte à côte (style mc_bilan_indicateurs, app.py).
+    with st.container(key="mc_bilan_indicateurs"):
+        col_score, col_finale, col_volume = st.columns(3, gap="small")
     if groupe_unique and groupe_unique["niveau"] <= NIVEAU_MAX_AVANT_CORRECTION:
         # N1-N5 (20/12/2026) : relier travail, évaluation et consultation.
         travailles, consultes = _activite_n1_n5(
@@ -802,7 +861,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         nb_points = len(groupe_unique["points"])
         with col_finale:
             st.metric(f"{nb_conseil} derniers problèmes",
-                      f"{round(100 * recents['questions_bonnes'] / recents['questions'])} %"
+                      f"{_pourcentage(recents['questions_bonnes'], recents['questions'])} %"
                       if nb_points >= nb_conseil and recents["questions"] else "—")
             st.caption(f"{recents['questions_bonnes']}/{recents['questions']} questions"
                        if nb_points >= nb_conseil
@@ -840,12 +899,12 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
             st.write("Les résultats sont analysés séparément par chapitre et par niveau. "
                      "Choisis un chapitre et un niveau dans les filtres pour recevoir "
                      "un conseil personnalisé.")
-        st.dataframe([
+        _tableau(st, [
             {
                 "Chapitre": grp["chapitre"],
                 "Niveau": grp["niveau"],
                 "Questions évaluées": grp["stats"]["questions"],
-                "Réussite": (f"{round(100 * grp['taux'])} %"
+                "Réussite": (f"{_pourcentage(grp['stats']['questions_bonnes'], grp['stats']['questions'])} %"
                             if grp["taux"] is not None else "—"),
                 "Conseil": "Dernier niveau réussi" if (
                     grp["niveau"] == 9
@@ -861,8 +920,20 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                     "progression_envisageable": "Passage envisageable",
                 }.get(grp["statut"], "À suivre"),
             } for grp in groupes
-        ], hide_index=True, width="stretch")
+        ])
 
+    # L'action conseillée suit le conseil ; tout le détail est replié pour que
+    # la liste des séries reste proche (Amor, 27/12/2026).
+    demande = (_action_conseillee(st, groupe_unique, obligations_defi, etats_defi)
+               if groupe_unique else None)
+    with st.expander("📊 Voir le détail de mon bilan", expanded=False):
+        _afficher_detail(st, eleve_id, bilan, somme, taux, groupe_unique)
+    return demande
+
+
+def _afficher_detail(st, eleve_id, bilan, somme, taux, groupe):
+    """Répartition des réponses, Défis, mode de calcul, points forts."""
+    points = bilan["points"]
     # Défis de passage (22/12/2026) : tableau à part, pour ne pas créer de
     # colonnes vides (10 questions) dans la répartition des exercices.
     defis = [p for p in points if p.get("defi")]
@@ -903,16 +974,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         )
     if defis:
         st.markdown("##### Mes Défis")
-        # Colonnes courtes resserrées : les notions ratées restent lisibles.
-        st.dataframe(lignes_defis(defis), hide_index=True, width="stretch",
-                     height=hauteur_tableau(len(defis)),
-                     column_config={
-                         "Date": st.column_config.TextColumn(width=60),
-                         "Niveau": st.column_config.NumberColumn(width=60),
-                         "Score": st.column_config.TextColumn(width=60),
-                         "Résultat": st.column_config.TextColumn(width=90),
-                         "Notions ratées": st.column_config.TextColumn(width="large"),
-                     })
+        _tableau(st, lignes_defis(defis))
     details = [p for p in selection + defis if isinstance(p.get("detail"), dict)]
     if details:
         with st.expander("Voir le détail d'un exercice", expanded=False):
@@ -922,9 +984,11 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                                        + (" · Défi" if details[i].get("defi")
                                           else f" · Ex{details[i]['numero']}")
                                        + (" 📖" if modifie_apres_correction(details[i]) else "")),
-                key=f"mc_bilan_detail_{eleve_id}")
-            st.dataframe(lignes_detail(details[choix]["detail"]),
-                         hide_index=True, width="stretch")
+                # Une clé par liste : sinon, après un changement de filtre, le nom
+                # de l'ancien exercice reste affiché (vu le 27/12/2026).
+                key=(f"mc_bilan_detail_{eleve_id}_{len(details)}_"
+                     f"{details[0].get('code_reprise')}_{details[0]['numero']}"))
+            _tableau(st, lignes_detail(details[choix]["detail"]))
             st.caption("Réponse comptée : ta première réponse, vérifiée avant "
                        "l'ouverture de la correction. Ta réponse actuelle peut "
                        "avoir été modifiée ensuite : elle ne change pas le bilan.")
@@ -955,7 +1019,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
             st.caption(
                 f"Questions : {somme['questions_bonnes']}/{somme['questions']} correctes "
                 f"({taux} %). Champs de réponse : {bilan['bonnes']}/{bilan['total']} "
-                f"corrects ({round(100 * bilan['bonnes']/bilan['total'])} %). "
+                f"corrects ({_pourcentage(bilan['bonnes'], bilan['total'])} %). "
                 "Ces résultats portent sur tous les exercices des filtres, "
                 "quelle que soit la tranche affichée."
             )
@@ -973,36 +1037,37 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                 st.caption("Dans les anciennes séries, les problèmes incomplets ou "
                            "ouverts à la correction ne sont pas comptés.")
 
-    if len(groupes) != 1:
-        return None
-    # Conserver les tableaux de diagnostic détaillés et les actions existantes.
+    if groupe:
+        _afficher_points_forts(st, groupe)
+
+
+def _afficher_points_forts(st, g):
+    """Réussite par opération, type de tâche, étape ou notion."""
+    stats = g["stats"]
     st.markdown("##### Mes points forts et difficultés")
     if stats["competences"]:
         operations = g["niveau"] <= 2
         colonne = "Opération" if operations else "Type de tâche"
         st.markdown("**Réussite par opération**" if operations
                     else "**Types de tâches mathématiques**")
-        st.dataframe([
+        _tableau(st, [
             {colonne: nom,
              "Réussite": f"{v['bonnes']}/{v['total']}",
              "Erreurs": v["total"] - v["bonnes"]}
             for nom, v in lignes_par_notion(
                 stats["competences"], g["chapitre"], g["niveau"])
-        ], hide_index=True, width="stretch",
-            # Toutes les lignes visibles, sans barre de défilement (Amor, 21/12).
-            height=hauteur_tableau(len(lignes_par_notion(
-                stats["competences"], g["chapitre"], g["niveau"]))))
+        ])
         st.caption("Ce tableau indique où apparaissent les erreurs ; "
                    "il ne permet pas, à lui seul, d'en connaître la cause.")
     if g["niveau"] >= 7 and stats["etapes"]:
         st.markdown("**Réussite selon l'étape du problème**")
         ordre = ("Début du problème", "Étapes intermédiaires", "Résolution finale")
-        st.dataframe([
+        _tableau(st, [
             {"Étape": label,
              "Réussite": f"{stats['etapes'][label]['bonnes']}/{stats['etapes'][label]['total']}",
              "Erreurs": stats["etapes"][label]["total"] - stats["etapes"][label]["bonnes"]}
             for label in ordre if label in stats["etapes"]
-        ], hide_index=True, width="stretch")
+        ])
         vides = sum(bool(q.get("hors_difficulte")) for p in g["points"]
                     for q in p.get("questions_pedagogiques") or [])
         if vides:
@@ -1010,15 +1075,12 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
     elif stats["notions"] and not (g["niveau"] <= 2 and stats["competences"]):
         # N1-N2 : le tableau des opérations, plus précis, suffit (20/12/2026).
         st.markdown("**Réussite selon la notion travaillée**")
-        st.dataframe([
+        _tableau(st, [
             {"Notion": nom, "Réussite": f"{v['bonnes']}/{v['total']}",
              "Erreurs": v["total"] - v["bonnes"]}
             for nom, v in lignes_par_notion(
                 stats["notions"], g["chapitre"], g["niveau"])
-        ], hide_index=True, width="stretch",
-            # Toutes les lignes visibles, sans barre de défilement (Amor, 21/12).
-            height=hauteur_tableau(len(lignes_par_notion(
-                stats["notions"], g["chapitre"], g["niveau"]))))
+        ])
 
     if stats["problemes_redaction_manquante"]:
         st.caption(
@@ -1045,16 +1107,20 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         avant, apres = g["avant"], g["apres"]
         st.caption("Comparaison indicative : exercices habituels / entraînement "
                    "ciblé du même niveau (échantillons et modèles potentiellement différents).")
-        st.dataframe([
+        _tableau(st, [
             {"Période": "Hors entraînement ciblé",
              "Questions": avant["questions"],
-             "Réussite": (f"{round(100 * avant['questions_bonnes']/avant['questions'])} %"
+             "Réussite": (f"{_pourcentage(avant['questions_bonnes'], avant['questions'])} %"
                          if avant["questions"] else "—")},
             {"Période": "Entraînement ciblé",
              "Questions": apres["questions"],
-             "Réussite": (f"{round(100 * apres['questions_bonnes']/apres['questions'])} %"
+             "Réussite": (f"{_pourcentage(apres['questions_bonnes'], apres['questions'])} %"
                          if apres["questions"] else "—")},
-        ], hide_index=True, width="stretch")
+        ])
+
+
+def _action_conseillee(st, g, obligations_defi, etats_defi):
+    """Bouton d'entraînement proposé ; renvoie la demande après un clic."""
     restantes = (obligations_defi or {}).get(g["niveau"])
     if g["statut"] == "defi_reussi" and restantes:
         # Notion ratée à deux Défis : l'entraînement obligatoire se lance

@@ -13,6 +13,7 @@ from banque_priorites import generer_exercices_priorites
 from mathicap_historique import id_modele_pour_niveau
 from mathicap_saisie import groupes_questions as _mc_groupes_questions
 from mathicap_saisie import statut_groupe
+from mathicap_format import pourcentage as _pourcentage
 from mathicap_questions_en_ligne import plan_questions_en_ligne
 from mathicap_protection_saisie import est_vide, trier_vidages, vidage_a_proteger
 from mathicap_defilement import demander_retour_carte, monter_defilement_series
@@ -1625,6 +1626,7 @@ st.markdown("""
 
 
 /* MathiCap — fiches Mes séries, sans impact sur les autres pages. */
+.st-key-mathicap_series_bilan,
 [class*="st-key-mathicap_series_carte_"] {
     max-width: 900px !important;
 }
@@ -1806,6 +1808,31 @@ st.markdown("""
     [class*="st-key-mc_sim_verification_"] button {
         width: 100% !important;
         min-height: 46px !important;
+    }
+}
+
+/* Mes séries : les trois indicateurs du bilan restent côte à côte sur téléphone. */
+@media (max-width: 640px) {
+    .st-key-mc_bilan_indicateurs [data-testid="stHorizontalBlock"] {
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
+    }
+    .st-key-mc_bilan_indicateurs [data-testid="stColumn"] {
+        min-width: 0 !important;
+        width: auto !important;
+        flex: 1 1 0% !important;
+    }
+    .st-key-mc_bilan_indicateurs [data-testid="stMetricValue"] {
+        font-size: 1.5rem !important;
+    }
+    .st-key-mc_bilan_indicateurs [data-testid="stMetricLabel"] p {
+        font-size: .78rem !important;
+        white-space: normal !important;
+    }
+    .st-key-mc_bilan_indicateurs [data-testid="stCaptionContainer"] p {
+        font-size: .74rem !important;
+        line-height: 1.35 !important;
     }
 }
 
@@ -2123,7 +2150,7 @@ st.markdown("""
 
 /* Mes séries : panneau de filtres coloré, isolé des autres formulaires. */
 .st-key-mathicap_series_filtres {
-    width: min(100%, 940px) !important;
+    width: min(100%, 900px) !important;
     box-sizing: border-box !important;
     padding: 16px 18px 14px !important;
     margin: 12px 0 14px !important;
@@ -2176,7 +2203,7 @@ st.markdown("""
 /* Mes séries : trois filtres sur une ligne sur PC, même en demi-écran à 100 %.
    Rester en une seule colonne sur smartphone. Aucun changement pour les autres pages. */
 .st-key-mathicap_series_filtres {
-    width: min(100%, 940px) !important;
+    width: min(100%, 900px) !important;
     max-width: 100% !important;
     min-width: 0 !important;
 }
@@ -2230,7 +2257,7 @@ st.markdown("""
    Il reste hors de la barre de navigation Précédent / Suivant. */
 .st-key-mathicap_series_taille_bas {
     box-sizing: border-box !important;
-    width: min(100%, 940px) !important;
+    width: min(100%, 900px) !important;
     max-width: 100% !important;
     min-width: 0 !important;
     margin: 8px 0 0 !important;
@@ -2281,7 +2308,7 @@ st.markdown("""
    Ne jamais imposer max-content aux boutons, sinon « Suivant » dépasse. */
 .st-key-mathicap_series_pagination_bas {
     box-sizing: border-box !important;
-    width: min(100%, 940px) !important;
+    width: min(100%, 900px) !important;
     max-width: 100% !important;
     min-width: 0 !important;
     padding: 4px 10px !important;
@@ -4500,7 +4527,7 @@ if est_connecte and st.query_params.get("vue") == "profil":
             )
         _act_total = _activite["total"] if _activite else 0
         _act_faits = _activite["avec_reponse"] if _activite else 0
-        _act_pct = round(100 * _act_faits / _act_total) if _act_total else None
+        _act_pct = _pourcentage(_act_faits, _act_total) if _act_total else None
         _act_valeur = (
             f"{_act_faits} exercice{'s' if _act_faits > 1 else ''} sur {_act_total} · {_act_pct} %"
             if _act_pct is not None else "Aucun exercice"
@@ -4545,7 +4572,7 @@ if est_connecte and st.query_params.get("vue") == "profil":
         _questions_autonomes = _resume_profil["questions"]
         _exos_autonomes = len(_points_profil)
         _pct_autonome = (
-            round(100 * _bonnes_autonomes / _questions_autonomes)
+            _pourcentage(_bonnes_autonomes, _questions_autonomes)
             if _questions_autonomes else None
         )
         _autonome_valeur = (
@@ -5186,7 +5213,7 @@ def recuperer_exercices_eleve(eleve_id):
 
     resultat = (
         supabase_privee.table("series_exercices")
-        .select("id, code_reprise, exercices, reponses, progression")
+        .select("id, code_reprise, exercices, reponses, progression, created_at")
         .eq("eleve_id", eleve_id)
         .order("created_at", desc=True)
         .execute()
@@ -5420,7 +5447,7 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                 bilan_serie = _mathicap_statistiques_progression([serie])
                 total = bilan_serie["exercices_total"]
                 renseignes = bilan_serie["exercices_avec_reponse"]
-                pourcentage = round(100 * renseignes / total) if total else 0
+                pourcentage = _pourcentage(renseignes, total)
 
                 exercices_serie = serie.get("exercices") or []
                 chapitres_serie = sorted({
@@ -5737,10 +5764,12 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                 _mc_etats_niveaux = _mc_defi.etats_par_niveau(_mc_historique_defis())
             except Exception:
                 _mc_oblig_niveaux, _mc_etats_niveaux = {}, {}
-            demande_ciblee = afficher_tableau_series(
-                st, supabase_privee, st.session_state["eleve_id"], fiches_bilan,
-                obligations_defi=_mc_oblig_niveaux, etats_defi=_mc_etats_niveaux,
-            )
+            # Même largeur que les cartes de séries sur ordinateur (27/12/2026).
+            with st.container(key="mathicap_series_bilan"):
+                demande_ciblee = afficher_tableau_series(
+                    st, supabase_privee, st.session_state["eleve_id"], fiches_bilan,
+                    obligations_defi=_mc_oblig_niveaux, etats_defi=_mc_etats_niveaux,
+                )
             if isinstance(demande_ciblee, dict) and demande_ciblee.get("defi_obligation"):
                 st.session_state["_mc_defi_entrainement_v1"] = {
                     "eleve_id": st.session_state["eleve_id"],
@@ -5969,6 +5998,12 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
             # hauteur qu'au moment de l'ouverture (composant de hauteur nulle).
             monter_defilement_series()
 
+            # Date et résultat de chaque série (Amor, 27/12/2026) : mêmes questions
+            # comptées que dans le bilan.
+            from mathicap_tableau_bilan import resultats_series_affichees
+            _mc_resultats_series = resultats_series_affichees(
+                st, st.session_state["eleve_id"], fiches_visibles)
+
             # Les numéros ont été calculés sur toutes les séries du chapitre.
             # Les filtres ne renumérotent jamais les séries affichées.
             for fiche in fiches_visibles:
@@ -5992,7 +6027,10 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                             on_change=synchroniser_selection,
                         )
                     with colonne_detail:
-                        st.markdown(f"**Série {numero_serie}** · {titre_chapitre}")
+                        _mc_jour = _mc_defi._jour_paris(serie.get("created_at"))
+                        _mc_date = (f" · {_mc_jour[8:10]}/{_mc_jour[5:7]}/{_mc_jour[:4]}"
+                                    if len(_mc_jour) == 10 else "")
+                        st.markdown(f"**Série {numero_serie}** · {titre_chapitre}{_mc_date}")
                         st.caption(" · ".join(filter(None, (
                             titres_niveaux, fiche.get("genre"),
                             _pluriel(total, "exercice"), fiche["etat"],
@@ -6002,6 +6040,12 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                             text=(f"{renseignes}/{total} exercices avec réponse "
                                   f"({pourcentage} %)")
                         )
+                        _mc_resultat = _mc_resultats_series.get(serie["id"])
+                        if _mc_resultat:
+                            st.markdown(
+                                f"**Réussite :** {_pluriel(_mc_resultat[0], 'question')} "
+                                f"sur {_mc_resultat[1]} "
+                                f"({_pourcentage(*_mc_resultat)} %)")
                         with st.container(
                             horizontal=True,
                             horizontal_alignment="left",

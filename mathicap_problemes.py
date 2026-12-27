@@ -22,6 +22,8 @@ Seules les séries créées depuis ce lot suivent la règle 2 : chaque problème
 porte MARQUEUR_REGLE. Les anciennes séries ne sont pas recalculées.
 """
 
+from mathicap_format import pourcentage as _pourcentage
+
 CHAPITRE = "1. Opérations"
 NIVEAUX = (6, 7, 8, 9)
 MARQUEUR_REGLE = "mathicap_premieres_reponses_n6_n9_v1"
@@ -382,7 +384,7 @@ def conseil(g):
     n, s, r = g["niveau"], g["stats"], g["recents"]
     nb, bonnes = s["questions"], s["questions_bonnes"]
     evalues = len(g["points"])
-    taux = round(100 * bonnes / nb) if nb else 0
+    taux = _pourcentage(bonnes, nb)
     constat = (f"Niveau {n} : {bonnes}/{nb} questions réussies ({taux} %) "
                f"sur {evalues} problème{_s(evalues)}.")
     fenetre = problemes_conseil(n)
