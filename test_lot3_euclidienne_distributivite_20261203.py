@@ -479,7 +479,7 @@ class TestQcmLot3(unittest.TestCase):
                                                 .replace(" ?", "")))
         ajouts = [q for q in banque["euclidienne"]
                   if q["id"].startswith(("plus_e_nbdiv_", "plus_e_ouinon_"))]
-        self.assertEqual(len(ajouts), 20)
+        self.assertEqual(len(ajouts), 22)  # + critère de 4 (27/12/2026)
         self.assertEqual(len({q["id"] for q in banque["euclidienne"]}),
                          len(banque["euclidienne"]))
         for q in ajouts:

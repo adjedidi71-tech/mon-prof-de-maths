@@ -92,3 +92,42 @@ def monter_defilement_series():
         data=demande if isinstance(demande, dict) else {},
         height=0,
     )
+
+
+# --- Cours et QCM : revenir au début après un bouton placé en bas de page ---
+_CLE_HAUT = "_mc_defiler_haut_de_page"
+
+_JS_HAUT = r"""
+export default function(component) {
+    const jeton = component.data && component.data.jeton;
+    if (!jeton || window.__mcDernierHaut === jeton) return;
+    window.__mcDernierHaut = jeton;
+    const placer = () => {
+        const titre = document.querySelector('.mc-chapter-heading');
+        let n = titre && titre.parentElement;
+        while (n && n !== document.body) {
+            if (/(auto|scroll)/.test(getComputedStyle(n).overflowY)
+                && n.scrollHeight > n.clientHeight) {
+                n.scrollTop += titre.getBoundingClientRect().top - 70;
+                return;
+            }
+            n = n.parentElement;
+        }
+    };
+    [60, 250, 600].forEach(delai => setTimeout(placer, delai));
+}
+"""
+
+_COMPOSANT_HAUT = st.components.v2.component("mathicap_haut_de_page_v1", js=_JS_HAUT)
+
+
+def demander_haut_de_page():
+    """À appeler dans le rappel d'un bouton qui ouvre un autre cours ou un QCM."""
+    st.session_state[_CLE_HAUT] = uuid4().hex
+
+
+def monter_haut_de_page():
+    """À monter en tête des pages Cours et QCM (hauteur nulle)."""
+    jeton = st.session_state.pop(_CLE_HAUT, None)
+    _COMPOSANT_HAUT(key="mathicap_haut_de_page", data={"jeton": jeton} if jeton else {},
+                    height=0)

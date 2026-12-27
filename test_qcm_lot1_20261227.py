@@ -124,19 +124,20 @@ class TestBanque(AvecQCM):
         verifies = 0
         for questions in self.qcm.QUESTION_BANK.values():
             for q in questions:
-                m = re.fullmatch(r'([\d ,×÷+−()]+) = \?', q['question'])
+                m = re.fullmatch(r'([\d ,×÷+−()\[\]]+) = \?', q['question'])
                 if not m or any(re.search(r'[^\d,−]', o) for o in q['options']):
                     continue
                 calcul = re.sub(r'\d+(?:,\d+)?',
                                 lambda n: f"F('{n[0].replace(',', '.')}')", m[1])
                 calcul = calcul.replace('×', '*').replace('÷', '/').replace('−', '-')
+                calcul = calcul.replace('[', '(').replace(']', ')')
                 valeur = eval(calcul, {'F': Fraction})
                 options = [Fraction(o.replace(',', '.').replace('−', '-')) for o in q['options']]
                 self.assertEqual(options[q['answer']], valeur, q['id'])
                 self.assertEqual(len(set(options)), 4, q['id'])
                 self.assertTrue(all(o >= 0 for o in options), q['id'])
                 verifies += 1
-        self.assertGreater(verifies, 130)
+        self.assertGreater(verifies, 134)
 
     def test_la_virgule_ne_se_deplace_pas(self):
         for questions in self.qcm.QUESTION_BANK.values():

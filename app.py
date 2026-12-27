@@ -1772,6 +1772,8 @@ st.markdown("""
 [class*="st-key-verifier_banque_"] button,
 .st-key-mc_qcm_suivante button,
 .st-key-mc_qcm_revoir button,
+.st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button,
+.st-key-mc_cours_vers_qcm button,
 [class*="st-key-mc_sim_verification_"] button {
     background: #0b3d91 !important;
     color: #ffffff !important;
@@ -1787,6 +1789,8 @@ st.markdown("""
 [class*="st-key-verifier_banque_"] button:hover,
 .st-key-mc_qcm_suivante button:hover,
 .st-key-mc_qcm_revoir button:hover,
+.st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button:hover,
+.st-key-mc_cours_vers_qcm button:hover,
 [class*="st-key-mc_sim_verification_"] button:hover {
     background: #082f70 !important;
     border-color: #082f70 !important;
@@ -1795,10 +1799,32 @@ st.markdown("""
 [class*="st-key-verifier_banque_"] button p,
 .st-key-mc_qcm_suivante button p,
 .st-key-mc_qcm_revoir button p,
+.st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button p,
+.st-key-mc_cours_vers_qcm button p,
 [class*="st-key-mc_sim_verification_"] button p {
     color: #ffffff !important;
 }
+/* Cours : « Notion suivante », bouton secondaire à contour. */
+.st-key-mc_cours_suivante button {
+    background: #ffffff !important;
+    border: 1px solid #0b3d91 !important;
+    border-radius: 10px !important;
+    min-height: 42px !important;
+    padding: 8px 20px !important;
+    text-align: center !important;
+    justify-content: center !important;
+}
+.st-key-mc_cours_suivante button:hover {
+    background: #eef4ff !important;
+    text-decoration: none !important;
+}
 @media (max-width: 640px) {
+    .st-key-mc_micro_activite [data-testid="stFormSubmitButton"],
+    .st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button,
+    .st-key-mc_cours_vers_qcm, .st-key-mc_cours_vers_qcm [data-testid="stButton"],
+    .st-key-mc_cours_vers_qcm button,
+    .st-key-mc_cours_suivante, .st-key-mc_cours_suivante [data-testid="stButton"],
+    .st-key-mc_cours_suivante button,
     [class*="st-key-verifier_banque_"],
     [class*="st-key-verifier_banque_"] [data-testid="stButton"],
     [class*="st-key-mc_sim_verification_"] [data-testid="stButton"],

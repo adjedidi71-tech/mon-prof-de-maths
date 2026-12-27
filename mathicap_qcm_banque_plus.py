@@ -122,7 +122,8 @@ def enrichir_banque(bank):
             f'Combien de diviseurs le nombre {n} a-t-il ?', c, [c - 1, c + 1, c - 2],
             f'Diviseurs de {n} : {", ".join(map(str, diviseurs))}. Il y en a {c}.', 2))
     cas_oui_non = [(147, 9), (147, 3), (234, 9), (235, 5), (372, 3), (312, 2),
-                   (405, 10), (585, 9), (225, 3), (452, 9)]
+                   (405, 10), (585, 9), (225, 3), (452, 9),
+                   (316, 4), (518, 4)]  # critère de 4 (lot Cours, 27/12/2026)
     for i, (n, d) in enumerate(cas_oui_non, 1):
         oui = n % d == 0
         if d in (3, 9):
@@ -130,6 +131,9 @@ def enrichir_banque(bank):
             somme = sum(chiffres)
             raison = (f'la somme de ses chiffres, {" + ".join(map(str, chiffres))} = {somme}, '
                       f'{"est" if somme % d == 0 else "n’est pas"} un multiple de {d}')
+        elif d == 4:
+            raison = (f'le nombre formé par ses deux derniers chiffres, {n % 100}, '
+                      f'{"est" if oui else "n’est pas"} un multiple de 4')
         else:
             raison = f'son chiffre des unités est {n % 10}'
         bonne, contraire = ('Oui', 'Non') if oui else ('Non', 'Oui')
@@ -314,6 +318,16 @@ def enrichir_banque(bank):
             ('Un paquet contient 9 cartes. Avec 77 cartes, combien restent après 8 paquets ?',
              '5 cartes',['8 cartes','9 cartes','14 cartes'],
              '9 × 8 = 72, et 77 − 72 = 5.'),
+            ('Quel nombre est divisible par 4 ?',
+             '532',['514','522','534'],
+             '532 se termine par 32, et 32 = 4 × 8. Donc 532 est divisible par 4.'),
+            ('Quel nombre est divisible par 2, mais pas par 4 ?',
+             '418',['416','420','415'],
+             '418 est pair, mais il se termine par 18, qui n’est pas un multiple de 4.'),
+            ('Pour savoir si 728 est divisible par 4, que faut-il regarder ?',
+             'Le nombre formé par ses deux derniers chiffres : 28.',
+             ['La somme de ses chiffres : 17.','Seulement son dernier chiffre : 8.','Seulement son premier chiffre : 7.'],
+             '28 = 4 × 7, donc 728 est divisible par 4.'),
         ],
         'division_decimale': [
             ('Pour transformer 8,4 ÷ 0,7 en division par un entier, que fait-on ?',
@@ -364,6 +378,18 @@ def enrichir_banque(bank):
              '3 × 4 = 12, puis 7 + 12 = 19.'),
             ('12 + 18 ÷ 3 × 2 = ?', '24',['20','36','12'],
              'On calcule 18 ÷ 3 = 6, puis 6 × 2 = 12, enfin 12 + 12 = 24.'),
+            # Crochets, travaillés au niveau 5 (lot Cours, 27/12/2026).
+            ('2 × [15 − (4 + 3)] = ?', '16',['23','28','8'],
+             'Les parenthèses d’abord : 4 + 3 = 7. Puis les crochets : 15 − 7 = 8. Enfin 2 × 8 = 16.'),
+            ('40 − [12 − (5 − 3)] = ?', '30',['26','36','28'],
+             'Les parenthèses d’abord : 5 − 3 = 2. Puis les crochets : 12 − 2 = 10. Enfin 40 − 10 = 30.'),
+            ('[20 − (2 + 6)] ÷ 4 = ?', '3',['18','6','12'],
+             'Les parenthèses d’abord : 2 + 6 = 8. Puis les crochets : 20 − 8 = 12. Enfin 12 ÷ 4 = 3.'),
+            ('50 − [20 − (3 + 5)] × 2 = ?', '26',['76','6','38'],
+             '3 + 5 = 8, puis 20 − 8 = 12, puis 12 × 2 = 24, enfin 50 − 24 = 26.'),
+            ('Dans 5 × [18 − (6 + 4)], quel calcul fait-on en premier ?',
+             '6 + 4',['18 − 6','5 × 18','5 × 6'],
+             'On commence par les parenthèses, à l’intérieur des crochets.'),
         ],
         'distributivite': [
             ('Dans 4 × (5 + 3), quel terme faut-il multiplier par 4 ?',

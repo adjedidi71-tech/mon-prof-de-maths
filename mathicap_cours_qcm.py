@@ -12,9 +12,10 @@ from collections import Counter
 from html import escape
 from uuid import uuid4
 import streamlit as st
+from mathicap_defilement import demander_haut_de_page, monter_haut_de_page
 from mathicap_saisie import MESSAGE_FORMAT, lire_nombre
 
-LESSONS = [{'id': 'decimaux', 'titre': 'Calculer avec des nombres décimaux', 'couleur': '#2D7BE8', 'icone': '🔢', 'temps': '7 min', 'objectif': 'Additionner, soustraire et multiplier des décimaux en gardant la bonne position de la virgule.', 'situation': 'Dans un jeu, tu gagnes 12,40 points puis 3,75 points bonus. Ton score augmente de 16,15 points.', 'comprendre': 'Un nombre décimal comporte une partie entière et une partie décimale. Pour additionner ou soustraire, les unités doivent se trouver sous les unités et les dixièmes sous les dixièmes.', 'methode': ['Addition et soustraction : écris les nombres en alignant les virgules.', 'Ajoute des zéros si besoin : 8,5 = 8,50.', 'Effectue le calcul colonne par colonne, puis replace la virgule au même endroit.', 'Multiplication : calcule d’abord sans les virgules, puis compte les chiffres décimaux des deux facteurs.'], 'exemples': [('Addition', '12{,}40+3{,}75=16{,}15', 'Les virgules sont alignées : 40 centièmes + 75 centièmes, avec retenue.'), ('Soustraction', '20{,}00-7{,}86=12{,}14', 'On peut ajouter des zéros à 20 pour écrire les centièmes.'), ('Multiplication', '2{,}4\\times1{,}5=3{,}60=3{,}6', '24 × 15 = 360 et les facteurs comportent deux chiffres décimaux au total.')], 'retenir': '\\boxed{\\text{Aligner les virgules pour }+,-\\quad;\\quad\\text{compter les décimales pour }\\times}', 'erreur': 'Ne place pas la virgule au hasard dans un produit. Vérifie avec un ordre de grandeur : 2,4 × 1,5 est proche de 2,5 × 1,5.', 'micro': ('Calcule 5,6 + 2,75.', '8,35', '5,6 = 5,60 ; donc 5,60 + 2,75 = 8,35.')}, {'id': 'euclidienne', 'titre': 'Division euclidienne, multiples et diviseurs', 'couleur': '#159B70', 'icone': '🧩', 'temps': '8 min', 'objectif': 'Trouver quotient et reste, puis reconnaître les multiples, diviseurs et critères de divisibilité.', 'situation': 'Tu veux ranger 77 cartes dans des pochettes de 9 cartes. Tu remplis 8 pochettes et il reste 5 cartes.', 'comprendre': 'La division euclidienne partage un nombre entier en groupes complets. Le quotient est le nombre de groupes, le reste est ce qui ne forme pas un groupe supplémentaire.', 'methode': ['Cherche le plus grand multiple du diviseur qui ne dépasse pas le dividende.', 'Écris le quotient, puis calcule le reste.', 'Vérifie l’égalité : dividende = diviseur × quotient + reste.', 'Vérifie toujours que 0 ≤ reste < diviseur.', 'Si le reste est zéro, le diviseur divise exactement le dividende.'], 'exemples': [('Quotient et reste', '77=9\\times8+5', 'Quotient 8, reste 5. Écriture : 77 ÷ 9 → quotient 8, reste 5.'), ('Multiple / diviseur', '42=6\\times7', '42 est un multiple de 6 et de 7 ; 6 et 7 sont des diviseurs de 42.'), ('Critère de 3 et de 9', '2+4+3=9', '243 est divisible par 3 et par 9, car la somme de ses chiffres vaut 9.')], 'retenir': '\\boxed{a=b\\times q+r\\quad\\text{avec}\\quad 0\\le r<b}', 'erreur': 'Écrire 77 ÷ 9 = 8 + 5 est faux. Il faut préciser « quotient 8, reste 5 » ou écrire 77 = 9 × 8 + 5.', 'micro': ('Quel est le reste de 53 ÷ 6 ?', '5', '6 × 8 = 48 ; 53 = 6 × 8 + 5.')}, {'id': 'division_decimale', 'titre': 'Diviser par un nombre décimal', 'couleur': '#E39A24', 'icone': '📏', 'temps': '7 min', 'objectif': 'Transformer une division par un nombre décimal en division par un entier.', 'situation': 'Tu as 8,4 litres de jus et des bouteilles de 0,7 litre. Tu peux remplir 12 bouteilles.', 'comprendre': 'Pour rendre le diviseur entier, on multiplie le dividende ET le diviseur par la même puissance de 10. Le quotient ne change pas.', 'methode': ['Repère combien de chiffres se trouvent après la virgule du diviseur.', 'Multiplie les deux nombres par 10, 100, etc. : dans les deux, chaque chiffre se décale d’autant de rangs vers la gauche.', 'Effectue la division obtenue par un entier.', 'Contrôle : quotient × diviseur doit retrouver le dividende.'], 'exemples': [('Un chiffre décimal', '8{,}4\\div0{,}7=84\\div7=12', 'On multiplie les deux nombres par 10.'), ('Deux chiffres décimaux', '9{,}1\\div2{,}8=91\\div28=3{,}25', 'Le diviseur 2,8 a un chiffre décimal ; on multiplie donc les deux par 10.'), ('Autre exemple', '1{,}26\\div0{,}3=12{,}6\\div3=4{,}2', 'Vérification : 0,3 × 4,2 = 1,26.')], 'retenir': '\\boxed{a\\div b=(10a)\\div(10b)\\quad(b\\neq0)}', 'erreur': 'Ne multiplie jamais le diviseur par 10 sans multiplier aussi le dividende par 10.', 'micro': ('Calcule 6,3 ÷ 0,9.', '7', '6,3 ÷ 0,9 = 63 ÷ 9 = 7.')}, {'id': 'priorites', 'titre': 'Respecter les priorités opératoires', 'couleur': '#865BCA', 'icone': '🧠', 'temps': '7 min', 'objectif': 'Calculer une expression avec parenthèses, multiplications, divisions, additions et soustractions.', 'situation': 'Tu achètes 3 cahiers à 4 € et un stylo à 2 €. Le total est 3 × 4 + 2, soit 14 €, pas 18 €.', 'comprendre': 'Quand plusieurs opérations apparaissent, on suit des règles communes pour que chacun trouve le même résultat.', 'methode': ['Calcule d’abord les parenthèses, de l’intérieur vers l’extérieur.', 'Effectue les multiplications et divisions avant les additions et soustractions.', 'Entre opérations de même priorité, calcule de gauche à droite.', 'Réécris les étapes pour limiter les erreurs.'], 'exemples': [('Sans parenthèses', '18-3\\times4=18-12=6', 'La multiplication est prioritaire.'), ('Avec parenthèses', '(18-3)\\times4=15\\times4=60', 'Les parenthèses changent le résultat.'), ('Même priorité', '24\\div3\\times2=8\\times2=16', 'Division et multiplication se calculent ici de gauche à droite.')], 'retenir': '\\boxed{\\text{Parenthèses}\\;\\to\\;\\times,\\div\\;\\to\\;+,-}', 'erreur': 'Les multiplications ne sont pas toujours à faire avant les divisions : elles ont le même rang.', 'micro': ('Calcule 4 + 3 × 5.', '19', '3 × 5 = 15, puis 4 + 15 = 19.')}, {'id': 'distributivite', 'titre': 'Découvrir la distributivité simple', 'couleur': '#D96A8B', 'icone': '✨', 'temps': '8 min', 'objectif': 'Développer ou factoriser une expression avec une seule parenthèse, puis calculer astucieusement.', 'situation': 'Un rectangle mesure 3 cm de haut et (4 + 2) cm de long. Son aire totale est égale à la somme des aires de deux petits rectangles.', 'comprendre': 'La distributivité permet de multiplier chaque terme d’une somme ou d’une différence par un même nombre. Elle fonctionne aussi en sens inverse : on met le facteur commun en évidence.', 'methode': ['Repère le nombre devant la parenthèse.', 'Multiplie ce nombre par CHACUN des termes à l’intérieur.', 'Conserve le signe + ou − entre les deux produits.', 'Pour factoriser, retrouve le facteur commun aux deux termes.'], 'exemples': [('Développer une somme', '3\\times(4+2)=3\\times4+3\\times2=18', 'Deux petits rectangles : aires 12 cm² et 6 cm².'), ('Développer une différence', '5\\times(12-2)=5\\times12-5\\times2=50', 'Il faut multiplier les deux termes.'), ('Calculer astucieusement', '7\\times19=7\\times(20-1)=140-7=133', 'On choisit une décomposition facile à calculer.')], 'retenir': '\\boxed{k(a+b)=ka+kb\\quad;\\quad k(a-b)=ka-kb}', 'erreur': 'Attention : 3 × (4 + 2) ≠ 3 × 4 + 2. Il faut aussi multiplier le 2.', 'micro': ('Développe puis calcule 4 × (6 + 3).', '36', '4 × 6 + 4 × 3 = 24 + 12 = 36.')}]
+LESSONS = [{'id': 'decimaux', 'titre': 'Calculer avec des nombres décimaux', 'couleur': '#2D7BE8', 'icone': '🔢', 'temps': '7 min', 'objectif': 'Additionner, soustraire et multiplier des décimaux en gardant la bonne position de la virgule.', 'situation': 'Dans un jeu, tu gagnes 12,40 points puis 3,75 points bonus. Ton score augmente de 16,15 points.', 'comprendre': 'Un nombre décimal comporte une partie entière et une partie décimale. Pour additionner ou soustraire, les unités doivent se trouver sous les unités et les dixièmes sous les dixièmes.', 'methode': ['Addition et soustraction : écris les nombres en alignant les virgules.', 'Ajoute des zéros si besoin : 8,5 = 8,50.', 'Effectue le calcul colonne par colonne, puis replace la virgule au même endroit.', 'Multiplication : calcule d’abord sans les virgules, puis compte les chiffres décimaux des deux facteurs.'], 'exemples': [('Addition', '12{,}40+3{,}75=16{,}15', 'Les virgules sont alignées : 40 centièmes + 75 centièmes, avec retenue.'), ('Soustraction', '20{,}00-7{,}86=12{,}14', 'On peut ajouter des zéros à 20 pour écrire les centièmes.'), ('Multiplication', '2{,}4\\times1{,}5=3{,}60=3{,}6', '24 × 15 = 360 et les facteurs comportent deux chiffres décimaux au total.')], 'retenir': '\\boxed{\\text{Aligner les virgules pour }+,-\\quad;\\quad\\text{compter les décimales pour }\\times}', 'erreur': 'Ne place pas la virgule au hasard dans un produit. Vérifie avec un ordre de grandeur : 2,4 × 1,5 est proche de 2,5 × 1,5.', 'micro': ('Calcule 5,6 + 2,75.', '8,35', '5,6 = 5,60 ; donc 5,60 + 2,75 = 8,35.')}, {'id': 'euclidienne', 'titre': 'Division euclidienne, multiples et diviseurs', 'couleur': '#159B70', 'icone': '🧩', 'temps': '8 min', 'objectif': 'Trouver quotient et reste, puis reconnaître les multiples, diviseurs et critères de divisibilité.', 'situation': 'Tu veux ranger 77 cartes dans des pochettes de 9 cartes. Tu remplis 8 pochettes et il reste 5 cartes.', 'comprendre': 'La division euclidienne partage un nombre entier en groupes complets. Le quotient est le nombre de groupes, le reste est ce qui ne forme pas un groupe supplémentaire.', 'methode': ['Cherche le plus grand multiple du diviseur qui ne dépasse pas le dividende.', 'Écris le quotient, puis calcule le reste.', 'Vérifie l’égalité : dividende = diviseur × quotient + reste.', 'Vérifie toujours que 0 ≤ reste < diviseur.', 'Si le reste est zéro, le diviseur divise exactement le dividende.'], 'exemples': [('Quotient et reste', '77=9\\times8+5', 'Quotient 8, reste 5. Écriture : 77 ÷ 9 → quotient 8, reste 5.'), ('Multiple / diviseur', '42=6\\times7', '42 est un multiple de 6 et de 7 ; 6 et 7 sont des diviseurs de 42.'), ('Critère de 3 et de 9', '2+4+3=9', '243 est divisible par 3 et par 9, car la somme de ses chiffres vaut 9.'), ('Critère de 4', '16=4\\times4', '316 se termine par 16, et 16 est divisible par 4 : 316 est divisible par 4.')], 'retenir': '\\boxed{a=b\\times q+r\\quad\\text{avec}\\quad 0\\le r<b}', 'erreur': 'Écrire 77 ÷ 9 = 8 + 5 est faux. Il faut préciser « quotient 8, reste 5 » ou écrire 77 = 9 × 8 + 5.', 'micro': ('Quel est le reste de 53 ÷ 6 ?', '5', '6 × 8 = 48 ; 53 = 6 × 8 + 5.')}, {'id': 'division_decimale', 'titre': 'Diviser par un nombre décimal', 'couleur': '#E39A24', 'icone': '📏', 'temps': '7 min', 'objectif': 'Transformer une division par un nombre décimal en division par un entier.', 'situation': 'Tu as 8,4 litres de jus et des bouteilles de 0,7 litre. Tu peux remplir 12 bouteilles.', 'comprendre': 'Pour rendre le diviseur entier, on multiplie le dividende ET le diviseur par la même puissance de 10. Le quotient ne change pas.', 'methode': ['Repère combien de chiffres se trouvent après la virgule du diviseur.', 'Multiplie les deux nombres par 10, 100, etc. : dans les deux, chaque chiffre se décale d’autant de rangs vers la gauche.', 'Effectue la division obtenue par un entier.', 'Contrôle : quotient × diviseur doit retrouver le dividende.'], 'exemples': [('Un chiffre décimal', '8{,}4\\div0{,}7=84\\div7=12', 'On multiplie les deux nombres par 10.'), ('Deux chiffres décimaux', '9{,}1\\div2{,}8=91\\div28=3{,}25', 'Le diviseur 2,8 a un chiffre décimal ; on multiplie donc les deux par 10.'), ('Autre exemple', '1{,}26\\div0{,}3=12{,}6\\div3=4{,}2', 'Vérification : 0,3 × 4,2 = 1,26.')], 'retenir': '\\boxed{a\\div b=(10a)\\div(10b)\\quad(b\\neq0)}', 'erreur': 'Ne multiplie jamais le diviseur par 10 sans multiplier aussi le dividende par 10.', 'micro': ('Calcule 6,3 ÷ 0,9.', '7', '6,3 ÷ 0,9 = 63 ÷ 9 = 7.')}, {'id': 'priorites', 'titre': 'Respecter les priorités opératoires', 'couleur': '#865BCA', 'icone': '🧠', 'temps': '7 min', 'objectif': 'Calculer une expression avec parenthèses, crochets, multiplications, divisions, additions et soustractions.', 'situation': 'Tu achètes 3 cahiers à 4 € et un stylo à 2 €. Le total est 3 × 4 + 2, soit 14 €, pas 18 €.', 'comprendre': 'Quand plusieurs opérations apparaissent, on suit des règles communes pour que chacun trouve le même résultat.', 'methode': ['Calcule d’abord les parenthèses, puis les crochets : de l’intérieur vers l’extérieur.', 'Effectue les multiplications et divisions avant les additions et soustractions.', 'Entre opérations de même priorité, calcule de gauche à droite.', 'Réécris les étapes pour limiter les erreurs.'], 'exemples': [('Sans parenthèses', '18-3\\times4=18-12=6', 'La multiplication est prioritaire.'), ('Avec parenthèses', '(18-3)\\times4=15\\times4=60', 'Les parenthèses changent le résultat.'), ('Avec des crochets', '2\\times[15-(4+3)]=2\\times[15-7]=2\\times8=16', 'On commence par les parenthèses, à l’intérieur des crochets.'), ('Même priorité', '24\\div3\\times2=8\\times2=16', 'Division et multiplication se calculent ici de gauche à droite.')], 'retenir': '\\boxed{\\text{Parenthèses}\\;\\to\\;\\times,\\div\\;\\to\\;+,-}', 'erreur': 'Les multiplications ne sont pas toujours à faire avant les divisions : elles ont le même rang.', 'micro': ('Calcule 4 + 3 × 5.', '19', '3 × 5 = 15, puis 4 + 15 = 19.')}, {'id': 'distributivite', 'titre': 'Découvrir la distributivité simple', 'couleur': '#D96A8B', 'icone': '✨', 'temps': '8 min', 'objectif': 'Développer ou factoriser une expression avec une seule parenthèse, puis calculer astucieusement.', 'situation': 'Un rectangle mesure 3 cm de haut et (4 + 2) cm de long. Son aire totale est égale à la somme des aires de deux petits rectangles.', 'comprendre': 'La distributivité permet de multiplier chaque terme d’une somme ou d’une différence par un même nombre. Elle fonctionne aussi en sens inverse : on met le facteur commun en évidence.', 'methode': ['Repère le nombre devant la parenthèse.', 'Multiplie ce nombre par CHACUN des termes à l’intérieur.', 'Conserve le signe + ou − entre les deux produits.', 'Pour factoriser, retrouve le facteur commun aux deux termes.'], 'exemples': [('Développer une somme', '3\\times(4+2)=3\\times4+3\\times2=18', 'Deux petits rectangles : aires 12 cm² et 6 cm².'), ('Développer une différence', '5\\times(12-2)=5\\times12-5\\times2=50', 'Il faut multiplier les deux termes.'), ('Calculer astucieusement', '7\\times19=7\\times(20-1)=140-7=133', 'On choisit une décomposition facile à calculer.')], 'retenir': '\\boxed{k(a+b)=ka+kb\\quad;\\quad k(a-b)=ka-kb}', 'erreur': 'Attention : 3 × (4 + 2) ≠ 3 × 4 + 2. Il faut aussi multiplier le 2.', 'micro': ('Développe puis calcule 4 × (6 + 3).', '36', '4 × 6 + 4 × 3 = 24 + 12 = 36.')}]
 # Phrases choisies pour le niveau 5e : aucun symbole d'inégalité nécessaire.
 NOTES_SIMPLES = {
     'decimaux': (
@@ -39,7 +40,7 @@ NOTES_SIMPLES = {
         "Attention : on ne peut jamais diviser par zéro."
     ),
     'priorites': (
-        "D’abord les parenthèses. Puis les multiplications et les divisions, "
+        "D’abord les parenthèses, puis les crochets : de l’intérieur vers l’extérieur. Puis les multiplications et les divisions, "
         "qui ont la même priorité : on les effectue de gauche à droite. "
         "Enfin les additions et les soustractions, elles aussi de gauche à droite."
     ),
@@ -307,9 +308,11 @@ def _explications_detaillees(notion):
         ]
         st.html('<div class="mc-operation-grid">' + ''.join(tables) + '</div>')
         st.markdown('**Le nom des colonnes :** D = dizaines, U = unités, d = dixièmes, c = centièmes. La virgule est toujours dans sa propre colonne.')
-        st.markdown('**Addition, case par case :** centièmes : 0 + 5 = 5 ; dixièmes : 4 + 7 = 11. J’écris 1 et je retiens 1 pour les unités. Puis 2 + 3 + 1 = 6. Résultat : **16,15**.')
-        st.markdown('**Soustraction, case par case :** dans 20,00 − 7,86, le chiffre du haut est parfois trop petit. J’emprunte alors à la colonne de gauche. Je trouve, de droite à gauche, 4 centièmes, 1 dixième, 2 unités et 1 dizaine : **12,14**.')
-        st.markdown('**Multiplication, case par case :** 24 × 5 = 120, puis 24 × 10 = 240 ; 120 + 240 = 360. Pour 2,4 × 1,5, il y a deux chiffres après les virgules des facteurs réunis : j’écris **3,60**, soit **3,6**.')
+        # Replié (Amor, 27/12/2026) : les calculs posés au-dessus suffisent souvent.
+        with st.expander('▸ Voir les calculs expliqués case par case', expanded=False):
+            st.markdown('**Addition, case par case :** centièmes : 0 + 5 = 5 ; dixièmes : 4 + 7 = 11. J’écris 1 et je retiens 1 pour les unités. Puis 2 + 3 + 1 = 6. Résultat : **16,15**.')
+            st.markdown('**Soustraction, case par case :** dans 20,00 − 7,86, le chiffre du haut est parfois trop petit. J’emprunte alors à la colonne de gauche. Je trouve, de droite à gauche, 4 centièmes, 1 dixième, 2 unités et 1 dizaine : **12,14**.')
+            st.markdown('**Multiplication, case par case :** 24 × 5 = 120, puis 24 × 10 = 240 ; 120 + 240 = 360. Pour 2,4 × 1,5, il y a deux chiffres après les virgules des facteurs réunis : j’écris **3,60**, soit **3,6**.')
         # Rappel demandé par Amor le 7/12/2026 (N1 : × et ÷ par 10, 100, 1 000).
         st.markdown('#### 🔟 Multiplier ou diviser par 10, 100 ou 1 000')
         st.markdown('**Multiplier par 10, 100 ou 1 000 :** chaque chiffre se décale de 1, 2 ou 3 rangs '
@@ -346,9 +349,13 @@ def _explications_detaillees(notion):
           <tr><td><b>2</b></td><td>Le dernier chiffre est 0, 2, 4, 6 ou 8.</td><td>246</td></tr>
           <tr><td><b>5</b></td><td>Le dernier chiffre est 0 ou 5.</td><td>135</td></tr>
           <tr><td><b>10</b></td><td>Le dernier chiffre est 0.</td><td>190</td></tr>
+          <tr><td><b>4</b></td><td>Le nombre formé par ses deux derniers chiffres est divisible par 4.</td><td>316, car 16 = 4 × 4</td></tr>
           <tr><td><b>3</b></td><td>La somme des chiffres est divisible par 3.</td><td>123 : 1 + 2 + 3 = 6</td></tr>
           <tr><td><b>9</b></td><td>La somme des chiffres est divisible par 9.</td><td>234 : 2 + 3 + 4 = 9</td></tr>
           </tbody></table>""")
+        st.markdown('**Piège avec 4 :** un nombre pair n’est pas toujours divisible par 4. '
+                    '518 est pair, mais il se termine par 18, et 18 n’est pas divisible par 4 : '
+                    '518 n’est pas divisible par 4.')
         st.markdown('**Multiple et diviseur :** comme 6 × 7 = 42, **42 est un multiple de 6** et **6 est un diviseur de 42**.')
         st.markdown('#### 🤝 Court rappel : diviseurs communs et multiples communs')
         st.markdown('**Diviseur commun.** Diviseurs de 30 : 1, 2, 3, 5, 6, 10, 15, 30. '
@@ -381,6 +388,15 @@ def _explications_detaillees(notion):
                       ('4', 'Je calcule ensuite 15 × 4 = 60.')]:
             st.html(f'<div class="mc-step"><strong>Étape {n}.</strong> {escape(txt)}</div>')
         st.markdown('**Attention :** multiplication et division ont la même priorité. Si elles se suivent, calcule de gauche à droite. Exemple : 24 ÷ 3 × 2 = 8 × 2 = 16.')
+        st.markdown('#### 🧱 Des parenthèses dans des crochets')
+        st.markdown('Quand un grand groupe contient déjà des parenthèses, on l’entoure '
+                    'avec des crochets **[ ]**. Ils jouent le même rôle que des parenthèses : '
+                    'leur contenu se calcule en priorité.')
+        for n,txt in [('1', '50 − [20 − (3 + 5)] × 2 : je commence par les parenthèses, tout à l’intérieur. 3 + 5 = 8.'),
+                      ('2', 'Je calcule ensuite les crochets : 50 − [20 − 8] × 2 = 50 − 12 × 2.'),
+                      ('3', 'La multiplication passe avant la soustraction : 12 × 2 = 24.'),
+                      ('4', 'Je termine : 50 − 24 = 26.')]:
+            st.html(f'<div class="mc-step"><strong>Étape {n}.</strong> {escape(txt)}</div>')
         _vie_quotidienne('Au musée, deux entrées coûtent 8 € chacune et tu achètes une boisson à 3 €. Tu paies 2 × 8 + 3 = 19 €, sans additionner 8 et 3 avant de multiplier.')
     elif notion == 'distributivite':
         st.markdown('**Un grand rectangle peut être découpé en deux petits rectangles.**')
@@ -409,6 +425,7 @@ def _aller_du_cours_au_qcm(notion, aller_vers):
     """Préparer la navigation avant l'instanciation du menu Streamlit."""
     st.session_state['mathicap_qcm_notion'] = notion
     st.session_state.pop('mathicap_qcm_partie', None)
+    demander_haut_de_page()
     if aller_vers:
         aller_vers('QCM')
     else:
@@ -419,14 +436,27 @@ def _aller_du_qcm_au_cours(notion, aller_vers):
     """Même correction pour le bouton « Revoir le cours »."""
     if notion in COURSE_IDS:
         st.session_state['mathicap_cours_notion'] = notion
+    demander_haut_de_page()
     if aller_vers:
         aller_vers('Cours')
     else:
         st.session_state['mathicap_page'] = 'Cours'
 
 
+def _notion_suivante(notion):
+    """Identifiant de la notion qui suit, ou None après la dernière."""
+    rang = COURSE_IDS.index(notion) + 1
+    return COURSE_IDS[rang] if rang < len(COURSE_IDS) else None
+
+
+def _ouvrir_notion(notion):
+    st.session_state['mathicap_cours_notion'] = notion
+    demander_haut_de_page()
+
+
 def afficher_cours(aller_vers=None):
     _style()
+    monter_haut_de_page()
     st.subheader('Cours & points à retenir')
     _chapitre_entete('Cours expliqués pas à pas')
     with st.container(key='mc_choix_notion_cours'):
@@ -503,6 +533,12 @@ def afficher_cours(aller_vers=None):
         '✅ Passer au QCM de cette notion', key='mc_cours_vers_qcm',
         on_click=_aller_du_cours_au_qcm, args=(notion, aller_vers),
     )
+    suivante = _notion_suivante(notion)
+    if suivante:
+        st.button(
+            f'Notion suivante : {COURSE_LABELS[suivante]} →', key='mc_cours_suivante',
+            on_click=_ouvrir_notion, args=(suivante,),
+        )
 
 
 def _modele_question(question):
@@ -794,6 +830,7 @@ def _afficher_correction_qcm(partie):
 
 def afficher_qcm(aller_vers=None):
     _style()
+    monter_haut_de_page()
     if not st.session_state.get('mathicap_qcm_partie'):
         _rouvrir_apres_actualisation()
     partie = st.session_state.get('mathicap_qcm_partie')
