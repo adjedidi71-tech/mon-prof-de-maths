@@ -23,15 +23,15 @@ Légende des statuts : ✅ existe et fonctionne · 🔧 existe mais à corriger 
 
 | Module de la référence | Chapitre 1 (5e) | Chapitres 2 à 14 (5e) | 6e, 4e, 3e |
 |---|---|---|---|
-| Menu et navigation | ✅ 5 modules dans le bon ordre, navigation libre, page « Parcours conseillé ». 🔧 Cartes de l'accueil : « Évaluations » avant « Fiches de révision » ; mention « Défis » sans module correspondant | — | — |
+| Menu et navigation | ✅ 5 modules dans le bon ordre, navigation libre, page « Parcours conseillé ». ✅ Cartes dans le bon ordre, « Bientôt » sur les rubriques à venir, menu en liens (27/12/2026, PR 36) | — | — |
 | 1. Cours | ✅ 5 notions, rubriques Je découvre, Je comprends, Dans la vie quotidienne, À retenir, Erreur à éviter. 🔧 « Un exemple expliqué » s'appelle « Autres exemples guidés » ; rubrique ajoutée « À toi de jouer » ❓ ; formules littérales dans « À retenir » (a = b × q + r, k(a + b) = ka + kb) | 🆕 | 🆕 |
-| 2. QCM | ✅ 10 questions, score, correction expliquée. 🔧 contenu jamais audité en entier (HANDOFF § 2.1) | 🆕 | 🆕 |
+| 2. QCM | ✅ 10 questions, score, correction expliquée. ✅ Calculs vérifiés, doublons retirés, questions variées (27/12/2026, PR 33) | 🆕 | 🆕 |
 | 3. Exercices N1–N3, N4–N6 | ✅ Priorités, Décimaux, Division par un décimal au nouveau format (lots 1 et 2). 🔧 Division euclidienne et Distributivité à l'ancien format (lot 3) ; N6 incomplet (lot 4) | 🆕 (le catalogue affiche les chapitres ; certains chemins utilisent une IA non validée ou « Exercices à développer ») | 🆕 bloqué dans l'appli |
 | 3. Exercices N7–N9 | ✅ 83 modèles tirés, familles, exercices similaires. ✅ N9 rééquilibré le 25/12/2026 (PR 31) | 🆕 | 🆕 |
 | Ma progression, diagnostic | ✅ deux indicateurs séparés, premier résultat immuable, conseil sans montée automatique. 🔧 7 écarts avec les règles validées (pondération, seuil 20 en N1–N6…) ; ❓ 6 points à confirmer | dépend du registre commun | — |
 | 4. Fiche de révision | 🆕 page « en préparation » | 🆕 | 🆕 |
 | 5. Évaluation chronométrée | 🆕 page « en préparation » ; ❓ durée et nombre de questions non fixés | 🆕 | 🆕 |
-| Hors référence | « Mon Prof IA » (non branché), « Mes séries », « Mon espace » : présents, ne remplacent aucun module | | |
+| Hors référence | « Mon Prof IA » (non branché), « Mes séries », « Mon profil » (ancien « Mon espace ») : présents, ne remplacent aucun module | | |
 
 Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** de 5e (et non 10). Les chapitres 2 à 14 n'ont ni cours, ni QCM, ni exercices validés.
 
@@ -42,7 +42,7 @@ Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** d
 | 0 | Référentiel documentaire central | — | Validation de ce dossier | En cours |
 | 1 | Terminer les exercices du chapitre 1 (lots 3, 4, 5, rééquilibrage N9) | 0 | Programme de 5e (lot 3) ; rééquilibrage N9 | **Fait** (lots 1 à 5 en décembre, rééquilibrage N9 le 25/12/2026, PR 31) |
 | 2 | Mettre « Ma progression » et le diagnostic en conformité | 0 ; idéalement 1 | 6 points à confirmer | À faire |
-| 3 | Mettre le Cours, le QCM et l'accueil du chapitre 1 en conformité | 0 | « À toi de jouer », formules, « Défis » | À faire |
+| 3 | Mettre le Cours, le QCM et l'accueil du chapitre 1 en conformité | 0 | « À toi de jouer », formules (D11) | **Fait en grande partie** (27/12/2026, PR 33 à 36) ; reste D11 |
 | 4 | Créer la fiche de révision du chapitre 1 | 3 | Format et impression | À faire |
 | 5 | Créer l'évaluation chronométrée du chapitre 1 | 1, 2 | Durée, nombre et type de questions, lien avec le diagnostic | À faire |
 | 6 | Écrire le modèle de « chapitre complet » (guide V3) | 1 à 5 | Validation du guide | À faire |

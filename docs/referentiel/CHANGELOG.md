@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-27 — Pages QCM, Mes séries, Cours, Accueil et menu
+- Document : pedagogie/REGLES_PAGES_ELEVE.md (nouveau), POINTS_OUVERTS (D12), FEUILLE_DE_ROUTE (étape 3), ARCHITECTURE_MODULES, README.
+- Règle ou décision : améliorer les pages autres qu'Exercices, en 4 lots.
+- Ancienne formulation : —
+- Nouvelle formulation : voir REGLES_PAGES_ELEVE.md, une section par lot.
+- Raison : examen des pages comme un professeur et comme un élève : questions de QCM presque identiques, première série après 3 écrans de téléphone, critère de 4 et crochets absents du cours, rubriques vides non annoncées.
+- Validation : Amor, le 27/12/2026 : « Oui, commencer par le QCM » (carte sur la liste des 4 lots), puis « ok , tu peux fusionner pr33 », « ok,fusionne pr34 », « test ok, tu peux fusionner » (PR 35), « oui tu peux fusionner » (PR 36). Menu en liens, volet replié à chaque clic, parcours en couleurs et boutons de classe : demandés par Amor pendant le test du lot 4. Arrondi des pourcentages, alignement des blocs et logo : corrigés à l'initiative de Claude.
+- Conséquences code et tests : `mathicap_cours_qcm.py`, `mathicap_qcm_banque_plus.py`, `mathicap_qcm_resultats.py`, `mathicap_tableau_bilan.py`, `mathicap_format.py` (`pourcentage`), `mathicap_defilement.py`, `mathicap_accueil.py`, `app.py` ; `test_qcm_lot1_20261227.py`, `test_mes_series_lot2_20261227.py`, `test_cours_lot3_20261227.py`, `test_accueil_lot4_20261227.py` ; 419 tests réussis.
+- Mise en œuvre : faite, PR 33, 34, 35 et 36 fusionnées dans `main` le 27/12/2026 (c928aaf).
+
 ### 2026-12-25 — Niveau 9 du chapitre 1 : problèmes variés
 - Document : pedagogie/REFERENTIEL_N1_N9_CHAPITRE1.md (§ 1 bis), progression/REGLES_PROGRESSION_DIAGNOSTIC.md (§ 12, point 5), POINTS_OUVERTS (D15), FEUILLE_DE_ROUTE, ARCHITECTURE_MODULES, README, guide V2 § 12.
 - Règle ou décision : le N9 ne se termine plus presque toujours par un choix ou un mélange d'offres.
