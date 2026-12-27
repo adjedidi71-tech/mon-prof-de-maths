@@ -28,7 +28,7 @@ PAGES = (
     "Mon profil",
 )
 # Rubriques annoncées mais pas encore développées (Amor, 27/12/2026).
-PAGES_BIENTOT = ("Fiches de révision", "Évaluations", "Mon Prof IA")
+PAGES_BIENTOT = ("Évaluations", "Mon Prof IA")
 ICONES = {
     "Accueil": "🏠", "Parcours conseillé": "🧭", "Cours": "📖", "QCM": "✅",
     "Exercices": "✏️", "Fiches de révision": "📄", "Évaluations": "⏱️",
@@ -45,6 +45,7 @@ def _mathicap_url_pour_page(page: str) -> None:
         "Exercices": "exercices",
         "Cours": "cours",
         "QCM": "qcm",
+        "Fiches de révision": "fiches",
         "Mon profil": "profil",
     }.get(page, "accueil")
     if page != "QCM":
@@ -613,8 +614,8 @@ ETAPES_PARCOURS = (
      "Faire un QCM", "QCM"),
     ("✏️", "Je m'entraîne", "Des exercices progressifs, à ton niveau.",
      "Faire des exercices", "Exercices"),
-    ("📄", "Je révise l'essentiel", "La fiche de révision du chapitre.",
-     "", "Fiches de révision"),
+    ("📄", "Je révise l'essentiel", "Des cartes mémoire et la fiche à imprimer.",
+     "Ouvrir la fiche", "Fiches de révision"),
     ("⏱️", "Je me teste", "Une évaluation, lorsque tu es prêt.",
      "", "Évaluations"),
 )
@@ -649,6 +650,10 @@ def _page_en_preparation(page: str) -> None:
             afficher_cours(aller_vers=_aller_vers)
         else:
             afficher_qcm(aller_vers=_aller_vers)
+        return
+    if page == "Fiches de révision":
+        from mathicap_fiches import afficher_fiches
+        afficher_fiches(aller_vers=_aller_vers)
         return
     if page == "Parcours conseillé":
         _parcours_conseille()
