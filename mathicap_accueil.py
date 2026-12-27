@@ -9,6 +9,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from mathicap_format import pourcentage as _pourcentage
+
 
 CLASSES = ("6e", "5e", "4e", "3e")
 PAGES = (
@@ -500,7 +502,7 @@ def _accueil() -> None:
             questions_verifiees = max(0, int(donnees.get("questions_verifiees", 0)))
             repondus = max(0, int(donnees.get("exercices_repondus", 0)))
             total = max(0, int(donnees.get("exercices_total", 0)))
-            pourcentage = round(100 * repondus / total) if total else 0
+            pourcentage = _pourcentage(repondus, total)
             st.markdown(
                 f"""
                 <section class="mathicap-dashboard" aria-label="Ton tableau de bord">

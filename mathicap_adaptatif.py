@@ -8,6 +8,7 @@ jamais notés automatiquement et bloquent toute conclusion de maîtrise complèt
 
 from collections import defaultdict
 from mathicap_competences import competences_par_question
+from mathicap_format import pourcentage as _pourcentage
 from mathicap_problemes import (DIFFICULTE_ERREURS, DIFFICULTE_QUESTIONS, ETAPE_FINALE,
                                 conseil as _conseil_problemes,
                                 dernieres_questions, difficultes_n6,
@@ -552,7 +553,7 @@ def _conseil_n1_n5(g):
     n = g["niveau"]
     nb = s["questions"]
     bonnes = s["questions_bonnes"]
-    taux = round(100 * bonnes / nb) if nb else 0
+    taux = _pourcentage(bonnes, nb)
     constat = (f"Niveau {n} : {bonnes}/{nb} questions "
                f"automatiquement évaluables réussies ({taux} %) "
                f"sur {len(g['points'])} exercice(s) suivi(s).")
@@ -607,7 +608,7 @@ def _conseil_n1_n5(g):
     elif faibles:
         noms = ", ".join(f"« {_nom_difficulte(d)} »" for d in faibles)
         proposition = f"Reste au niveau {n} pour le moment. Retravaille d'abord {noms}."
-        if taux >= 80:
+        if 5 * bonnes >= 4 * nb:  # valeur exacte, pas le pourcentage arrondi
             proposition += (
                 f" Ton taux de réussite ({taux} %) est bon, mais "
                 + ("cette notion doit" if len(faibles) == 1 else "ces notions doivent")
@@ -615,7 +616,10 @@ def _conseil_n1_n5(g):
                 + " avant le niveau suivant.")
     else:
         proposition = (
-            f"Ton taux de réussite est de {taux} %. Il faut 80 % pour "
+            "Ton taux de réussite "
+            # 43/54 s'arrondit à 80 % sans atteindre 80 % : ne pas se contredire.
+            + (f"est de {taux} %" if taux < 80 else "est juste en dessous de 80 %")
+            + ". Il faut 80 % pour "
             f"envisager le niveau suivant. Continue au niveau {n} : refais "
             "des séries pour consolider.")
         if a_surveiller:

@@ -6,6 +6,7 @@ Les tentatives anciennes / partielles / après correction sont exclues du score.
 
 from html import escape
 from mathicap_diagnostic import premier_bilan, valeur_renseignee
+from mathicap_format import pourcentage as _pourcentage
 from mathicap_problemes import suit_la_regle
 from mathicap_saisie import (groupes_questions, statuts_champs,
                              statuts_questions, JUSTE, INVALIDE, MANQUANT)
@@ -824,8 +825,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
     somme = resumer_questions(points)
     groupes = analyser_bilan(points, bilan["a_terminer"])
     groupe_unique = groupes[0] if len(groupes) == 1 else None
-    taux = (round(100 * somme["questions_bonnes"] / somme["questions"])
-            if somme["questions"] else 0)
+    taux = _pourcentage(somme["questions_bonnes"], somme["questions"])
 
     # Trois indicateurs faciles à comprendre, avec leurs dénominateurs.
     # Sur téléphone, ils restent côte à côte (style mc_bilan_indicateurs, app.py).
@@ -861,7 +861,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
         nb_points = len(groupe_unique["points"])
         with col_finale:
             st.metric(f"{nb_conseil} derniers problèmes",
-                      f"{round(100 * recents['questions_bonnes'] / recents['questions'])} %"
+                      f"{_pourcentage(recents['questions_bonnes'], recents['questions'])} %"
                       if nb_points >= nb_conseil and recents["questions"] else "—")
             st.caption(f"{recents['questions_bonnes']}/{recents['questions']} questions"
                        if nb_points >= nb_conseil
@@ -904,7 +904,7 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
                 "Chapitre": grp["chapitre"],
                 "Niveau": grp["niveau"],
                 "Questions évaluées": grp["stats"]["questions"],
-                "Réussite": (f"{round(100 * grp['taux'])} %"
+                "Réussite": (f"{_pourcentage(grp['stats']['questions_bonnes'], grp['stats']['questions'])} %"
                             if grp["taux"] is not None else "—"),
                 "Conseil": "Dernier niveau réussi" if (
                     grp["niveau"] == 9
@@ -1019,7 +1019,7 @@ def _afficher_detail(st, eleve_id, bilan, somme, taux, groupe):
             st.caption(
                 f"Questions : {somme['questions_bonnes']}/{somme['questions']} correctes "
                 f"({taux} %). Champs de réponse : {bilan['bonnes']}/{bilan['total']} "
-                f"corrects ({round(100 * bilan['bonnes']/bilan['total'])} %). "
+                f"corrects ({_pourcentage(bilan['bonnes'], bilan['total'])} %). "
                 "Ces résultats portent sur tous les exercices des filtres, "
                 "quelle que soit la tranche affichée."
             )
@@ -1110,11 +1110,11 @@ def _afficher_points_forts(st, g):
         _tableau(st, [
             {"Période": "Hors entraînement ciblé",
              "Questions": avant["questions"],
-             "Réussite": (f"{round(100 * avant['questions_bonnes']/avant['questions'])} %"
+             "Réussite": (f"{_pourcentage(avant['questions_bonnes'], avant['questions'])} %"
                          if avant["questions"] else "—")},
             {"Période": "Entraînement ciblé",
              "Questions": apres["questions"],
-             "Réussite": (f"{round(100 * apres['questions_bonnes']/apres['questions'])} %"
+             "Réussite": (f"{_pourcentage(apres['questions_bonnes'], apres['questions'])} %"
                          if apres["questions"] else "—")},
         ])
 

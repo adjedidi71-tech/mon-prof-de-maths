@@ -54,6 +54,15 @@ def montant_fr(valeur):
     return nombre_fr(valeur, decimales=2)
 
 
+def pourcentage(partie, total):
+    """Pourcentage entier affiché à l'élève, arrondi comme au collège.
+
+    `round()` de Python arrondit 72,5 à 72 (au nombre pair) ; ici 72,5 donne 73.
+    Affichage seulement : les seuils se comparent toujours aux valeurs exactes.
+    """
+    return (200 * partie + total) // (2 * total) if total else 0
+
+
 _ZEROS_INUTILES = re.compile(r"(?<![\d,.])(\d{1,3}(?: \d{3})*|\d+),0+(?![\d,])")
 
 

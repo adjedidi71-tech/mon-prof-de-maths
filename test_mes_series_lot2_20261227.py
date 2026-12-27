@@ -4,6 +4,8 @@ import re
 import unittest
 
 import mathicap_tableau_bilan as tb
+from mathicap_adaptatif import _conseil_n1_n5
+from mathicap_format import pourcentage
 
 RACINE = pathlib.Path(__file__).resolve().parent
 
@@ -45,6 +47,26 @@ class TestResultats(unittest.TestCase):
         self.assertEqual(tb.resultats_series_affichees(St, "b", []), {})
         St.session_state = {}
         self.assertEqual(tb.resultats_series_affichees(St, "a", []), {})
+
+
+class TestPourcentages(unittest.TestCase):
+    def test_arrondi_du_college(self):
+        # 29/40 = 72,5 % : 73 (round() de Python donnait 72).
+        self.assertEqual([pourcentage(*x) for x in ((29, 40), (1, 8), (45, 56), (1, 3), (0, 5), (5, 5), (0, 0))],
+                         [73, 13, 80, 33, 0, 100, 0])
+
+    def test_plus_aucun_round_affiche(self):
+        for nom in ("app", "mathicap_accueil", "mathicap_adaptatif",
+                    "mathicap_problemes", "mathicap_tableau_bilan"):
+            self.assertNotIn("round(100 *", (RACINE / f"{nom}.py").read_text(encoding="utf-8"), nom)
+
+    def test_juste_sous_le_seuil_sans_contradiction(self):
+        def texte(bonnes, nb):
+            return _conseil_n1_n5({
+                "niveau": 1, "points": [1], "difficultes": [], "statut": "a_consolider",
+                "stats": {"questions": nb, "questions_bonnes": bonnes}})[2]
+        self.assertIn("juste en dessous de 80 %. Il faut 80 %", texte(43, 54))
+        self.assertIn("est de 73 %. Il faut 80 %", texte(29, 40))
 
 
 class TestPage(unittest.TestCase):
