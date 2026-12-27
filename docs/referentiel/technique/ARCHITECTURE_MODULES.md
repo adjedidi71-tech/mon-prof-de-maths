@@ -29,6 +29,7 @@ Exemple de parcours technique : l'élève choisit « 1. Opérations », niveau 4
 | Module 1 et 2 | `mathicap_cours_qcm.py` | Cours et QCM du chapitre 1 |
 | Module 2 | `mathicap_qcm_banque_plus.py` | Questions QCM complémentaires |
 | Module 2 | `mathicap_qcm_resultats.py` | Sauvegarde et reprise des QCM, progression QCM |
+| Module 4 | `mathicap_fiches.py` | Cartes mémoire et fiche imprimable ; contenu dans `NOTIONS_FICHE` ; aucune donnée enregistrée |
 | Module 3, N1–N6 | `banque_n1_n6.py` | Gabarits N1 à N6 du chapitre 1 (référentiel N1–N9). Parties migrées : Priorités, Décimaux, Division par un décimal |
 | Module 3, N7–N9 | `banque_priorites.py` (~12 500 lignes) | Modèles de problèmes du chapitre 1 ; 83 tirés (26/24/33, constante `CAPACITES`), 6 anciens N9 gardés pour les anciennes séries. Banque validée : ne pas modifier sans accord |
 | Module 3, N9 | `banque_n9_varies.py` | 13 modèles P9-M26 à P9-M38 (25/12/2026) |
@@ -44,7 +45,7 @@ Exemple de parcours technique : l'élève choisit « 1. Opérations », niveau 4
 | Diagnostic | `mathicap_problemes.py` | Règles et conseil des niveaux 6 à 9 : derniers problèmes, dernière question, notions N6, exercices ciblés |
 | Diagnostic | `mathicap_adaptatif.py` | Regroupement des champs en questions, difficultés répétées, conseil de passage |
 
-Pages présentes mais **sans contenu** : « Fiches de révision », « Évaluations », « Mon Prof IA » (message « en préparation »).
+Pages présentes mais **sans contenu** : « Évaluations », « Mon Prof IA » (message « en préparation »).
 
 ## 3. Données enregistrées (Supabase)
 
