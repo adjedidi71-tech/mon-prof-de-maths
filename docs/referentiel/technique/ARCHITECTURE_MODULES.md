@@ -23,7 +23,8 @@ Exemple de parcours technique : l'élève choisit « 1. Opérations », niveau 4
 | Domaine | Fichier | Rôle |
 |---|---|---|
 | Point d'entrée | `app.py` (~8 600 lignes) | Connexion, profil, catalogue des chapitres, création et reprise des séries, affichage et notation des exercices, exercices similaires, « Ma progression », « Mes séries » |
-| Navigation | `mathicap_accueil.py` | Accueil, menu des 5 modules, pages « en préparation », styles communs |
+| Navigation | `mathicap_accueil.py` | Accueil, menu latéral (`afficher_menu`), parcours conseillé, pages « Bientôt », styles communs |
+| Navigation | `mathicap_defilement.py` | Position de la page (retour à la carte, haut de page) et repli du volet gauche |
 | Connexion | `auth_persistante.py` | Session persistante (jeton haché côté serveur) |
 | Module 1 et 2 | `mathicap_cours_qcm.py` | Cours et QCM du chapitre 1 |
 | Module 2 | `mathicap_qcm_banque_plus.py` | Questions QCM complémentaires |
@@ -35,7 +36,7 @@ Exemple de parcours technique : l'élève choisit « 1. Opérations », niveau 4
 | Module 3 | `mathicap_historique.py` | Rattache chaque modèle à son niveau réel (5 modèles reclassés) |
 | Saisie | `mathicap_saisie.py` | **Seule** règle de lecture des réponses numériques (exercice, similaire, diagnostic) |
 | Saisie | `mathicap_unites.py` | Dictionnaire des unités admises |
-| Écriture | `mathicap_format.py` | Écriture française des nombres (« 19 600 », « 12,90 € », « 15 € ») |
+| Écriture | `mathicap_format.py` | Écriture française des nombres (« 19 600 », « 12,90 € », « 15 € ») ; `pourcentage` : seul arrondi à utiliser pour un pourcentage affiché |
 | Écriture | `mathicap_accord.py` | Accord au singulier après « 1 » |
 | Diagnostic | `mathicap_diagnostic.py` | Premier événement pédagogique immuable par exercice |
 | Diagnostic | `mathicap_competences.py` | Annotations de compétences des modèles N7–N9 |
