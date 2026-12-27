@@ -77,7 +77,7 @@ def _verifier_partie(partie):
     return None
 
 
-def _donnees(partie, utilisateur, terminee):
+def _donnees(partie, utilisateur, terminee, garder_contenu=True):
     questions = partie['questions']
     reponses = partie['reponses']
     points = sum(reponses.get(q['id']) == q['answer'] for q in questions) if terminee else 0
@@ -90,8 +90,8 @@ def _donnees(partie, utilisateur, terminee):
         'notion': partie['notion'],
         'bonnes': points,
         'total': 10,
-        'questions': None if terminee else questions,
-        'reponses': {} if terminee else reponses,
+        'questions': questions if garder_contenu else None,
+        'reponses': reponses if garder_contenu else {},
         'statut': 'termine' if terminee else 'en_cours',
         'index_courant': index,
         'modifie_le': maintenant,
@@ -182,7 +182,11 @@ def enregistrer_partie(partie):
 
 
 def enregistrer_resultat(partie):
-    """Conserve uniquement le score, la notion et la date du QCM terminé."""
+    """Conserve le score, la date et la correction du QCM terminé.
+
+    Le score passe avant tout : si la base refuse le contenu d'un QCM terminé,
+    il est enregistré seul, comme avant le 27/12/2026.
+    """
     erreur = _verifier_partie(partie)
     if erreur:
         return False, erreur
@@ -194,8 +198,12 @@ def enregistrer_resultat(partie):
         if not eleve:
             return False, 'Connecte-toi pour sauvegarder les résultats.'
         donnees = _donnees(partie, eleve, True)
-        client.table(TABLE).upsert(donnees, on_conflict='id').execute()
-        controle = (client.table(TABLE).select('bonnes,total,statut,questions,reponses')
+        try:
+            client.table(TABLE).upsert(donnees, on_conflict='id').execute()
+        except Exception:
+            donnees = _donnees(partie, eleve, True, garder_contenu=False)
+            client.table(TABLE).upsert(donnees, on_conflict='id').execute()
+        controle = (client.table(TABLE).select('bonnes,total,statut')
                     .eq('eleve_id', eleve).eq('partie_id', partie['id'])
                     .limit(1).execute())
         lignes = controle.data or []
@@ -203,9 +211,7 @@ def enregistrer_resultat(partie):
             return False, 'Enregistrement non confirmé. Réessaie sans refaire le QCM.'
         ligne = lignes[0]
         if (int(ligne.get('bonnes', -1)) != donnees['bonnes']
-                or ligne.get('statut') != 'termine'
-                or ligne.get('questions') not in (None, [])
-                or (ligne.get('reponses') or {}) != {}):
+                or ligne.get('statut') != 'termine'):
             return False, 'Le score n’a pas été confirmé correctement. Réessaie.'
         return True, 'Score enregistré et vérifié dans ton compte.'
     except Exception as exc:
@@ -243,16 +249,16 @@ def charger_partie(partie_id):
             return None, 'Connecte-toi pour retrouver ta série.'
         resultat = (client.table(TABLE)
                     .select('partie_id,notion,statut,questions,reponses,index_courant')
-                    .eq('eleve_id', eleve).eq('partie_id', partie_id).eq('statut', 'en_cours')
+                    .eq('eleve_id', eleve).eq('partie_id', partie_id)
                     .limit(1).execute())
         lignes = resultat.data or []
         if not lignes:
-            return None, 'Aucun QCM en cours à reprendre avec cet identifiant.'
+            return None, 'Aucun QCM trouvé avec cet identifiant.'
         ligne = lignes[0]
         questions = ligne.get('questions')
         if not isinstance(questions, list) or len(questions) != 10:
-            return None, ('Cette ancienne série ne conserve que le score. '
-                          'Les dix questions ne peuvent pas être récupérées rétroactivement.')
+            return None, ('Ce QCM ne conserve que le score. '
+                          'Ses dix questions ne peuvent pas être récupérées.')
         termine = ligne.get('statut') == 'termine'
         partie = {
             'id': ligne['partie_id'],
@@ -264,6 +270,7 @@ def charger_partie(partie_id):
             'revoir': False,
             'sauvegarde_tentee': termine,
             'sauvegarde_confirmee': termine,
+            '_notification_score_affichee': termine,
             '_qcm_ligne_confirmee': True,
         }
         erreur = _verifier_partie(partie)
@@ -274,20 +281,41 @@ def charger_partie(partie_id):
         return None, _message_erreur(exc)
 
 
-def questions_deja_vues(limite=12):
-    """Favorise les questions jamais rencontrées dans les QCM récents."""
+def questions_deja_vues(limite=30):
+    """Identifiants des questions des QCM récents, terminés ou non.
+
+    De la plus récente à la plus ancienne, sans doublon. Les QCM terminés
+    avant le 27/12/2026 n'ont pas gardé leurs questions : ils sont ignorés.
+    """
     try:
         client = _client_prive()
         eleve = _compte_valide(client)
         if not eleve:
-            return set()
+            return []
         resultat = (client.table(TABLE).select('questions')
-                    .eq('eleve_id', eleve).eq('statut', 'en_cours').order('modifie_le', desc=True)
+                    .eq('eleve_id', eleve).order('modifie_le', desc=True)
                     .limit(max(1, min(int(limite), 30))).execute())
-        return {q.get('id') for ligne in (resultat.data or [])
-                for q in (ligne.get('questions') or []) if isinstance(q, dict) and q.get('id')}
+        return list(dict.fromkeys(
+            q['id'] for ligne in (resultat.data or [])
+            for q in (ligne.get('questions') or []) if isinstance(q, dict) and q.get('id')))
     except Exception:
-        return set()
+        return []
+
+
+def dernier_qcm_termine():
+    """(ligne du dernier QCM terminé ou None, sa correction est-elle gardée ?)"""
+    try:
+        client = _client_prive()
+        eleve = _compte_valide(client)
+        if not eleve:
+            return None, False
+        resultat = (client.table(TABLE).select('partie_id,notion,bonnes,questions')
+                    .eq('eleve_id', eleve).eq('statut', 'termine')
+                    .order('termine_le', desc=True).limit(1).execute())
+        ligne = (resultat.data or [None])[0]
+        return ligne, bool(ligne and ligne.get('questions'))
+    except Exception:
+        return None, False
 
 
 def charger_resultats(limite=50):
@@ -315,7 +343,7 @@ def _ouvrir_depuis_profil(partie_id):
     st.session_state['mathicap_qcm_notion'] = partie['notion']
     st.session_state['mathicap_page'] = 'QCM'
     try:
-        st.query_params['vue'] = 'accueil'
+        st.query_params['vue'] = 'qcm'
     except Exception:
         pass
 
@@ -338,8 +366,10 @@ def afficher_progression_qcm():
             st.metric('QCM récents enregistrés', nombre)
         with d:
             st.metric('Dernier score', f'{dernier} / 10')
-        st.caption(f'Moyenne sur les {nombre} derniers QCM : {moyenne:.1f}/10. '
-                   'Cette moyenne ne remplace pas une évaluation scolaire.')
+        if nombre > 1:
+            texte_moyenne = f'{moyenne:.1f}'.replace('.', ',').removesuffix(',0')
+            st.caption(f'Moyenne sur tes {nombre} derniers QCM : {texte_moyenne}/10. '
+                       'Cette moyenne ne remplace pas une évaluation scolaire.')
         with st.expander('Voir mes QCM par notion', width=500):
             groupes = {}
             for ligne in resultats:

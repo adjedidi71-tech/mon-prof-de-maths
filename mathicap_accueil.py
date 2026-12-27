@@ -32,7 +32,11 @@ def _mathicap_url_pour_page(page: str) -> None:
     st.query_params["vue"] = {
         "Mes séries": "series",
         "Exercices": "exercices",
+        "Cours": "cours",
+        "QCM": "qcm",
     }.get(page, "accueil")
+    if page != "QCM":
+        st.query_params.pop("qcm", None)
 
 
 def _mathicap_demander_fermeture_volet() -> None:

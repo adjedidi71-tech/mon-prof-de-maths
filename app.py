@@ -1768,6 +1768,8 @@ st.markdown("""
    l'action principale de chaque exercice (initial et similaires). Elle doit
    se distinguer de « Voir la correction » et rester facile à toucher. */
 [class*="st-key-verifier_banque_"] button,
+.st-key-mc_qcm_suivante button,
+.st-key-mc_qcm_revoir button,
 [class*="st-key-mc_sim_verification_"] button {
     background: #0b3d91 !important;
     color: #ffffff !important;
@@ -1781,12 +1783,16 @@ st.markdown("""
     font-weight: 650 !important;
 }
 [class*="st-key-verifier_banque_"] button:hover,
+.st-key-mc_qcm_suivante button:hover,
+.st-key-mc_qcm_revoir button:hover,
 [class*="st-key-mc_sim_verification_"] button:hover {
     background: #082f70 !important;
     border-color: #082f70 !important;
     text-decoration: none !important;
 }
 [class*="st-key-verifier_banque_"] button p,
+.st-key-mc_qcm_suivante button p,
+.st-key-mc_qcm_revoir button p,
 [class*="st-key-mc_sim_verification_"] button p {
     color: #ffffff !important;
 }
@@ -1795,6 +1801,8 @@ st.markdown("""
     [class*="st-key-verifier_banque_"] [data-testid="stButton"],
     [class*="st-key-mc_sim_verification_"] [data-testid="stButton"],
     [class*="st-key-verifier_banque_"] button,
+    .st-key-mc_qcm_suivante, .st-key-mc_qcm_suivante [data-testid="stButton"],
+    .st-key-mc_qcm_revoir, .st-key-mc_qcm_revoir [data-testid="stButton"],
     [class*="st-key-mc_sim_verification_"] button {
         width: 100% !important;
         min-height: 46px !important;
@@ -4811,7 +4819,9 @@ if vue_icone == "notifications":
 # Ne jamais réécrire l'URL depuis une ancienne valeur de session_state :
 # c'était la source des retours aléatoires à l'accueil et de la page désynchronisée.
 _vue_mathicap = st.query_params.get("vue")
-_page_depuis_url = {"series": "Mes séries", "exercices": "Exercices"}.get(_vue_mathicap)
+_page_depuis_url = {
+    "series": "Mes séries", "exercices": "Exercices", "cours": "Cours", "qcm": "QCM",
+}.get(_vue_mathicap)
 if _page_depuis_url:
     st.session_state["mathicap_page"] = _page_depuis_url
     st.session_state["afficher_series"] = (_page_depuis_url == "Mes séries")
