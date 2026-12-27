@@ -4948,6 +4948,7 @@ if vue_icone == "notifications":
 _vue_mathicap = st.query_params.get("vue")
 _page_depuis_url = {
     "series": "Mes séries", "exercices": "Exercices", "cours": "Cours", "qcm": "QCM",
+    "fiches": "Fiches de révision",
 }.get(_vue_mathicap)
 if _page_depuis_url:
     st.session_state["mathicap_page"] = _page_depuis_url
