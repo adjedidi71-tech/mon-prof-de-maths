@@ -44,3 +44,17 @@ def id_modele_pour_niveau(ident, difficulte):
                 return None
             return actuel
     return None
+
+
+def dernier_niveau(series, chapitres):
+    """Niveau (1 à 9) de la série la plus récente d'un chapitre ouvert, ou None.
+
+    `series` : lignes « series_exercices », la plus récente en premier.
+    """
+    for serie in series or []:
+        for exercice in (serie.get("exercices") or [])[:1]:
+            niveau = exercice.get("mathicap_niveau")
+            if (exercice.get("mathicap_chapitre") in chapitres
+                    and type(niveau) is int and 1 <= niveau <= 9):
+                return niveau
+    return None

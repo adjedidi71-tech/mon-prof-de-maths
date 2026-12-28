@@ -10,6 +10,8 @@ with mock.patch.dict(sys.modules, {"streamlit": mock.MagicMock()}):
     import mathicap_accueil
     import mathicap_clic
 
+from mathicap_historique import dernier_niveau
+
 RACINE = pathlib.Path(__file__).resolve().parent
 APP = (RACINE / "app.py").read_text(encoding="utf-8")
 
@@ -128,6 +130,27 @@ class TestAdresses(unittest.TestCase):
                 mathicap_accueil._mathicap_url_pour_page(page)
                 vue = faux.query_params["vue"]
                 self.assertEqual("Mon profil" if vue == "profil" else retour.get(vue), page)
+
+
+class TestNiveauDeDepart(unittest.TestCase):
+    OUVERTS = ("1. Opérations",)
+
+    @staticmethod
+    def serie(niveau, chapitre="1. Opérations"):
+        return {"exercices": [{"mathicap_niveau": niveau, "mathicap_chapitre": chapitre}]}
+
+    def test_dernier_niveau(self):
+        self.assertIsNone(dernier_niveau([], self.OUVERTS))
+        self.assertIsNone(dernier_niveau(None, self.OUVERTS))
+        self.assertEqual(dernier_niveau([self.serie(5), self.serie(2)], self.OUVERTS), 5)
+        # Séries vides des chapitres à venir, anciennes séries sans niveau.
+        self.assertEqual(dernier_niveau(
+            [self.serie(9, "2. Nombres relatifs"), {"exercices": []}, self.serie(None),
+             self.serie(3)], self.OUVERTS), 3)
+
+    def test_niveau_1_par_defaut(self):
+        bloc = APP[:APP.index('key="mathicap_difficulte_exercice"')][-60:]
+        self.assertIn("index=0", bloc)
 
 
 if __name__ == "__main__":

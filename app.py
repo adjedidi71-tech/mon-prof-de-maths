@@ -10,7 +10,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from google import genai
 from groq import Groq
 from banque_priorites import generer_exercices_priorites
-from mathicap_historique import id_modele_pour_niveau
+from mathicap_historique import dernier_niveau, id_modele_pour_niveau
 from mathicap_saisie import groupes_questions as _mc_groupes_questions
 from mathicap_saisie import statut_groupe
 from mathicap_format import pourcentage as _pourcentage
@@ -5089,6 +5089,37 @@ def _mathicap_migrer_reglage_vers_url(cle, ancien_parametre, options):
         st.query_params.pop(ancien_parametre)
 
 
+def _mc_proposer_dernier_niveau(categories):
+    """Niveau 1 pour un nouvel élève, puis celui de sa dernière série (Amor, 28/12/2026).
+
+    Une seule lecture par connexion. Un niveau déjà choisi (page ou adresse)
+    est gardé, sauf s'il vient d'un autre élève connecté dans la même session.
+    """
+    eleve = st.session_state.get("eleve_id")
+    ancien = st.session_state.get("_mc_niveau_propose_pour")
+    if not eleve or eleve == ancien:
+        return
+    st.session_state["_mc_niveau_propose_pour"] = eleve
+    choisi = any(
+        (st.session_state.get(cle) or st.query_params.get(cle) or depart) != depart
+        for cle, depart in (("categorie_exercice", categories[0]),
+                            ("mathicap_difficulte_exercice", 1))
+    )
+    if choisi and not ancien:
+        return
+    try:
+        lignes = (
+            supabase_privee.table("series_exercices").select("exercices")
+            .eq("eleve_id", eleve).is_(_MC_SANS_EVALUATION, "null")
+            .order("created_at", desc=True).limit(5).execute()
+        ).data
+    except Exception:
+        lignes = []  # Le niveau 1 reste proposé ; rien n'est bloqué.
+    rang = (dernier_niveau(lignes, CHAPITRES_DISPONIBLES) or 1) - 1
+    st.session_state["categorie_exercice"] = categories[rang // 3]
+    st.session_state["mathicap_difficulte_exercice"] = rang % 3 + 1
+
+
 def _mathicap_changement_chapitre_exercices():
     _mathicap_sauver_reglage_exercices("mathicap_choix_chapitre", "ex_chapitre")
     # Le sous-chapitre d'un autre chapitre ne doit pas rester sélectionné.
@@ -5200,6 +5231,7 @@ if page_mathicap == "Exercices":
             _mathicap_migrer_reglage_vers_url(
                 "categorie_exercice", "ex_type", categories,
             )
+            _mc_proposer_dernier_niveau(categories)
             type_exercice = st.radio(
                 "Choisis une catégorie",
                 categories,
@@ -5241,7 +5273,7 @@ if page_mathicap == "Exercices":
                 difficulte = st.radio(
                     "Difficulté",
                     [1, 2, 3],
-                    index=1,
+                    index=0,
                     key="mathicap_difficulte_exercice",
                     bind="query-params",
                     on_change=_mc_clic.noter_clic,
