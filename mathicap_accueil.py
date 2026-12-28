@@ -9,6 +9,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from mathicap_clic import bouton
 from mathicap_defilement import demander_repli_volet, monter_repli_volet
 from mathicap_format import pourcentage as _pourcentage
 
@@ -48,6 +49,8 @@ def _mathicap_url_pour_page(page: str) -> None:
         "Fiches de révision": "fiches",
         "Évaluations": "evaluations",
         "Mon profil": "profil",
+        "Parcours conseillé": "parcours",
+        "Mon Prof IA": "prof",
     }.get(page, "accueil")
     if page != "QCM":
         st.query_params.pop("qcm", None)
@@ -867,7 +870,7 @@ def afficher_interface_mathicap() -> str:
                 on_click=_aller_vers,
                 args=("Exercices",),
             )
-            if st.button(
+            if bouton(
                 "← Mon profil",
                 key="mathicap_series_retour_profil",
                 disabled=not bool(st.session_state.get("eleve_id"))

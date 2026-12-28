@@ -1121,13 +1121,14 @@ def _afficher_points_forts(st, g):
 
 def _action_conseillee(st, g, obligations_defi, etats_defi):
     """Bouton d'entraînement proposé ; renvoie la demande après un clic."""
+    from mathicap_clic import bouton  # import tardif : module lisible sans Streamlit
     restantes = (obligations_defi or {}).get(g["niveau"])
     if g["statut"] == "defi_reussi" and restantes:
         # Notion ratée à deux Défis : l'entraînement obligatoire se lance
         # aussi d'ici (audit du 23/12).
         noms = ", ".join(f"« {n} »" for n in restantes)
-        if st.button(f"M'entraîner sur {noms}",
-                     key=f"mathicap_defi_obligation_{g['niveau']}", type="primary"):
+        if bouton(f"M'entraîner sur {noms}",
+                  key=f"mathicap_defi_obligation_{g['niveau']}", type="primary"):
             return {"defi_obligation": True, "niveau": g["niveau"],
                     "notions": list(restantes)}
         return None
@@ -1142,8 +1143,8 @@ def _action_conseillee(st, g, obligations_defi, etats_defi):
         # Défi, qui compte pour le rattraper ; pas de second bouton ciblé.
         st.caption(f"Entraînement après le Défi niveau {g['niveau']} : exercices "
                    f"mélangés sur {noms}.")
-        if st.button(f"M'entraîner sur {noms}",
-                     key=f"mathicap_defi_avant_{g['niveau']}", type="primary"):
+        if bouton(f"M'entraîner sur {noms}",
+                  key=f"mathicap_defi_avant_{g['niveau']}", type="primary"):
             d = etat["dernier"]
             return {"defi_obligation": True, "niveau": g["niveau"],
                     "notions": list(etat["restantes"]), "defi_reussi": False,
@@ -1172,9 +1173,9 @@ def _action_conseillee(st, g, obligations_defi, etats_defi):
             st.caption(f"Exercices ciblés : 3 problèmes différents du niveau {g['niveau']}, "
                        "avec un raisonnement proche de celui à retravailler. "
                        "Ils compteront dans ton bilan.")
-        if st.button("Générer 3 exercices pour m'améliorer",
-                     key=f"mathicap_entrainement_adaptatif_{g['niveau']}",
-                     type="primary"):
+        if bouton("Générer 3 exercices pour m'améliorer",
+                  key=f"mathicap_entrainement_adaptatif_{g['niveau']}",
+                  type="primary"):
             return dict(cible, notions=notions) if 1 <= g["niveau"] <= 5 else cible
     elif g["difficultes"]:
         st.caption("Pour retravailler cette notion, crée une nouvelle série "

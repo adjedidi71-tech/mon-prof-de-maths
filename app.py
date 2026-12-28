@@ -10,7 +10,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from google import genai
 from groq import Groq
 from banque_priorites import generer_exercices_priorites
-from mathicap_historique import id_modele_pour_niveau
+from mathicap_historique import dernier_niveau, id_modele_pour_niveau
 from mathicap_saisie import groupes_questions as _mc_groupes_questions
 from mathicap_saisie import statut_groupe
 from mathicap_format import pourcentage as _pourcentage
@@ -28,6 +28,7 @@ import mathicap_defi as _mc_defi
 from mathicap_evaluation import SANS_EVALUATION as _MC_SANS_EVALUATION
 from mathicap_evaluation_page import rattraper_reponses as _mc_rattraper_evaluation
 import mathicap_melange as _mc_melange
+import mathicap_clic as _mc_clic
 import mathicap_problemes as _mc_problemes
 from copy import deepcopy
 from supabase import create_client
@@ -52,6 +53,7 @@ st.set_page_config(
 
 # Mesure facultative des opérations de navigation : ?mesure_nav=1
 # Cette instrumentation est désactivée en usage normal.
+_mc_clic.debut_de_page()
 _mc_nav_debut = time.perf_counter()
 _mc_nav_mesure = st.query_params.get("mesure_nav") == "1"
 
@@ -3500,6 +3502,8 @@ def _mathicap_importer_avatar(identifiant, photo_jpeg):
 
 
 # Catalogue commun aux exercices et à la recherche, sans duplication.
+# Chapitres dont les exercices existent ; les autres sont annoncés « Bientôt ».
+CHAPITRES_DISPONIBLES = ("1. Opérations",)
 CHAPITRES_MATHICAP = {
     "1. Opérations": [
         "Addition, soustraction et multiplication de nombres décimaux",
@@ -3901,7 +3905,7 @@ with col_profil:
                 '<div class="mathicap-connecte">● Connecté</div>',
                 unsafe_allow_html=True
             )
-            if st.button("Déconnexion", key="mathicap_deconnexion_entete"):
+            if _mc_clic.bouton("Déconnexion", key="mathicap_deconnexion_entete"):
                 jeton = st.session_state.pop("jeton_persistant", None)
                 if jeton:
                     try:
@@ -4101,10 +4105,13 @@ if recherche_active:
                     if notions:
                         st.caption("Notions correspondantes : " + ", ".join(notions))
                 with col_ouvrir:
-                    st.button(
-                        "Ouvrir", key=f"mathicap_recherche_resultat_{indice}",
-                        on_click=_mathicap_ouvrir_chapitre_recherche, args=(nom,),
-                    )
+                    if nom in CHAPITRES_DISPONIBLES:
+                        st.button(
+                            "Ouvrir", key=f"mathicap_recherche_resultat_{indice}",
+                            on_click=_mathicap_ouvrir_chapitre_recherche, args=(nom,),
+                        )
+                    else:
+                        st.markdown("🕒 **Bientôt**")
         else:
             st.info("Aucun chapitre ou notion ne correspond à ce mot-clé.", width=500)
         st.button(
@@ -4619,10 +4626,14 @@ if est_connecte and st.query_params.get("vue") == "profil":
             _diag_niveau = st.selectbox(
                 "Niveau", _diag_options_niveaux, key=_diag_cle_niveau
             )
-    if st.query_params.get("dg_ch") != _diag_chapitre:
-        st.query_params["dg_ch"] = _diag_chapitre
-    if st.query_params.get("dg_niv") != _diag_niveau:
-        st.query_params["dg_niv"] = _diag_niveau
+    # Le choix par défaut n'est pas écrit dans l'adresse : chaque écriture
+    # ajoutait une étape au bouton « retour » du navigateur (28/12/2026).
+    for _diag_nom, _diag_choix, _diag_defaut in (
+        ("dg_ch", _diag_chapitre, _diag_options_chapitres[0]),
+        ("dg_niv", _diag_niveau, _diag_options_niveaux[0]),
+    ):
+        if st.query_params.get(_diag_nom, _diag_defaut) != _diag_choix:
+            st.query_params[_diag_nom] = _diag_choix
 
     _niveau_filtre = (
         None if _diag_niveau == "Tous les niveaux"
@@ -4965,7 +4976,8 @@ _vue_mathicap = st.query_params.get("vue")
 _page_depuis_url = {
     "series": "Mes séries", "exercices": "Exercices", "cours": "Cours", "qcm": "QCM",
     "fiches": "Fiches de révision", "evaluations": "Évaluations",
-}.get(_vue_mathicap)
+    "accueil": "Accueil", "parcours": "Parcours conseillé", "prof": "Mon Prof IA",
+}.get(_vue_mathicap or "accueil")  # Adresse nue : retour arrière jusqu'au départ.
 if _page_depuis_url:
     st.session_state["mathicap_page"] = _page_depuis_url
     st.session_state["afficher_series"] = (_page_depuis_url == "Mes séries")
@@ -5077,6 +5089,37 @@ def _mathicap_migrer_reglage_vers_url(cle, ancien_parametre, options):
         st.query_params.pop(ancien_parametre)
 
 
+def _mc_proposer_dernier_niveau(categories):
+    """Niveau 1 pour un nouvel élève, puis celui de sa dernière série (Amor, 28/12/2026).
+
+    Une seule lecture par connexion. Un niveau déjà choisi (page ou adresse)
+    est gardé, sauf s'il vient d'un autre élève connecté dans la même session.
+    """
+    eleve = st.session_state.get("eleve_id")
+    ancien = st.session_state.get("_mc_niveau_propose_pour")
+    if not eleve or eleve == ancien:
+        return
+    st.session_state["_mc_niveau_propose_pour"] = eleve
+    choisi = any(
+        (st.session_state.get(cle) or st.query_params.get(cle) or depart) != depart
+        for cle, depart in (("categorie_exercice", categories[0]),
+                            ("mathicap_difficulte_exercice", 1))
+    )
+    if choisi and not ancien:
+        return
+    try:
+        lignes = (
+            supabase_privee.table("series_exercices").select("exercices")
+            .eq("eleve_id", eleve).is_(_MC_SANS_EVALUATION, "null")
+            .order("created_at", desc=True).limit(5).execute()
+        ).data
+    except Exception:
+        lignes = []  # Le niveau 1 reste proposé ; rien n'est bloqué.
+    rang = (dernier_niveau(lignes, CHAPITRES_DISPONIBLES) or 1) - 1
+    st.session_state["categorie_exercice"] = categories[rang // 3]
+    st.session_state["mathicap_difficulte_exercice"] = rang % 3 + 1
+
+
 def _mathicap_changement_chapitre_exercices():
     _mathicap_sauver_reglage_exercices("mathicap_choix_chapitre", "ex_chapitre")
     # Le sous-chapitre d'un autre chapitre ne doit pas rester sélectionné.
@@ -5109,13 +5152,17 @@ if page_mathicap == "Exercices":
         # liens d'URL fonctionnent à l'identique, ouvert ou fermé.
         # Chaque clic sur « Générer » renouvelle la clé : le bloc se replie
         # même si l'élève l'avait rouvert pour changer de niveau.
-        if st.session_state.get("mathicap_generer_exercices"):
+        _mc_generer_clique = (
+            st.session_state.get("mathicap_generer_exercices")
+            or _mc_clic.clic_en_attente("mathicap_generer_exercices")
+        )
+        if _mc_generer_clique:
             st.session_state["_mc_reglages_pli"] = (
                 st.session_state.get("_mc_reglages_pli", 0) + 1
             )
         _mc_reglages_replies = bool(
             st.session_state.get("exercices_actuels")
-            or st.session_state.get("mathicap_generer_exercices")
+            or _mc_generer_clique
         )
         with st.expander(
             "Changer de chapitre, de type d'exercice ou de niveau",
@@ -5152,6 +5199,8 @@ if page_mathicap == "Exercices":
                         "Chapitre",
                         list(chapitres.keys()),
                         key="mathicap_choix_chapitre",
+                        format_func=lambda nom: nom + (
+                            "" if nom in CHAPITRES_DISPONIBLES else " · Bientôt"),
                         on_change=_mathicap_changement_chapitre_exercices,
                     )
 
@@ -5182,6 +5231,7 @@ if page_mathicap == "Exercices":
             _mathicap_migrer_reglage_vers_url(
                 "categorie_exercice", "ex_type", categories,
             )
+            _mc_proposer_dernier_niveau(categories)
             type_exercice = st.radio(
                 "Choisis une catégorie",
                 categories,
@@ -5189,6 +5239,7 @@ if page_mathicap == "Exercices":
                 label_visibility="collapsed",
                 key="categorie_exercice",
                 bind="query-params",
+                on_change=_mc_clic.noter_clic,
             )
 
             couleurs_categories = {
@@ -5222,9 +5273,10 @@ if page_mathicap == "Exercices":
                 difficulte = st.radio(
                     "Difficulté",
                     [1, 2, 3],
-                    index=1,
+                    index=0,
                     key="mathicap_difficulte_exercice",
                     bind="query-params",
+                    on_change=_mc_clic.noter_clic,
                     horizontal=True,
                     format_func=lambda x: {
                         1: "1 - Facile",
@@ -5268,13 +5320,19 @@ if page_mathicap == "Exercices":
 
             # Une seule action pour les niveaux 1 à 9 : aucun générateur n'est déplacé.
             # Le clic est récupéré plus bas, après les fonctions de sauvegarde.
+            chapitre_disponible = chapitre in CHAPITRES_DISPONIBLES
+            if not chapitre_disponible:
+                st.info("Ce chapitre arrive bientôt. Pour l'instant, entraîne-toi "
+                        "avec le chapitre 1, « Opérations ».", width=850)
             with st.container(key="mathicap_action_generer"):
-                demande_generation = st.button(
-                    "Générer mes exercices",
+                demande_generation = _mc_clic.bouton(
+                    "Générer mes exercices" if chapitre_disponible
+                    else "Bientôt disponible",
                     key="mathicap_generer_exercices",
                     type="primary",
                     width="stretch",
-                )
+                    disabled=not chapitre_disponible,
+                ) and chapitre_disponible
             # N6-N9 (24/12/2026) : pas de Défi, la règle est expliquée ici.
             if chapitre == "1. Opérations" and _mc_problemes.explication_page(niveau_reel):
                 st.caption(_mc_problemes.explication_page(niveau_reel).replace(" %", "\u00a0%"))
@@ -5304,7 +5362,7 @@ if page_mathicap == "Exercices":
                             f"« {n} »" for n in _mc_etat_bouton["a_reussir"])
                         st.markdown(f"**🎯 Défi niveau {niveau_reel} : réussis d'abord "
                                     f"un exercice sur {_mc_noms_3a}.**")
-                        if st.button(f"M'entraîner sur {_mc_noms_3a}",
+                        if _mc_clic.bouton(f"M'entraîner sur {_mc_noms_3a}",
                                      key="mathicap_defi_avant", type="secondary",
                                      width="stretch"):
                             _mc_d = _mc_etat_bouton["dernier"]
@@ -5318,7 +5376,7 @@ if page_mathicap == "Exercices":
                             st.query_params["vue"] = "exercices"
                             st.rerun()
                     else:
-                        demande_defi = st.button(
+                        demande_defi = _mc_clic.bouton(
                             f"🎯 Passer le Défi niveau {niveau_reel}",
                             key="mathicap_defi_niveau",
                             type="secondary",
@@ -5945,11 +6003,13 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
             ids_visibles = [fiche["serie"]["id"] for fiche in fiches_visibles]
 
             def cocher_toutes_series():
+                _mc_clic.noter_clic()
                 etat = st.session_state[cle_tout]
                 for identifiant in ids_visibles:
                     st.session_state[f"cocher_serie_{identifiant}"] = etat
 
             def synchroniser_selection():
+                _mc_clic.noter_clic()
                 st.session_state[cle_tout] = bool(ids_visibles) and all(
                     st.session_state.get(f"cocher_serie_{identifiant}", False)
                     for identifiant in ids_visibles
@@ -5969,7 +6029,7 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
 
             # La commande destructive n'apparaît qu'après une sélection explicite.
             if selection:
-                if st.button(
+                if _mc_clic.bouton(
                     f"Supprimer la sélection ({len(selection)})",
                     key="mathicap_supprimer_series_cochees",
                 ):
@@ -6182,7 +6242,7 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                             key=f"mathicap_series_actions_{serie['id']}",
                         ):
                             serie_est_depliee = (str(serie["id"]) == id_serie_depliee)
-                            if not serie_est_depliee and st.button(
+                            if not serie_est_depliee and _mc_clic.bouton(
                                 "Ouvrir",
                                 key=f"reprendre_serie_{serie['id']}",
                                 type="primary",
@@ -6196,7 +6256,7 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                                     on_click=_mc_fermer_serie_depliee,
                                 )
 
-                            if st.button(
+                            if _mc_clic.bouton(
                                 "Supprimer",
                                 key=f"supprimer_serie_{serie['id']}",
                                 type="secondary",
@@ -8866,6 +8926,7 @@ if page_mathicap == "Exercices":
 # Le fragment garde le défilement plus stable lors de la sauvegarde automatique.
 @st.fragment
 def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
+    _mc_clic.relancer_si_clic_perdu()
     # Avant toute case : une relance limitée au fragment ne repasse pas par
     # l'appel placé en haut de page.
     _mc_traiter_vidages_en_attente()
@@ -9507,6 +9568,7 @@ def _mathicap_afficher_serie_et_reponses(choix_serie_inline=None):
                     # série Supabase sans gonfler les scores ni la pagination.
                     _mc_sim_bloc(numero, exercice)
 
+_mc_clic.noter_page_affichee()
 if page_mathicap == "Exercices":
     _mathicap_afficher_serie_et_reponses()
 elif (page_mathicap == "Mes séries"
