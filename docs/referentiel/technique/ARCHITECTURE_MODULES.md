@@ -62,6 +62,10 @@ Pages présentes mais **sans contenu** : « Mon Prof IA » (message « en prépa
 
 Règles qui protègent les données (HANDOFF § 10.1) : une série enregistrée garde ses énoncés d'origine ; les anciennes séries ne sont jamais recalculées ; le premier résultat autonome n'est jamais remplacé ; aucune suppression ni migration de données réelles sans décision d'Amor.
 
+**Clics (`mathicap_clic.py`)** : sur les pages Exercices, Mes séries et Évaluations, un bouton placé hors du fragment des réponses passe par `mathicap_clic.bouton`. Sinon, le premier clic après une réponse tapée peut être perdu.
+
+**Ouvrir un chapitre** : l'ajouter à `CHAPITRES_DISPONIBLES` (`app.py`). Les autres affichent « Bientôt ».
+
 **Évaluations dans `series_exercices`** : toute nouvelle lecture ou suppression de séries doit les exclure avec `.is_(SANS_EVALUATION, "null")` (`mathicap_evaluation.py`). Un test le vérifie dans `app.py`.
 
 Non documenté à ce jour : le schéma SQL complet, les règles d'accès (RLS) et les scripts d'installation des tables. Voir [POINTS_OUVERTS.md](../POINTS_OUVERTS.md), documents manquants.

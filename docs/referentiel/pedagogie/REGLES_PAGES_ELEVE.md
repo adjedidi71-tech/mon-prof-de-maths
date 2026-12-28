@@ -3,7 +3,7 @@
 | Champ | Valeur |
 |---|---|
 | Statut | **Validé** par Amor les 27 et 28 décembre 2026 (liste en 4 lots, fiche, évaluation, avec un accord de fusion pour chaque lot) · mis en œuvre |
-| Version | 1.3 |
+| Version | 1.4 |
 | Rôle | Ce que chaque page doit garder quand on la modifie |
 | Liens | [Structure pédagogique de référence](STRUCTURE_PEDAGOGIQUE_REFERENCE.md) · [Règles de progression](../progression/REGLES_PROGRESSION_DIAGNOSTIC.md) · [CHANGELOG](../CHANGELOG.md) |
 
@@ -32,6 +32,9 @@
 ## 4. Accueil et menu (PR 36)
 
 - Une rubrique ou une classe pas encore prête affiche « Bientôt » : l'élève le sait avant de cliquer.
+- Un chapitre pas encore prêt affiche aussi « Bientôt », dans la liste et dans la recherche. Le bouton est grisé : aucune série vide n'est créée (PR 44).
+- Le retour du navigateur ramène à la page précédente. Actualiser la page garde la rubrique ouverte (PR 44).
+- Un clic fait juste après une réponse n'est jamais perdu (PR 44).
 - Le menu est une liste de liens, sans points à cocher. La page ouverte est surlignée.
 - Le volet gauche se replie à chaque clic dans le menu.
 - « Mon espace » s'appelle « Mon profil » et ouvre le profil. Le menu y reste disponible.
@@ -75,3 +78,10 @@ Les questions viennent des exercices déjà validés, de préférence jamais pos
 - Les notes vont dans un tableau séparé de « Ma progression ». Elles ne changent pas le conseil de niveau et n'apparaissent pas dans « Mes séries ».
 - **Une évaluation par jour** (heure de Paris). L'application de test (adresse commençant par `mathicap-test`) est sans limite.
 - L'élève peut supprimer une évaluation ou toutes, après confirmation. Supprimer ne redonne pas d'essai le même jour.
+
+## 7. Exercices : niveau proposé à l'ouverture (PR 44)
+
+- Un nouvel élève commence au niveau 1. Ensuite, il retrouve le niveau de sa dernière série à chaque nouvelle connexion.
+- L'élève peut toujours choisir un autre niveau. Son choix est gardé pendant sa visite.
+- Les évaluations ne comptent pas comme une série.
+- Limite connue : s'il choisit le niveau 1 puis actualise la page sans créer de série, il revient au niveau de sa dernière série.

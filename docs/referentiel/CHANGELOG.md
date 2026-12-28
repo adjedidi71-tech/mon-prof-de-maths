@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-28 — Test général du chapitre 1 : quatre corrections et niveau de départ
+- Document : pedagogie/REGLES_PAGES_ELEVE.md (§ 4, § 7), technique/ARCHITECTURE_MODULES.md, FEUILLE_DE_ROUTE, README.
+- Règle ou décision : aucun clic perdu après une réponse ; « Bientôt » pour les chapitres pas encore prêts ; retour du navigateur et actualisation corrects ; niveau proposé à l'ouverture des exercices.
+- Ancienne formulation : niveau 2 proposé à tous ; les chapitres 2 à 14 créaient une série vide.
+- Nouvelle formulation : « Un nouvel élève commence au niveau 1. Ensuite, il retrouve le niveau de sa dernière série. »
+- Raison : deux anomalies importantes, une moyenne et une mineure trouvées pendant le test général demandé par Amor.
+- Validation : Amor, le 28/12/2026 : « Oui, les 4 anomalies », « Niveau 1, puis son dernier niveau », puis « ok tu peux fusionner ».
+- Conséquences code et tests : `mathicap_clic.py` (nouveau), `app.py`, `mathicap_accueil.py`, `mathicap_evaluation_page.py`, `mathicap_tableau_bilan.py`, `mathicap_historique.py` ; `test_navigation_20261228.py` ; 451 tests réussis. Aucune règle pédagogique ni aucun contenu d'exercice modifié.
+- Mise en œuvre : faite, PR 44 fusionnée dans `main` le 28/12/2026 (cf3fd23).
+
 ### 2026-12-28 — « À retenir » du cours : exemples chiffrés, lettres pour la distributivité
 - Document : pedagogie/REGLES_PAGES_ELEVE.md (§ 3, § 5, § 6), POINTS_OUVERTS (D11, D14), FEUILLE_DE_ROUTE (étapes 3 et 5), README.
 - Règle ou décision : « À retenir » donne des exemples chiffrés ; la distributivité est aussi écrite avec k, a et b, dans le cours et la fiche.

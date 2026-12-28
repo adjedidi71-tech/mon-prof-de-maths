@@ -23,7 +23,7 @@ Légende des statuts : ✅ existe et fonctionne · 🔧 existe mais à corriger 
 
 | Module de la référence | Chapitre 1 (5e) | Chapitres 2 à 14 (5e) | 6e, 4e, 3e |
 |---|---|---|---|
-| Menu et navigation | ✅ 5 modules dans le bon ordre, navigation libre, page « Parcours conseillé ». ✅ Cartes dans le bon ordre, « Bientôt » sur les rubriques à venir, menu en liens (27/12/2026, PR 36) | — | — |
+| Menu et navigation | ✅ 5 modules dans le bon ordre, navigation libre, page « Parcours conseillé ». ✅ Cartes dans le bon ordre, « Bientôt » sur les rubriques à venir, menu en liens (27/12/2026, PR 36). ✅ Test général : 4 anomalies corrigées, niveau de départ (28/12/2026, PR 44) | — | — |
 | 1. Cours | ✅ 5 notions, rubriques Je découvre, Je comprends, Dans la vie quotidienne, À retenir, Erreur à éviter. 🔧 « Un exemple expliqué » s'appelle « Autres exemples guidés » ; rubrique ajoutée « À toi de jouer », gardée. ✅ « À retenir » en exemples chiffrés, lettres pour la distributivité (28/12/2026, PR 42) | 🆕 | 🆕 |
 | 2. QCM | ✅ 10 questions, score, correction expliquée. ✅ Calculs vérifiés, doublons retirés, questions variées (27/12/2026, PR 33) | 🆕 | 🆕 |
 | 3. Exercices N1–N3, N4–N6 | ✅ Priorités, Décimaux, Division par un décimal au nouveau format (lots 1 et 2). 🔧 Division euclidienne et Distributivité à l'ancien format (lot 3) ; N6 incomplet (lot 4) | 🆕 (le catalogue affiche les chapitres ; certains chemins utilisent une IA non validée ou « Exercices à développer ») | 🆕 bloqué dans l'appli |
