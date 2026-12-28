@@ -14,6 +14,7 @@ import streamlit as st
 
 import banque_n1_n6 as banque
 import mathicap_evaluation as ev
+from mathicap_clic import noter_page_affichee, relancer_si_clic_perdu
 from mathicap_qcm_resultats import _client_prive, _compte_valide
 from mathicap_saisie import INVALIDE, JUSTE, MANQUANT, analyser_saisie, message_saisie_invalide
 
@@ -328,6 +329,7 @@ def _case(ligne, question, champ, signaler_oubli):
 @st.fragment
 def _passer():
     rattraper_reponses()
+    relancer_si_clic_perdu()
     ligne = st.session_state.get(_EN_COURS)
     if not ligne:
         st.rerun()
@@ -504,6 +506,7 @@ def afficher_evaluations(aller_vers):
         st.session_state[_CASES] = [
             (question["exercice"], champ["id"], _cle(en_cours, question, champ))
             for question in ev.questions(en_cours["exercices"]) for champ in question["champs"]]
+        noter_page_affichee()
         _passer()
         return
     st.session_state.pop(_EN_COURS, None)
