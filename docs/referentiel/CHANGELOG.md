@@ -33,6 +33,26 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-28 — Évaluation chronométrée du chapitre 1 (module 5)
+- Document : pedagogie/REGLES_PAGES_ELEVE.md (§ 6), POINTS_OUVERTS (D14), FEUILLE_DE_ROUTE (étape 5), ARCHITECTURE_MODULES, README.
+- Règle ou décision : la page « Évaluations » propose une évaluation de 30 minutes et 20 questions, notée sur 20, une fois par jour.
+- Ancienne formulation : page « en préparation » ; durée et nombre de questions non fixés.
+- Nouvelle formulation : voir REGLES_PAGES_ELEVE.md, § 6.
+- Raison : mesurer ses acquis dans les conditions d'un contrôle, sans mélanger cette note avec l'entraînement.
+- Validation : Amor, le 27/12/2026 : « 30 min, 20 questions » ; le 28/12/2026 : « 1 par jour », cases oubliées ou illisibles signalées, suppression possible, « il faut entourer juste la case de réponse », puis « oui tu peux fusionner » après l'essai sur Streamlit.
+- Conséquences code et tests : `mathicap_evaluation.py`, `mathicap_evaluation_page.py`, `mathicap_accueil.py`, `app.py` ; `test_evaluation_20261227.py` ; 437 tests réussis.
+- Mise en œuvre : faite, PR 40 fusionnée dans `main` le 28/12/2026 (23ae7df).
+
+### 2026-12-28 — Problèmes N6 : ne pas demander ce que l'énoncé donne déjà
+- Document : cette entrée (modèles N6-DIV-P3 et N6-DIV-P5).
+- Règle ou décision : la quantité demandée est toujours différente de celle dont l'énoncé donne déjà le résultat.
+- Ancienne formulation : « un sac de 4 kg coûte 12,80 € », puis « Lina achète 4 kg ».
+- Nouvelle formulation : la masse achetée n'est jamais celle du sac (N6-DIV-P3) ; la distance demandée n'est jamais celle du trajet donné (N6-DIV-P5).
+- Raison : la réponse était écrite dans l'énoncé. Signalé par Amor le 28/12/2026 pour le marché ; même défaut trouvé pour le vélo.
+- Validation : Amor, le 28/12/2026, avec l'accord de fusion de la PR 40.
+- Conséquences code et tests : `banque_n1_n6.py`, `banque_n1_n6_enrichissement.py` ; deux tests ajoutés. Les séries déjà enregistrées ne changent pas.
+- Mise en œuvre : faite, PR 40 (23ae7df).
+
 ### 2026-12-27 — Fiche de révision du chapitre 1 (module 4)
 - Document : pedagogie/REGLES_PAGES_ELEVE.md (§ 5), POINTS_OUVERTS (D11, D13), FEUILLE_DE_ROUTE (étape 4), ARCHITECTURE_MODULES.
 - Règle ou décision : la page « Fiches de révision » propose des cartes mémoire et une fiche imprimable.

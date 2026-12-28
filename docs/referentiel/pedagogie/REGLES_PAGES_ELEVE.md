@@ -1,9 +1,9 @@
-# MathiCap — Règles des pages Cours, QCM, Fiche, Mes séries, Accueil et menu
+# MathiCap — Règles des pages Cours, QCM, Fiche, Évaluation, Mes séries, Accueil et menu
 
 | Champ | Valeur |
 |---|---|
-| Statut | **Validé** par Amor le 27 décembre 2026 (liste en 4 lots, puis accord de fusion pour chaque lot) · mis en œuvre |
-| Version | 1.1 |
+| Statut | **Validé** par Amor les 27 et 28 décembre 2026 (liste en 4 lots, fiche, évaluation, avec un accord de fusion pour chaque lot) · mis en œuvre |
+| Version | 1.2 |
 | Rôle | Ce que chaque page doit garder quand on la modifie |
 | Liens | [Structure pédagogique de référence](STRUCTURE_PEDAGOGIQUE_REFERENCE.md) · [Règles de progression](../progression/REGLES_PROGRESSION_DIAGNOSTIC.md) · [CHANGELOG](../CHANGELOG.md) |
 
@@ -44,3 +44,33 @@
 - Les cartes ne sont ni enregistrées ni comptées dans « Ma progression » : l'élève se juge lui-même.
 - La fiche résume, elle ne recopie pas le cours. Elle utilise des exemples chiffrés, sans formule avec des lettres.
 - « Imprimer la fiche » utilise l'impression du navigateur : une seule page A4, sans le menu.
+
+## 6. Évaluation chronométrée (PR 40)
+
+**Contenu.** 30 minutes et 20 questions, une question juste vaut 1 point. D'abord 12 calculs, puis 2 problèmes de niveau 6 à 4 questions.
+
+| Notion | Calculs | Niveaux |
+|---|---|---|
+| Calculer avec des nombres décimaux | 3 | 2, 3, 4 |
+| Division euclidienne, multiples et diviseurs | 2 | 3, 4 |
+| Diviser par un nombre décimal | 2 | 3, 4 |
+| Respecter les priorités opératoires | 3 | 2, 3, 5 |
+| Découvrir la distributivité simple | 2 | 3, 5 |
+
+Les questions viennent des exercices déjà validés, de préférence jamais posées à l'élève. La durée est une estimation, à vérifier avec un élève de 5e.
+
+**Pendant l'évaluation.**
+
+- Le temps restant est toujours visible. Il continue si l'élève actualise ou quitte la page ; ses réponses sont gardées.
+- L'élève répond dans l'ordre qu'il veut et peut changer ses réponses jusqu'à la fin.
+- Ni aide ni correction avant la fin.
+- Une case illisible est entourée en rouge tout de suite. Une case oubliée l'est au clic sur « Rendre mon évaluation ». Seule la case est entourée, pas toute la question.
+- L'élève confirme avant de rendre. À la fin du temps, l'évaluation est rendue avec les réponses déjà écrites.
+- Une case vide ou illisible compte zéro. En division euclidienne, le quotient et le reste doivent être justes tous les deux.
+
+**Après.**
+
+- Note sur 20, résultat par notion, liens vers le cours et la fiche pour les notions ratées, correction complète.
+- Les notes vont dans un tableau séparé de « Ma progression ». Elles ne changent pas le conseil de niveau et n'apparaissent pas dans « Mes séries ».
+- **Une évaluation par jour** (heure de Paris).
+- L'élève peut supprimer une évaluation ou toutes, après confirmation. Supprimer ne redonne pas d'essai le même jour.

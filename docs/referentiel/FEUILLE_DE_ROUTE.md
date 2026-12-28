@@ -30,7 +30,7 @@ Légende des statuts : ✅ existe et fonctionne · 🔧 existe mais à corriger 
 | 3. Exercices N7–N9 | ✅ 83 modèles tirés, familles, exercices similaires. ✅ N9 rééquilibré le 25/12/2026 (PR 31) | 🆕 | 🆕 |
 | Ma progression, diagnostic | ✅ deux indicateurs séparés, premier résultat immuable, conseil sans montée automatique. 🔧 7 écarts avec les règles validées (pondération, seuil 20 en N1–N6…) ; ❓ 6 points à confirmer | dépend du registre commun | — |
 | 4. Fiche de révision | ✅ Cartes mémoire et fiche imprimable (27/12/2026, PR 38) | 🆕 | 🆕 |
-| 5. Évaluation chronométrée | 🆕 page « en préparation » ; ❓ durée et nombre de questions non fixés | 🆕 | 🆕 |
+| 5. Évaluation chronométrée | ✅ 30 minutes, 20 questions, une par jour (28/12/2026, PR 40). ❓ durée à vérifier avec un élève de 5e | 🆕 | 🆕 |
 | Hors référence | « Mon Prof IA » (non branché), « Mes séries », « Mon profil » (ancien « Mon espace ») : présents, ne remplacent aucun module | | |
 
 Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** de 5e (et non 10). Les chapitres 2 à 14 n'ont ni cours, ni QCM, ni exercices validés.
@@ -44,7 +44,7 @@ Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** d
 | 2 | Mettre « Ma progression » et le diagnostic en conformité | 0 ; idéalement 1 | 6 points à confirmer | À faire |
 | 3 | Mettre le Cours, le QCM et l'accueil du chapitre 1 en conformité | 0 | « À toi de jouer », formules (D11) | **Fait en grande partie** (27/12/2026, PR 33 à 36) ; reste D11 |
 | 4 | Créer la fiche de révision du chapitre 1 | 3 | Format et impression | **Fait** (27/12/2026, PR 38) |
-| 5 | Créer l'évaluation chronométrée du chapitre 1 | 1, 2 | Durée, nombre et type de questions, lien avec le diagnostic | À faire |
+| 5 | Créer l'évaluation chronométrée du chapitre 1 | 1, 2 | Durée, nombre et type de questions, lien avec le diagnostic | **Fait** (28/12/2026, PR 40) |
 | 6 | Écrire le modèle de « chapitre complet » (guide V3) | 1 à 5 | Validation du guide | À faire |
 | 7 | Chapitre 2 « Nombres relatifs », 5 modules | 6 | Périmètre du chapitre | À faire |
 | 8 | Chapitres 3 à 14 de 5e | 7 | Ordre et périmètre de chaque chapitre | À faire |
@@ -115,10 +115,10 @@ Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** d
 1. **Objectif.** Mesurer les acquis dans un temps limité, avec un score et une correction, comme un contrôle.
 2. **Éléments.** Choix des questions, minuteur, fin automatique, score, correction, sauvegarde et reprise.
 3. **Dépendances.** Étape 1 (réutiliser les gabarits validés plutôt que des questions nouvelles non auditées). Étape 2 (savoir si le résultat entre dans le diagnostic).
-4. **Écarts.** Module absent. La référence interdit d'inventer la durée et le nombre de questions.
-5. **Fichiers.** Nouveau module (ex. `mathicap_evaluation.py`) ; nouvelle table Supabase probable ❓ (création de schéma = décision d'Amor).
+4. **Écarts.** Aucun : format choisi par Amor le 27/12/2026, voir [Règles des pages](pedagogie/REGLES_PAGES_ELEVE.md) § 6.
+5. **Fichiers.** `mathicap_evaluation.py`, `mathicap_evaluation_page.py`. Aucune nouvelle table Supabase.
 6. **Tests.** Minuteur (fin du temps, actualisation de la page, reprise) ; score ; correction ; séparation avec le QCM d'entraînement ; données d'un autre élève inaccessibles.
-7. **Terminé quand.** Décisions D7 prises, test Streamlit, accord d'Amor. ❓ Durée, nombre et type de questions, niveaux couverts, effet sur « Ma progression ».
+7. **Terminé quand.** Fait le 28/12/2026 (PR 40). Reste à vérifier la durée avec un élève de 5e.
 
 ### Étape 6 — Modèle de « chapitre complet » (guide V3)
 
