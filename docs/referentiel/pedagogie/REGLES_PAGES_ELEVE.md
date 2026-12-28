@@ -3,7 +3,7 @@
 | Champ | Valeur |
 |---|---|
 | Statut | **Validé** par Amor les 27 et 28 décembre 2026 (liste en 4 lots, fiche, évaluation, avec un accord de fusion pour chaque lot) · mis en œuvre |
-| Version | 1.2 |
+| Version | 1.3 |
 | Rôle | Ce que chaque page doit garder quand on la modifie |
 | Liens | [Structure pédagogique de référence](STRUCTURE_PEDAGOGIQUE_REFERENCE.md) · [Règles de progression](../progression/REGLES_PROGRESSION_DIAGNOSTIC.md) · [CHANGELOG](../CHANGELOG.md) |
 
@@ -25,6 +25,7 @@
 ## 3. Cours (PR 35)
 
 - Le cours présente tout ce que les exercices travaillent : divisibilité par 4 (N1) et crochets (N5) compris.
+- « À retenir » utilise des mots et des exemples chiffrés. Les lettres servent seulement pour la distributivité, après les exemples : k × (a + b) = k × a + k × b, comme dans le manuel Nathan 5e (p. 20) et le programme de 5e (PR 42).
 - Les explications « case par case » sont repliées, jamais supprimées.
 - « Vérifier ma réponse », « Passer au QCM » et « Notion suivante » sont de vrais boutons. La page suivante s'ouvre en haut.
 
@@ -42,7 +43,7 @@
 - Deux vues : « Cartes mémoire » et « Fiche complète ». Mêmes notions, même ordre que le cours.
 - L'élève cherche la réponse, retourne la carte, puis choisit « Je savais » ou « À revoir ». Une carte à revoir revient plus loin dans la pile.
 - Les cartes ne sont ni enregistrées ni comptées dans « Ma progression » : l'élève se juge lui-même.
-- La fiche résume, elle ne recopie pas le cours. Elle utilise des exemples chiffrés, sans formule avec des lettres.
+- La fiche résume, elle ne recopie pas le cours. Elle utilise des exemples chiffrés ; les lettres servent seulement pour la distributivité, comme dans le cours (PR 42).
 - « Imprimer la fiche » utilise l'impression du navigateur : une seule page A4, sans le menu.
 
 ## 6. Évaluation chronométrée (PR 40)
@@ -57,7 +58,7 @@
 | Respecter les priorités opératoires | 3 | 2, 3, 5 |
 | Découvrir la distributivité simple | 2 | 3, 5 |
 
-Les questions viennent des exercices déjà validés, de préférence jamais posées à l'élève. La durée est une estimation, à vérifier avec un élève de 5e.
+Les questions viennent des exercices déjà validés, de préférence jamais posées à l'élève. Durée vérifiée le 28/12/2026 : deux élèves de 5e ont mis 23 et 27 minutes.
 
 **Pendant l'évaluation.**
 
@@ -72,5 +73,5 @@ Les questions viennent des exercices déjà validés, de préférence jamais pos
 
 - Note sur 20, résultat par notion, liens vers le cours et la fiche pour les notions ratées, correction complète.
 - Les notes vont dans un tableau séparé de « Ma progression ». Elles ne changent pas le conseil de niveau et n'apparaissent pas dans « Mes séries ».
-- **Une évaluation par jour** (heure de Paris).
+- **Une évaluation par jour** (heure de Paris). L'application de test (adresse commençant par `mathicap-test`) est sans limite.
 - L'élève peut supprimer une évaluation ou toutes, après confirmation. Supprimer ne redonne pas d'essai le même jour.

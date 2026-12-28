@@ -33,6 +33,17 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-28 — « À retenir » du cours : exemples chiffrés, lettres pour la distributivité
+- Document : pedagogie/REGLES_PAGES_ELEVE.md (§ 3, § 5, § 6), POINTS_OUVERTS (D11, D14), FEUILLE_DE_ROUTE (étapes 3 et 5), README.
+- Règle ou décision : « À retenir » donne des exemples chiffrés ; la distributivité est aussi écrite avec k, a et b, dans le cours et la fiche.
+- Ancienne formulation : fiche « sans formule avec des lettres » (27/12/2026) ; formules littérales du cours à remplacer (D11).
+- Nouvelle formulation : k × (a + b) = k × a + k × b et k × (a − b) = k × a − k × b, après les exemples. Pas de lettres pour les quatre autres notions.
+- Raison : Amor a signalé que le manuel Nathan 5e donne cette propriété avec des lettres (p. 20) ; le programme de 5e aussi (« Calcul littéral »).
+- Validation : Amor, le 28/12/2026 : « Oui, cours et fiche », puis « tu peux fusionner » après l'essai sur Streamlit.
+- Conséquences code et tests : `mathicap_cours_qcm.py`, `mathicap_fiches.py`, `mathicap_evaluation_page.py` (application de test sans limite d'évaluations) ; 439 tests réussis.
+- Vérification de l'évaluation : deux élèves de 5e ont mis 23 et 27 minutes ; la durée de 30 minutes est gardée.
+- Mise en œuvre : faite, PR 42 fusionnée dans `main` le 28/12/2026 (bb057d7).
+
 ### 2026-12-28 — Évaluation chronométrée du chapitre 1 (module 5)
 - Document : pedagogie/REGLES_PAGES_ELEVE.md (§ 6), POINTS_OUVERTS (D14), FEUILLE_DE_ROUTE (étape 5), ARCHITECTURE_MODULES, README.
 - Règle ou décision : la page « Évaluations » propose une évaluation de 30 minutes et 20 questions, notée sur 20, une fois par jour.
