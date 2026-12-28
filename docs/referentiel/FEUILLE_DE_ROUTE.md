@@ -45,7 +45,7 @@ Correction de l'état des lieux du 2/12 : le catalogue compte **14 chapitres** d
 | 3 | Mettre le Cours, le QCM et l'accueil du chapitre 1 en conformité | 0 | « À toi de jouer », formules (D11) | **Fait** (27 et 28/12/2026, PR 33 à 36 et 42) |
 | 4 | Créer la fiche de révision du chapitre 1 | 3 | Format et impression | **Fait** (27/12/2026, PR 38) |
 | 5 | Créer l'évaluation chronométrée du chapitre 1 | 1, 2 | Durée, nombre et type de questions, lien avec le diagnostic | **Fait** (28/12/2026, PR 40) |
-| 6 | Écrire le modèle de « chapitre complet » (guide V3) | 1 à 5 | Validation du guide | À faire |
+| 6 | Écrire le modèle de « chapitre complet » (guide V3) | 1 à 5 | Validation du guide | En cours : [guide proposé](pedagogie/GUIDE_CHAPITRE_COMPLET.md) le 28/12/2026 |
 | 7 | Chapitre 2 « Nombres relatifs », 5 modules | 6 | Périmètre du chapitre | À faire |
 | 8 | Chapitres 3 à 14 de 5e | 7 | Ordre et périmètre de chaque chapitre | À faire |
 | 9 | Autres classes, parcours personnalisé, Mon Prof IA | 8 (partiel) | Priorités | Plus tard |

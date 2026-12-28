@@ -64,7 +64,7 @@ Règles qui protègent les données (HANDOFF § 10.1) : une série enregistrée 
 
 **Clics (`mathicap_clic.py`)** : sur les pages Exercices, Mes séries et Évaluations, un bouton placé hors du fragment des réponses passe par `mathicap_clic.bouton`. Sinon, le premier clic après une réponse tapée peut être perdu.
 
-**Ouvrir un chapitre** : l'ajouter à `CHAPITRES_DISPONIBLES` (`app.py`). Les autres affichent « Bientôt ».
+**Ouvrir un chapitre** : `CHAPITRES_DISPONIBLES` (`app.py`) l'affiche comme disponible ; les autres affichent « Bientôt ». Cela ne suffit pas : plusieurs modules sont encore écrits pour le chapitre 1 seul, voir le [guide « chapitre complet »](../pedagogie/GUIDE_CHAPITRE_COMPLET.md) § 4.
 
 **Évaluations dans `series_exercices`** : toute nouvelle lecture ou suppression de séries doit les exclure avec `.is_(SANS_EVALUATION, "null")` (`mathicap_evaluation.py`). Un test le vérifie dans `app.py`.
 
