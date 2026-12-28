@@ -16,6 +16,7 @@ import random
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import banque_n1_n6 as banque
 import mathicap_defi as defi
@@ -26,6 +27,9 @@ DUREE_MINUTES = 30
 # Marge pour l'envoi des dernières réponses quand le temps se termine.
 MARGE_SECONDES = 15
 NB_QUESTIONS = 20
+PAR_JOUR = 1
+# Mise en service de la limite : les essais plus anciens ne comptent pas.
+LIMITE_DEPUIS = datetime(2026, 12, 28, 15, 30, tzinfo=timezone.utc)
 MARQUEUR = "mathicap_evaluation_v1"
 RENDUE = "mathicap_evaluation_rendue_v1"
 SANS_EVALUATION = f"reponses->>{MARQUEUR}"
@@ -134,6 +138,34 @@ def est_rendue(reponses):
     return bool(reponses.get(RENDUE))
 
 
+def est_supprimee(reponses):
+    return est_rendue(reponses) and bool(reponses[RENDUE].get("supprimee"))
+
+
+def trace_supprimee(reponses):
+    """Ce qui reste d'une évaluation supprimée le jour même : ses heures, sans
+    exercice, réponse ni note. Sans cette trace, supprimer rendrait un essai."""
+    return {MARQUEUR: reponses[MARQUEUR], RENDUE: {"supprimee": True}}
+
+
+def _jour(moment):
+    return moment.astimezone(ZoneInfo("Europe/Paris")).date()
+
+
+def est_du_jour(reponses, maintenant=None):
+    debut = datetime.fromisoformat(reponses[MARQUEUR]["debut"])
+    return _jour(debut) == _jour(maintenant or datetime.now(timezone.utc))
+
+
+def essai_disponible(liste_reponses, maintenant=None):
+    """`liste_reponses` : celles de toutes les évaluations, supprimées comprises."""
+    essais = sum(
+        est_du_jour(r, maintenant)
+        and datetime.fromisoformat(r[MARQUEUR]["debut"]) >= LIMITE_DEPUIS
+        for r in liste_reponses)
+    return essais < PAR_JOUR
+
+
 def secondes_restantes(reponses, maintenant=None):
     fin = datetime.fromisoformat(reponses[MARQUEUR]["fin"])
     return (fin - (maintenant or datetime.now(timezone.utc))).total_seconds()
@@ -153,10 +185,11 @@ def corriger(exercices, reponses):
     ]
 
 
-def compter_restes(exercices, reponses):
-    """(cases vides, réponses illisibles) avant de rendre, par question."""
-    statuts = [s for _, s in corriger(exercices, reponses)]
-    return (sum(s is MANQUANT for s in statuts), sum(s == INVALIDE for s in statuts))
+def questions_a_signaler(exercices, reponses):
+    """(numéros sans réponse complète, numéros illisibles) avant de rendre."""
+    corrigees = corriger(exercices, reponses)
+    return ([q["numero"] for q, s in corrigees if s is MANQUANT],
+            [q["numero"] for q, s in corrigees if s == INVALIDE])
 
 
 def bilan(exercices, reponses, maintenant=None):

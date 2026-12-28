@@ -7,7 +7,9 @@ import re
 import unittest
 from datetime import datetime, timedelta, timezone
 
+import banque_n1_n6 as banque
 import mathicap_evaluation as ev
+from banque_n1_n6_enrichissement import div_n6_p5
 from mathicap_saisie import groupes_questions
 
 RACINE = pathlib.Path(__file__).resolve().parent
@@ -68,7 +70,8 @@ class TestNote(unittest.TestCase):
         for i, valeur in enumerate(("", "999999", "abc"), 1):
             self.reponses["1"][self.exercices[0]["champs_reponse"][i * 3 - 3]["id"]] = valeur
         self.assertEqual(self.note()["note"], 17)
-        self.assertEqual(ev.compter_restes(self.exercices, self.reponses), (1, 1))
+        vides, illisibles = ev.questions_a_signaler(self.exercices, self.reponses)
+        self.assertEqual((len(vides), len(illisibles)), (1, 1))
 
     def test_sans_aucune_reponse(self):
         self.assertEqual(
@@ -78,6 +81,47 @@ class TestNote(unittest.TestCase):
         r = ev.nouvelles_reponses(DEBUT)
         self.assertEqual(ev.secondes_restantes(r, DEBUT + timedelta(minutes=10)), 1200)
         self.assertLess(ev.secondes_restantes(r, DEBUT + timedelta(minutes=31)), 0)
+
+
+class TestLimiteEtSuppression(unittest.TestCase):
+    APRES_MIDI = ev.LIMITE_DEPUIS + timedelta(days=3)
+
+    def rendue(self, debut):
+        return {**ev.nouvelles_reponses(debut), "1": {"calcul_1": "5"}, ev.RENDUE: {"note": 3}}
+
+    def test_une_par_jour_heure_de_paris(self):
+        essai = self.rendue(self.APRES_MIDI)
+        self.assertTrue(ev.essai_disponible([], self.APRES_MIDI))
+        self.assertFalse(ev.essai_disponible([essai], self.APRES_MIDI + timedelta(hours=2)))
+        # 16 h 30 à Paris (hiver) : minuit est 7 h 30 plus tard.
+        self.assertFalse(ev.essai_disponible([essai], self.APRES_MIDI + timedelta(hours=7, minutes=29)))
+        self.assertTrue(ev.essai_disponible([essai], self.APRES_MIDI + timedelta(hours=7, minutes=30)))
+
+    def test_supprimer_ne_rend_pas_d_essai_et_ne_garde_rien(self):
+        trace = ev.trace_supprimee(self.rendue(self.APRES_MIDI))
+        self.assertTrue(ev.est_supprimee(trace))
+        self.assertEqual(set(trace), {ev.MARQUEUR, ev.RENDUE})
+        self.assertNotIn("note", trace[ev.RENDUE])
+        self.assertFalse(ev.essai_disponible([trace], self.APRES_MIDI))
+        self.assertTrue(ev.essai_disponible([trace], self.APRES_MIDI + timedelta(days=1)))
+        self.assertFalse(ev.est_supprimee(self.rendue(self.APRES_MIDI)))
+        self.assertFalse(ev.est_supprimee(ev.nouvelles_reponses(self.APRES_MIDI)))
+
+
+class TestProblemesSansReponseDonnee(unittest.TestCase):
+    """Retour d'Amor du 28/12 : un sac de 4 kg, puis « Lina achète 4 kg »."""
+
+    def test_marche(self):
+        for _ in range(600):
+            enonce, _, _ = banque.div_n6_p3()
+            sac = re.search(r"un sac de ([\d,]+) kg", enonce)[1]
+            self.assertNotEqual(sac, re.search(r"achète ([\d,]+) kg", enonce)[1])
+
+    def test_velo(self):
+        for _ in range(600):
+            enonce, _, _ = div_n6_p5()
+            trajet = re.search(r"parcourt ([\d,]+) km", enonce)[1]
+            self.assertNotIn(f"pour parcourir {trajet} km", enonce)
 
 
 class TestSeparationDesSeries(unittest.TestCase):
@@ -101,7 +145,9 @@ class TestSeparationDesSeries(unittest.TestCase):
         page = (RACINE / "mathicap_evaluation_page.py").read_text(encoding="utf-8")
         ecriture = page[page.index("def _ecrire"):page.index("def _rendre")]
         self.assertIn('.is_(ev.NON_RENDUE, "null")', ecriture)
-        self.assertEqual(page.count(".update("), 1)
+        # Seule autre écriture : la suppression, qui vide l'évaluation rendue.
+        self.assertEqual(page.count(".update({"), 2)
+        self.assertIn('"reponses": ev.trace_supprimee(', page)
 
     def test_page_branchee(self):
         accueil = (RACINE / "mathicap_accueil.py").read_text(encoding="utf-8")

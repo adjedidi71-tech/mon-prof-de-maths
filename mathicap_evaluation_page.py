@@ -22,6 +22,10 @@ _EN_COURS = "_mc_evaluation_en_cours"
 _OUVERTE = "_mc_evaluation_ouverte"
 _CONFIRMER = "_mc_evaluation_confirmer"
 _ERREUR = "_mc_evaluation_erreur"
+_CASES = "_mc_evaluation_cases"
+_SIGNALER = "_mc_evaluation_signaler"
+_VISITE = "_mc_evaluation_visite"
+_SUPPRIMER = "_mc_evaluation_a_supprimer"
 _MESSAGE_RESEAU = "Enregistrement impossible pour le moment. Vérifie ta connexion, puis réessaie."
 
 _CSS = """<style>
@@ -45,6 +49,8 @@ _CSS = """<style>
 .mc-eval-tableau th,.mc-eval-tableau td {text-align:left;padding:8px 10px;border-bottom:1px solid #dfe8f5}
 [class*="st-key-mc_eval_question_"] {max-width:850px;background:#fff;border:1px solid #d5e3f5;border-radius:16px;padding:14px 16px}
 [class*="st-key-mc_eval_question_"] [data-testid="stTextInput"] {max-width:300px}
+.mc-eval-manque {color:#b42318;font-weight:700;margin-top:6px}
+[class*="st-key-mc_eval_supprimer_"] button,.st-key-mc_eval_supprimer_oui button {color:#b42318!important}
 [data-testid="stLayoutWrapper"]:has(> .st-key-mc_eval_minuteur) {position:sticky;top:3.75rem;z-index:50}
 </style>"""
 
@@ -116,8 +122,13 @@ def _rendre(client, eleve, ligne):
     return _lire(client, eleve, ligne["id"])
 
 
+def _effacer(client, eleve, ligne):
+    client.table(TABLE).delete().eq("id", ligne["id"]).eq("eleve_id", eleve).execute()
+
+
 def charger_evaluations(limite=20):
-    """(évaluations, erreur), la plus récente en premier. Une évaluation dont
+    """(évaluations, erreur), la plus récente en premier, avec les traces des
+    évaluations supprimées aujourd'hui (voir `_visibles`). Une évaluation dont
     le temps est écoulé est rendue ici avec les réponses déjà enregistrées."""
     try:
         client, eleve = _acces()
@@ -131,10 +142,39 @@ def charger_evaluations(limite=20):
             if (not ev.est_rendue(ligne["reponses"])
                     and ev.secondes_restantes(ligne["reponses"]) <= -ev.MARGE_SECONDES):
                 ligne = _rendre(client, eleve, ligne) or ligne
+            if ev.est_supprimee(ligne["reponses"]) and not ev.est_du_jour(ligne["reponses"]):
+                _effacer(client, eleve, ligne)  # La trace n'est plus utile.
+                continue
             sortie.append(ligne)
         return sortie, None
     except Exception:
         return None, "Impossible de lire tes évaluations pour le moment."
+
+
+def _visibles(evaluations):
+    return [e for e in evaluations
+            if ev.est_rendue(e["reponses"]) and not ev.est_supprimee(e["reponses"])]
+
+
+def _supprimer(ids):
+    """Efface des évaluations rendues ; jamais celle en cours."""
+    try:
+        client, eleve = _acces()
+        if not eleve:
+            raise RuntimeError("session expirée")
+        for identifiant in ids:
+            ligne = _lire(client, eleve, identifiant)
+            if not ligne or not ev.est_rendue(ligne["reponses"]):
+                continue
+            if ev.est_du_jour(ligne["reponses"]):
+                (client.table(TABLE)
+                 .update({"exercices": [], "reponses": ev.trace_supprimee(ligne["reponses"])})
+                 .eq("id", identifiant).eq("eleve_id", eleve).execute())
+            else:
+                _effacer(client, eleve, ligne)
+        st.session_state.pop(_OUVERTE, None)
+    except Exception:
+        st.session_state[_ERREUR] = "Suppression impossible pour le moment. Réessaie."
 
 
 def _commencer():
@@ -143,11 +183,14 @@ def _commencer():
         if not eleve:
             st.session_state[_ERREUR] = "Connecte-toi pour passer une évaluation."
             return
-        en_cours = (client.table(TABLE).select("id").eq("eleve_id", eleve)
-                    .not_.is_(ev.SANS_EVALUATION, "null").is_(ev.NON_RENDUE, "null")
-                    .limit(1).execute().data)
-        if en_cours:
-            return  # Déjà commencée (double clic, autre onglet) : la page la reprend.
+        passees = [l["reponses"] for l in (
+            client.table(TABLE).select("reponses").eq("eleve_id", eleve)
+            .not_.is_(ev.SANS_EVALUATION, "null")
+            .order("created_at", desc=True).limit(20).execute().data or [])]
+        # Déjà commencée (double clic, autre onglet) ou essai du jour utilisé :
+        # la page affiche la bonne suite.
+        if not all(map(ev.est_rendue, passees)) or not ev.essai_disponible(passees):
+            return
         anciennes = (client.table(TABLE).select("exercices").eq("eleve_id", eleve)
                      .order("created_at", desc=True).limit(150).execute().data or [])
         vues = {q for ligne in anciennes for ex in (ligne.get("exercices") or [])
@@ -168,12 +211,25 @@ def _commencer():
         st.session_state[_ERREUR] = _MESSAGE_RESEAU
 
 
-def _enregistrer(exercice, champ_id, cle):
-    """Rappel d'une case : relit la ligne, change cette seule réponse."""
+def rattraper_reponses():
+    """Enregistre les cases affichées qui diffèrent de la dernière copie lue.
+
+    Streamlit peut interrompre un rappel quand une autre case change ou quand
+    l'élève ouvre une autre page. On compare donc toutes les cases, à chaque
+    passage, au lieu de compter sur le seul rappel de la case modifiée.
+    """
     ligne = st.session_state.get(_EN_COURS)
     if not ligne:
         return
-    st.session_state.pop(_CONFIRMER, None)
+    ecarts = {}
+    for exercice, champ_id, cle in st.session_state.get(_CASES) or ():
+        # Une case absente n'est pas une réponse effacée.
+        if cle in st.session_state:
+            valeur = str(st.session_state[cle] or "").strip()[:40]
+            if valeur != ev.saisies_de(ligne["reponses"], exercice).get(champ_id, ""):
+                ecarts.setdefault(exercice, {})[champ_id] = valeur
+    if not ecarts:
+        return
     try:
         client, eleve = _acces()
         actuelle = _lire(client, eleve, ligne["id"]) if eleve else None
@@ -182,9 +238,9 @@ def _enregistrer(exercice, champ_id, cle):
         reponses = actuelle["reponses"]
         if (not ev.est_rendue(reponses)
                 and ev.secondes_restantes(reponses) > -ev.MARGE_SECONDES):
-            reponses = {**reponses, exercice: {
-                **ev.saisies_de(reponses, exercice),
-                champ_id: str(st.session_state.get(cle) or "").strip()[:40]}}
+            reponses = {**reponses, **{
+                exercice: {**ev.saisies_de(reponses, exercice), **valeurs}
+                for exercice, valeurs in ecarts.items()}}
             if not _ecrire(client, eleve, ligne, reponses):
                 raise RuntimeError("écriture refusée")
         st.session_state[_EN_COURS] = {**ligne, "reponses": reponses}
@@ -194,7 +250,14 @@ def _enregistrer(exercice, champ_id, cle):
             "puis écris-la de nouveau.")
 
 
+def _enregistrer():
+    """Rappel d'une case."""
+    st.session_state.pop(_CONFIRMER, None)
+    rattraper_reponses()
+
+
 def _terminer():
+    rattraper_reponses()
     ligne = st.session_state.get(_EN_COURS)
     st.session_state.pop(_CONFIRMER, None)
     if not ligne:
@@ -224,8 +287,14 @@ def _afficher_erreur():
         st.error(message, width=850)
 
 
+def _cle(ligne, question, champ):
+    # Une clé neuve à chaque passage sur la page. Avec la même clé, le navigateur
+    # renvoyait des cases vides au deuxième retour, et elles étaient enregistrées.
+    return f"mc_eval_{ligne['id']}_{st.session_state[_VISITE]}_{question['exercice']}_{champ['id']}"
+
+
 def _case(ligne, question, champ):
-    cle = f"mc_eval_{ligne['id']}_{question['exercice']}_{champ['id']}"
+    cle = _cle(ligne, question, champ)
     if cle not in st.session_state:
         st.session_state[cle] = ev.saisies_de(
             ligne["reponses"], question["exercice"]).get(champ["id"], "")
@@ -234,8 +303,7 @@ def _case(ligne, question, champ):
         champ["libelle"] if champ.get("jumelle") else f"Réponse {question['numero']}",
         key=cle, placeholder=f"Ta réponse, en {unite}" if unite else "Ta réponse",
         label_visibility="visible" if champ.get("jumelle") else "collapsed",
-        autocomplete="off", on_change=_enregistrer,
-        args=(question["exercice"], champ["id"], cle))
+        autocomplete="off", on_change=_enregistrer)
     statut, _, motif = analyser_saisie(st.session_state.get(cle), unite)
     if statut == "invalide":
         st.caption("✏️ " + message_saisie_invalide(champ, motif))
@@ -243,6 +311,7 @@ def _case(ligne, question, champ):
 
 @st.fragment
 def _passer():
+    rattraper_reponses()
     ligne = st.session_state.get(_EN_COURS)
     if not ligne:
         st.rerun()
@@ -252,6 +321,14 @@ def _passer():
             "id": str(ligne["id"]), "duree": ev.DUREE_MINUTES * 60,
             "restant": max(0, ev.secondes_restantes(reponses))})
     _afficher_erreur()
+    vides, illisibles = ev.questions_a_signaler(ligne["exercices"], reponses)
+    # Une réponse illisible se voit tout de suite, un oubli au moment de rendre.
+    signalees = dict.fromkeys(illisibles, "")
+    if st.session_state.get(_SIGNALER) == ligne["id"]:
+        signalees.update(dict.fromkeys(vides, "⚠️ Il manque une réponse ici."))
+    if signalees:
+        st.html("<style>" + ",".join(f".st-key-mc_eval_question_{n}" for n in signalees)
+                + "{border:2px solid #d92d20!important;background:#fff5f4!important}</style>")
     titre = None
     probleme = 0
     for question in ev.questions(ligne["exercices"]):
@@ -274,19 +351,23 @@ def _passer():
                                           question["champs"]):
                     with colonne:
                         _case(ligne, question, champ)
+            if signalees.get(question["numero"]):
+                st.html(f'<div class="mc-eval-manque">{signalees[question["numero"]]}</div>')
 
-    vides, illisibles = ev.compter_restes(ligne["exercices"], reponses)
     if not st.session_state.get(_CONFIRMER):
         if st.button("Rendre mon évaluation", key="mc_eval_principal_rendre", type="primary"):
             st.session_state[_CONFIRMER] = True
+            st.session_state[_SIGNALER] = ligne["id"]
             st.rerun(scope="fragment")
         return
-    restes = [texte for nombre, texte in (
-        (vides, f"{vides} question{'s' if vides > 1 else ''} sans réponse complète"),
-        (illisibles, f"{illisibles} réponse{'s' if illisibles > 1 else ''} illisible"
-                     f"{'s' if illisibles > 1 else ''}")) if nombre]
-    st.warning(("Il reste " + " et ".join(restes) + ". " if restes else "")
-               + "Tu ne pourras plus modifier tes réponses.", width=850)
+    restes = [f"**{un if len(numeros) == 1 else plusieurs} :** {', '.join(map(str, numeros))}"
+              for un, plusieurs, numeros in (
+                  ("Question sans réponse complète", "Questions sans réponse complète", vides),
+                  ("Réponse illisible", "Réponses illisibles", illisibles)) if numeros]
+    if restes:
+        st.error("\n\n".join(restes + ["Ces questions sont encadrées en rouge. "
+                                       "Si tu rends maintenant, elles comptent zéro."]), width=850)
+    st.warning("Après avoir rendu, tu ne pourras plus modifier tes réponses.", width=850)
     if st.button("Oui, je rends mon évaluation", key="mc_eval_principal_oui", type="primary"):
         _terminer()
         st.rerun()
@@ -367,6 +448,30 @@ def _ouvrir(ligne):
     st.session_state[_OUVERTE] = ligne
 
 
+def _demander_suppression(ids):
+    st.session_state[_SUPPRIMER] = ids
+
+
+def _annuler_suppression():
+    st.session_state.pop(_SUPPRIMER, None)
+
+
+@st.dialog("Supprimer", on_dismiss=_annuler_suppression)
+def _confirmer_suppression(ids):
+    st.warning("Cette évaluation, sa note et sa correction seront définitivement supprimées."
+               if len(ids) == 1 else
+               f"Ces {len(ids)} évaluations, leurs notes et leurs corrections seront "
+               "définitivement supprimées.")
+    st.caption("Supprimer ne donne pas de nouvel essai aujourd'hui.")
+    if st.button("Oui, supprimer définitivement", key="mc_eval_supprimer_oui"):
+        _annuler_suppression()
+        _supprimer(ids)
+        st.rerun()
+    if st.button("Annuler", key="mc_eval_annuler"):
+        _annuler_suppression()
+        st.rerun()
+
+
 def afficher_evaluations(aller_vers):
     """Page « Évaluations »."""
     st.html(_CSS)
@@ -381,13 +486,17 @@ def afficher_evaluations(aller_vers):
     en_cours = next((e for e in evaluations if not ev.est_rendue(e["reponses"])), None)
     if en_cours:
         st.session_state[_EN_COURS] = en_cours
+        st.session_state[_VISITE] = st.session_state.get(_VISITE, 0) + 1
         st.session_state.pop(_OUVERTE, None)
+        st.session_state[_CASES] = [
+            (question["exercice"], champ["id"], _cle(en_cours, question, champ))
+            for question in ev.questions(en_cours["exercices"]) for champ in question["champs"]]
         _passer()
         return
     st.session_state.pop(_EN_COURS, None)
     _afficher_erreur()
 
-    rendues = [e for e in evaluations if ev.est_rendue(e["reponses"])]
+    rendues = _visibles(evaluations)
     ouverte = st.session_state.get(_OUVERTE)
     if ouverte and any(e["id"] == ouverte["id"] for e in rendues):
         st.button("← Mes évaluations", key="mc_eval_retour",
@@ -399,16 +508,32 @@ def afficher_evaluations(aller_vers):
         <li>12 calculs, puis 2 problèmes. Une question juste vaut 1 point.</li>
         <li>Réponds dans l'ordre que tu veux. Tu peux changer tes réponses jusqu'à la fin.</li>
         <li>Le temps continue même si tu quittes la page.</li>
-        <li>La correction s'affiche quand tu as rendu ton évaluation.</li></ul></div>''')
-    st.caption("Prépare une feuille et un crayon, puis commence quand tu es prêt.")
-    st.button("Refaire une évaluation" if rendues else "Commencer l'évaluation",
-              key="mc_eval_principal_commencer", type="primary", on_click=_commencer)
+        <li>La correction s'affiche quand tu as rendu ton évaluation.</li>
+        <li>Tu peux passer une évaluation par jour.</li></ul></div>''')
+    if ev.essai_disponible([e["reponses"] for e in evaluations]):
+        st.caption("Prépare une feuille et un crayon, puis commence quand tu es prêt.")
+        st.button("Refaire une évaluation" if rendues else "Commencer l'évaluation",
+                  key="mc_eval_principal_commencer", type="primary", on_click=_commencer)
+    else:
+        st.info("Tu as déjà passé ton évaluation d'aujourd'hui. Revois les notions ratées, "
+                "puis reviens demain pour une nouvelle évaluation.", width=850)
     if rendues:
         st.markdown("#### Mes évaluations")
         for e in rendues:
             r = e["reponses"][ev.RENDUE]
-            st.button(f"{_date_fr(e)} · {r['note']} / {r['total']} · Voir la correction",
-                      key=f"mc_eval_second_ouvrir_{e['id']}", on_click=_ouvrir, args=(e,))
+            with st.container(horizontal=True, vertical_alignment="center", gap="small",
+                              key=f"mc_eval_rang_{e['id']}"):
+                st.button(f"{_date_fr(e)} · {r['note']} / {r['total']} · Voir la correction",
+                          key=f"mc_eval_second_ouvrir_{e['id']}", on_click=_ouvrir, args=(e,))
+                st.button("Supprimer", key=f"mc_eval_supprimer_{e['id']}",
+                          on_click=_demander_suppression, args=([e["id"]],))
+        if len(rendues) > 1:
+            st.button("Tout supprimer", key="mc_eval_supprimer_toutes",
+                      on_click=_demander_suppression, args=([e["id"] for e in rendues],))
+        a_supprimer = [i for i in st.session_state.get(_SUPPRIMER) or []
+                       if any(e["id"] == i for e in rendues)]
+        if a_supprimer:
+            _confirmer_suppression(a_supprimer)
 
 
 def afficher_evaluations_profil():
@@ -418,7 +543,7 @@ def afficher_evaluations_profil():
     if erreur:
         st.caption(erreur)
         return
-    rendues = [e for e in evaluations if ev.est_rendue(e["reponses"])]
+    rendues = _visibles(evaluations)
     if rendues:
         st.html(_tableau(rendues))
         st.caption("Ces notes ne changent pas ton conseil de niveau.")

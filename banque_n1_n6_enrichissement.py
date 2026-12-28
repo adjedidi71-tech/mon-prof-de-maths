@@ -806,7 +806,8 @@ def div_n6_p5():
     vitesse = random.choice((12, 14, 15, 16, 18, 20))
     distance = vitesse * duree                      # km, en centièmes
     heures = random.randint(2, 4)
-    autre = vitesse * random.choice((50, 150, 250, 350))
+    # Jamais le trajet de l'énoncé : sa durée est déjà donnée.
+    autre = vitesse * random.choice([t for t in (50, 150, 250, 350, 450) if t != duree])
     t_autre = autre // vitesse
     semaine = random.randint(3, 5)
     enonce = (

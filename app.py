@@ -26,6 +26,7 @@ import banque_n1_competences as _mc_banque_n1_competences
 import banque_n2_competences as _mc_banque_n2_competences
 import mathicap_defi as _mc_defi
 from mathicap_evaluation import SANS_EVALUATION as _MC_SANS_EVALUATION
+from mathicap_evaluation_page import rattraper_reponses as _mc_rattraper_evaluation
 import mathicap_melange as _mc_melange
 import mathicap_problemes as _mc_problemes
 from copy import deepcopy
@@ -4113,6 +4114,11 @@ if recherche_active:
         )
 
 _mc_nav_entete_ms = round((time.perf_counter() - _mc_nav_debut) * 1000)
+
+# Avant toute page : la dernière case d'une évaluation peut avoir été quittée
+# en cliquant dans le menu, sans que son enregistrement ait eu le temps de finir.
+if est_connecte:
+    _mc_rattraper_evaluation()
 
 if est_connecte and st.query_params.get("vue") == "profil":
 
