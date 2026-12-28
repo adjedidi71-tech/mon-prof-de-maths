@@ -1,0 +1,368 @@
+# MathiCap – Règles de progression, diagnostic autonome et conseils pédagogiques
+
+| Champ | Valeur |
+|---|---|
+| Statut | **Mixte** : contient des règles **validées**, des règles **à confirmer** et des **constats de code**. Chaque règle porte son statut dans le texte (« Règle validée », « Point à confirmer », « Le code actuel… »). |
+| Version | 1.0 |
+| Date | 3 décembre 2026 (« État des décisions et du code examiné au 3 décembre 2026 ») |
+| Origine | Document d'Amor, transmis dans le projet le 3 décembre 2026 avec la consigne « prends note, ne change rien ». Copié ici **sans modification du texte**. |
+| Rôle | Fait autorité pour : « Ma progression », « Exercices travaillés », « Réussite autonome », diagnostic, conseil de passage, difficultés répétées, entraînement ciblé, suppression de séries |
+| Liens | [Structure pédagogique](../pedagogie/STRUCTURE_PEDAGOGIQUE_REFERENCE.md) (module 3) · [Référentiel N1 à N9](../pedagogie/REFERENTIEL_N1_N9_CHAPITRE1.md) · [Points ouverts](../POINTS_OUVERTS.md) · [Feuille de route, étape 3](../FEUILLE_DE_ROUTE.md) |
+
+> **Lecture.** Un comportement décrit comme « constaté dans le code » n'est **pas** une règle validée. Les écarts de la section 8 restent à corriger selon le plan validé par Amor ; aucun code n'a été modifié lors de l'intégration de ce document.
+
+---
+
+**Document de référence à transmettre à Claude**
+**État des décisions et du code examiné au 3 décembre 2026**
+
+## 1. Terminologie exacte
+
+Les intitulés utilisés dans MathiCap sont :
+
+- **Ma progression** : rubrique du profil.
+- **Exercices travaillés** : premier indicateur.
+- **Réussite autonome** : deuxième indicateur.
+- **Mon conseil pour progresser** : conseil personnalisé.
+- **Mon bilan de compétences** : tableau détaillé présent dans « Mes séries ».
+
+Il ne faut donc pas employer « Mes exercices travaillés » ou « Ma réussite autonome ». Les intitulés exacts sont « Exercices travaillés » et « Réussite autonome ».
+
+## 2. Principe fondamental : deux indicateurs différents
+
+Les deux indicateurs doivent rester séparés.
+
+- **Exercices travaillés** mesure l'activité : l'élève a commencé à répondre à un exercice.
+- **Réussite autonome** mesure une réussite vérifiée : l'élève a répondu correctement lors de sa première vérification complète, sans avoir consulté la correction auparavant.
+
+Un exercice peut donc être compté dans « Exercices travaillés » sans être compté dans « Réussite autonome ».
+
+Les deux indicateurs utilisent les mêmes filtres :
+- chapitre ;
+- niveau précis de 1 à 9, ou « Tous les niveaux ».
+
+Le diagnostic et les conseils doivent être établis séparément par chapitre et par niveau. Il ne faut jamais mélanger les résultats de plusieurs niveaux pour décider d'un passage au niveau supérieur.
+
+Le passage reste un **conseil**, jamais une montée automatique de niveau. L'élève reste libre de continuer à s'entraîner au même niveau.
+
+## 3. Indicateur « Exercices travaillés »
+
+### 3.1. Règle de comptabilisation
+
+Un exercice est considéré comme travaillé dès qu'au moins une réponse a été saisie et enregistrée.
+
+Il n'est pas nécessaire :
+- d'avoir rempli toutes les cases ;
+- d'avoir terminé toutes les questions ;
+- d'avoir donné une réponse correcte ;
+- d'avoir cliqué sur « Vérifier ».
+
+### 3.2. Calcul
+
+**Numérateur :** nombre d'exercices enregistrés dans lesquels au moins une réponse non vide a été saisie.
+
+**Dénominateur :** nombre total d'exercices présents dans les séries enregistrées de l'élève, pour le chapitre et le niveau sélectionnés.
+
+Le pourcentage affiché est :
+
+`Exercices avec au moins une réponse / Exercices présents dans les séries enregistrées × 100`
+
+Le dénominateur ne représente donc pas le nombre de modèles disponibles dans toute la banque MathiCap. Il correspond aux exercices présents dans les séries enregistrées de l'élève.
+
+Chaque occurrence d'un exercice dans une série est comptée. Le code actuel ne déduplique pas les exercices identiques provenant de plusieurs séries.
+
+### 3.3. Cas particuliers
+
+- Exercice comportant plusieurs champs : une seule case renseignée suffit.
+- Réponse partielle : elle compte.
+- Réponse fausse : elle compte.
+- Texte non vide mais invalide dans une case numérique : il compte comme activité.
+- Choix A ou B dans une case de type choix : il compte comme réponse saisie.
+- Case vide ou choix par défaut « Choisir... » : ne compte pas.
+
+**Exemple :** un problème comporte cinq cases. L'élève n'en remplit qu'une seule. L'exercice compte déjà comme travaillé. Cela ne signifie pas que le problème est terminé ou réussi.
+
+Cet indicateur ne doit jamais être présenté comme un taux de réussite ou de maîtrise.
+
+La suppression d'une série doit faire disparaître les exercices de cette série des statistiques d'activité.
+
+## 4. Indicateur « Réussite autonome »
+
+### 4.1. Définition
+
+La réussite autonome mesure les réponses correctes obtenues lors de la **première vérification complète, sans consultation préalable de la correction**.
+
+Ce n'est pas le nombre d'exercices ouverts, ni le nombre de séries terminées, ni le meilleur résultat obtenu après plusieurs essais.
+
+### 4.2. Conditions pour compter une réussite autonome
+
+Il faut :
+1. que l'élève n'ait pas consulté la correction avant sa première vérification ;
+2. que les champs automatiquement évaluables soient renseignés ;
+3. que les saisies soient valides ;
+4. que la vérification soit complète et enregistrée.
+
+Les premières réponses évaluées doivent être conservées. Une réponse donnée plus tard ne doit pas remplacer rétroactivement le premier résultat.
+
+### 4.3. Éléments exclus
+
+Ne contribuent pas au score autonome :
+- un exercice dont la correction a été consultée avant la vérification ;
+- une vérification incomplète ;
+- une réponse manquante ;
+- une saisie invalide dans un champ qui attend un nombre ;
+- une réponse rédigée librement, car elle n'est pas corrigée automatiquement.
+
+Une lettre dans une case numérique est donc une saisie non vide pour « Exercices travaillés », mais une réponse invalide pour la vérification autonome.
+
+À l'inverse, une lettre A ou B dans une case de choix est une réponse normale, qui peut être évaluée.
+
+### 4.4. Première action et immuabilité : point à vérifier
+
+Le code actuel enregistre un premier événement pédagogique immuable par exercice.
+
+- Si l'élève consulte d'abord la correction, l'exercice est exclu du score autonome.
+- Une vérification partielle est enregistrée, mais n'entre pas dans le score autonome.
+- Une réponse ultérieure ne remplace pas le premier événement.
+
+**Point à confirmer :** la règle pédagogique formulée était celle de la première vérification complète sans correction préalable. Le code actuel verrouille le premier événement. Si l'élève fait d'abord une vérification incomplète, puis complète toutes les cases et vérifie à nouveau, le premier événement incomplet ne sera pas remplacé.
+
+Claude doit vérifier si ce comportement correspond bien à la règle voulue. Il ne doit pas le modifier sans décision.
+
+### 4.5. Questions composées de plusieurs champs
+
+Plusieurs champs de réponse peuvent appartenir à une même question pédagogique.
+
+Dans ce cas, la question est considérée comme réussie uniquement si **tous ses champs évaluables sont corrects**.
+
+Exemple : une question demande deux résultats dans deux cases. Si le premier est juste et le second faux, la question entière est comptée comme incorrecte dans l'analyse pédagogique.
+
+Le regroupement doit s'appuyer sur les métadonnées explicites du champ (`question`). Il ne faut pas inventer une correspondance à partir du seul ordre ou du libellé des cases.
+
+### 4.6. Réponses rédigées
+
+Les réponses de type `texte_libre` ne sont pas notées automatiquement et ne doivent pas entrer dans le numérateur ou le dénominateur de la réussite autonome.
+
+Elles peuvent toutefois être nécessaires pour apprécier la qualité du raisonnement ou de la rédaction d'un problème.
+
+Le score automatique ne doit donc pas être présenté comme une preuve absolue de maîtrise lorsque des réponses rédigées restent à examiner.
+
+Le code actuel peut afficher un passage envisageable « sous réserve » de vérifier ces réponses rédigées. Il faut préserver cette distinction entre résultat automatiquement mesuré et maîtrise complète.
+
+### 4.7. Calcul affiché
+
+L'indicateur affiche le nombre de questions pédagogiques réussies sur le nombre de questions pédagogiques automatiquement évaluables, puis le pourcentage correspondant.
+
+Il faut compter les **questions évaluées**, pas les séries.
+
+Les anciennes tentatives qui ne disposent pas d'un événement fiable de première vérification ne doivent pas être reconstituées à partir des réponses actuellement sauvegardées. Une réponse actuelle ne permet pas de savoir si l'élève avait consulté la correction auparavant.
+
+## 5. Règles validées pour le diagnostic et la progression
+
+### 5.1. Analyse séparée par chapitre et par niveau
+
+Le diagnostic est établi séparément pour chaque chapitre et chaque niveau.
+
+Il ne faut pas mélanger, par exemple, les résultats du niveau 6 avec ceux du niveau 7 pour calculer un conseil de passage.
+
+Le nombre de séries n'est pas un critère fiable. La décision validée a remplacé l'ancien critère « trois séries » par le nombre de questions autonomes évaluées.
+
+### 5.2. Volume minimal de données
+
+**Règle validée :**
+- moins de 20 questions autonomes évaluées : échantillon insuffisant, pas de conclusion sur le niveau ;
+- à partir de 20 questions autonomes : le diagnostic peut commencer.
+
+Le seuil de 20 questions est un minimum pour pouvoir analyser les résultats, pas une garantie automatique de passage.
+
+### 5.3. Seuil de réussite
+
+**Règle validée :** le seuil de réussite retenu pour envisager le niveau supérieur est de **80 %**.
+
+Atteindre 80 % ne déclenche pas une montée automatique de niveau. L'application formule un conseil ; l'élève reste libre de continuer à s'entraîner au même niveau.
+
+### 5.4. Pondération et prise en compte des résultats récents
+
+**Règle validée :**
+- fenêtre de calcul limitée à 80 questions au maximum ;
+- les 20 premières questions ont un coefficient de 1 ;
+- le coefficient augmente progressivement jusqu'à 2 au fil des questions de la fenêtre ;
+- au-delà de 80 questions, le calcul utilise une fenêtre glissante de 80 questions ;
+- l'historique complet doit être conservé : seule la fenêtre utilisée pour le calcul évolue.
+
+Le but est de ne pas laisser les toutes premières difficultés pénaliser indéfiniment l'élève, tout en conservant la trace de son parcours.
+
+**Formule exacte à confirmer :** une progression linéaire du coefficient a été évoquée, mais la formule mathématique précise n'a pas été explicitement validée. Claude ne doit pas choisir seul une formule définitive. Il doit comparer la règle validée avec le stockage actuel et présenter la formule qu'il propose.
+
+### 5.5. Niveaux 7 à 9 : les problèmes doivent être traités comme des blocs
+
+Les niveaux 7 à 9 sont des problèmes composés de plusieurs questions.
+
+Les décisions et préférences exprimées :
+- un problème partiellement répondu ne doit pas être assimilé à un problème entièrement traité ;
+- l'utilisateur a indiqué préférer que toutes les questions d'un problème soient traitées, plutôt qu'un seuil partiel de 50 % ;
+- le seuil de réussite de 80 % doit être calculé sur la somme des questions des problèmes retenus.
+
+**Nombre minimal de problèmes : point non définitivement tranché.** Un minimum de cinq problèmes, voire davantage, a été évoqué. Six problèmes ont été proposés ensuite et sont utilisés dans le code actuel, mais la validation finale explicite du chiffre six n'a pas été retrouvée. Ne pas présenter six comme une décision définitivement validée.
+
+Repères de structure de la banque actuellement validés :
+- niveau 7 : 4 questions par problème ;
+- niveaux 8 et 9 : 5 questions par problème.
+
+À titre de conséquence, six problèmes complets représentent 24 questions au niveau 7 et 30 questions aux niveaux 8 et 9. Ce calcul ne transforme pas le seuil de six problèmes en décision validée.
+
+### 5.6. Pas de passage automatique
+
+Le conseil doit rester une aide à la décision :
+- résultats insuffisants ou échantillon trop faible : poursuivre au niveau actuel ;
+- résultats permettant d'envisager la suite : proposer le niveau supérieur, sans imposer le changement ;
+- niveau 9 : ne jamais proposer un niveau 10 ; indiquer que l'élève a atteint le dernier niveau prévu et peut continuer à consolider.
+
+Les seuils détaillés « moins de 60 % » et « de 60 à 79 % » ont été évoqués dans des propositions, mais leur validation explicite n'est pas établie ici. Ne pas inventer deux règles de décision distinctes. Le seuil validé est 80 % pour envisager le niveau supérieur.
+
+## 6. Analyse des difficultés et entraînement ciblé
+
+### 6.1. Tableau de bilan
+
+**Règles validées :**
+- le tableau de bilan est affiché automatiquement dans « Mes séries » ;
+- il concerne les niveaux 1 à 9 ;
+- il repose sur les premières réponses évaluées sans consultation préalable de la correction ;
+- il permet de repérer les erreurs et les difficultés, sans confondre une erreur isolée avec une difficulté durable.
+
+Le tableau visuel utilise les symboles :
+- ✓ : réponse correcte ;
+- × : réponse incorrecte ;
+- — : champ absent ou non affichable.
+
+Les colonnes C1, C2, etc. représentent les champs de réponse et pas nécessairement des questions pédagogiques distinctes. La pagination du tableau est uniquement visuelle : elle ne doit pas modifier le calcul du diagnostic.
+
+### 6.2. Analyse adaptée au niveau
+
+Le code actuel distingue :
+
+- **Niveaux 1 à 6 :** analyse des compétences et des notions lorsque les métadonnées sont disponibles.
+- **Niveaux 7 à 9 :** analyse des étapes du problème : début, étapes intermédiaires et résolution finale.
+
+La résolution finale est une étape importante. Elle doit pouvoir être examinée séparément des étapes précédentes.
+
+Cette analyse doit s'appuyer sur les numéros de questions et les compétences explicitement renseignés dans les données. Si ces métadonnées manquent ou ne sont pas fiables, il faut signaler que l'analyse détaillée est incomplète plutôt que deviner.
+
+### 6.3. Difficulté répétée et bouton d'entraînement ciblé
+
+**Règle validée :** le bouton d'entraînement ciblé ne doit apparaître que lorsqu'une difficulté répétée est réellement détectée. S'il n'y a pas de difficulté répétée, l'absence du bouton est normale.
+
+L'utilisateur a validé l'option C : un entraînement ciblé suivi d'une nouvelle évaluation, avec un tableau des erreurs dans « Mes séries ».
+
+### 6.4. Fonctionnement actuellement codé
+
+Le code actuel :
+- examine au maximum les 12 exercices les plus récents pour repérer les difficultés ;
+- ne retient une difficulté que si elle repose sur au moins 5 observations, avec au moins 3 erreurs et un taux d'erreur d'au moins 50 % ;
+- recherche des difficultés par compétence ou notion aux niveaux 1 à 6 ;
+- recherche des difficultés par compétence et par étape aux niveaux 7 à 9 ;
+- peut afficher un signal de vigilance spécifique sur la résolution finale.
+
+Ces seuils précis (12, 5, 3 et 50 %) sont constatés dans le code. Leur validation individuelle par l'utilisateur n'est pas établie dans les échanges retrouvés. Claude doit donc les classer comme règles d'implémentation à confirmer, et non comme décisions utilisateur certaines.
+
+### 6.5. Exercices ciblés actuellement disponibles
+
+Le code actuel peut générer trois exercices distincts, du même modèle et du même niveau que l'exercice où la difficulté a été détectée. Ils sont enregistrés dans une nouvelle série et identifiés comme entraînement ciblé.
+
+La génération automatique est actuellement limitée au chapitre « 1. Opérations » et aux modèles compatibles. Pour les autres cas, l'application indique qu'un entraînement automatique n'est pas encore disponible et invite l'élève à créer une série au même niveau.
+
+Principes à préserver :
+- ne pas proposer un exercice plus difficile pour corriger une difficulté ;
+- conserver le même niveau ;
+- ne pas écraser les résultats antérieurs ;
+- enregistrer les nouvelles vérifications pour pouvoir mesurer les progrès.
+
+Le nombre exact de trois exercices et les modalités de comparaison avant/après sont présents dans le code actuel ; ils ne doivent pas être présentés comme une validation utilisateur indépendante sans vérification complémentaire.
+
+## 7. Conservation des données, séries et historique
+
+### 7.1. Suppression d'une série
+
+**Règle validée :** lorsqu'une série est supprimée, ses résultats de diagnostic et ses statistiques doivent également disparaître du bilan de l'élève.
+
+Aucun événement orphelin associé à une série supprimée ne doit continuer à influencer les indicateurs ou les conseils.
+
+Le code actuel filtre les événements diagnostiques en les reliant aux séries encore enregistrées. Claude doit vérifier que le comportement de suppression et le stockage en base correspondent bien à la règle validée.
+
+### 7.2. Séries anciennes
+
+Les anciennes séries doivent être conservées. Il ne faut pas reconstruire artificiellement un diagnostic autonome à partir de réponses actuelles lorsque l'on ne sait pas si une correction avait été consultée avant la réponse.
+
+Les données historiques disponibles doivent rester conservées, mais une tentative ancienne sans événement fiable de première vérification ne doit pas être transformée rétroactivement en réussite autonome.
+
+### 7.3. Exercices similaires et variantes
+
+Les variantes similaires (par exemple 2a, 2b) ne doivent pas gonfler artificiellement le nombre d'exercices ou le score du bilan. Elles servent à s'entraîner et restent au même niveau ; elles ne constituent pas une autorisation de proposer directement un niveau plus difficile.
+
+## 8. Écarts entre les règles validées et le code actuel
+
+Les points suivants ressortent de la comparaison avec la branche `main` examinée le 3 décembre 2026.
+
+| Sujet | Règle ou décision retrouvée | Code actuellement constaté |
+|---|---|---|
+| Indicateur d'activité | Une réponse non vide suffit ; ce n'est pas une mesure de maîtrise. | Conforme : au moins un champ renseigné compte l'exercice. |
+| Réussite autonome | Première vérification complète sans correction préalable. | Premier événement immuable ; les corrections et vérifications incomplètes sont exclues. Vérifier le cas d'une première vérification incomplète suivie d'une vérification complète. |
+| Unité statistique | Compter les questions évaluées, pas les séries. | Le tableau regroupe les champs en questions pédagogiques lorsque les métadonnées le permettent. |
+| Minimum de données | Moins de 20 questions : pas de conclusion ; à partir de 20 : diagnostic possible. | Niveaux 7–9 : au moins 20 questions et 6 problèmes entièrement renseignés. Niveaux 1–6 : seuil de 10 questions. |
+| Seuil de passage | 80 % pour envisager le niveau supérieur. | 80 % non pondéré dans l'analyse actuelle. |
+| Pondération | 20 premières questions ×1, coefficient croissant jusqu'à ×2 sur 80 questions ; fenêtre glissante ensuite ; historique conservé. | Cette pondération n'apparaît pas dans `mathicap_adaptatif.py` : le taux est calculé sur l'ensemble des questions retenues, sans fenêtre glissante de 80. |
+| Niveaux 7–9 | Problème traité comme un bloc ; problème partiel à ne pas considérer comme complet. Minimum exact à confirmer. | Le code exige 6 problèmes entièrement renseignés et 20 questions. Le chiffre 6 n'est pas confirmé comme validation finale. |
+| Difficultés répétées | Le bouton ciblé apparaît seulement si une difficulté répétée est détectée. | Détection sur 12 exercices récents, minimum 5 observations, 3 erreurs et au moins 50 % d'erreurs. |
+| Résolution finale | Étape importante à analyser. | Alerte de vigilance si au moins 6 résolutions finales sont disponibles et si le taux est inférieur à 75 % ; ce signal ne bloque pas à lui seul le passage. |
+| Réponses rédigées | Non évaluées automatiquement. | Exclues du score automatique ; elles peuvent placer le conseil sous réserve de vérification. |
+
+### 8.1. Points à ne pas laisser passer
+
+1. **Pondération absente :** le calcul actuellement codé ne respecte pas encore la règle validée de pondération sur 80 questions.
+2. **Seuil de 20 questions :** le code applique actuellement 10 questions aux niveaux 1 à 6, alors que le seuil retrouvé comme validé est de 20 questions pour établir un diagnostic.
+3. **Six problèmes :** le code exige six problèmes complets aux niveaux 7 à 9, mais le choix final entre cinq et six n'est pas établi.
+4. **Première vérification incomplète :** vérifier si le verrouillage du premier événement est trop strict par rapport à la règle de première vérification complète.
+5. **Difficulté répétée :** distinguer la règle validée (ne pas proposer d'entraînement ciblé sans difficulté répétée) des seuils numériques actuellement présents dans le code.
+6. **Réponses rédigées :** ne pas les noter automatiquement ; clarifier leur rôle exact dans le décompte d'un problème complet.
+7. **Entraînement ciblé :** vérifier si les trois exercices générés doivent entrer dans le score général de progression ou être analysés séparément. Le code les identifie et calcule des résultats avant/après, mais le score général actuel inclut les exercices enregistrés.
+
+## 9. Consignes précises à Claude
+
+Avant toute modification, effectuer un audit comparatif et remettre un rapport structuré avec quatre parties.
+
+### A. Règles validées et respectées
+Lister les règles ci-dessus que le code applique correctement, avec les fichiers et fonctions concernés.
+
+### B. Écarts entre les décisions et le code
+Pour chaque écart :
+- expliquer la règle attendue ;
+- indiquer le comportement réel du code ;
+- donner un exemple concret ;
+- préciser le risque pédagogique ;
+- proposer une correction, sans l'appliquer.
+
+### C. Points encore à confirmer
+Ne pas trancher seul les sujets signalés comme non définitifs, notamment :
+- formule mathématique exacte de pondération ;
+- nombre minimal de problèmes complets aux niveaux 7 à 9 ;
+- traitement d'une première vérification incomplète suivie d'une vérification complète ;
+- rôle des réponses rédigées dans le décompte d'un problème complet ;
+- inclusion ou séparation des exercices ciblés dans le score global ;
+- critères numériques précis de difficulté répétée et de vigilance sur la résolution finale.
+
+### D. Plan de correction proposé
+Présenter un plan cohérent, les fichiers concernés, les risques de régression et les tests nécessaires.
+
+**Ne modifier aucun code avant validation des écarts et des décisions qui restent ouvertes.** Ne pas recalculer ni réécrire l'historique des élèves. Ne pas modifier la banque d'exercices dans le cadre de cet audit.
+
+## 10. Fichiers du dépôt à examiner
+
+Les fichiers suivants ont été consultés sur la branche `main` le 3 décembre 2026 :
+
+- [app.py](https://github.com/adjedidi71-tech/mon-prof-de-maths/blob/main/app.py) — affichage de « Ma progression », calcul de « Exercices travaillés », filtres et affichage du conseil.
+- [mathicap_diagnostic.py](https://github.com/adjedidi71-tech/mon-prof-de-maths/blob/main/mathicap_diagnostic.py) — premier événement, première vérification, exclusions et enregistrement du diagnostic.
+- [mathicap_saisie.py](https://github.com/adjedidi71-tech/mon-prof-de-maths/blob/main/mathicap_saisie.py) — distinction entre saisie vide, valide et invalide ; calcul des bilans de champs.
+- [mathicap_tableau_bilan.py](https://github.com/adjedidi71-tech/mon-prof-de-maths/blob/main/mathicap_tableau_bilan.py) — tableau de bilan, filtrage des événements, résultats par exercice et présentation du diagnostic.
+- [mathicap_adaptatif.py](https://github.com/adjedidi71-tech/mon-prof-de-maths/blob/main/mathicap_adaptatif.py) — regroupement des questions, analyse des difficultés et conseils de progression.
+
+**Conclusion :** la séparation entre activité et réussite autonome, le comptage par questions, le seuil de 20 questions, le seuil de 80 % et la pondération de la récence sont des éléments essentiels à préserver. Le code actuel comporte déjà une partie du dispositif adaptatif, mais plusieurs écarts et décisions non tranchées doivent être clarifiés avant toute évolution.
