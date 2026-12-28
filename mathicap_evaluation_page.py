@@ -293,7 +293,7 @@ def _cle(ligne, question, champ):
     return f"mc_eval_{ligne['id']}_{st.session_state[_VISITE]}_{question['exercice']}_{champ['id']}"
 
 
-def _case(ligne, question, champ):
+def _case(ligne, question, champ, signaler_oubli):
     cle = _cle(ligne, question, champ)
     if cle not in st.session_state:
         st.session_state[cle] = ev.saisies_de(
@@ -305,6 +305,10 @@ def _case(ligne, question, champ):
         label_visibility="visible" if champ.get("jumelle") else "collapsed",
         autocomplete="off", on_change=_enregistrer)
     statut, _, motif = analyser_saisie(st.session_state.get(cle), unite)
+    if statut == "invalide" or (
+            signaler_oubli and not str(st.session_state.get(cle) or "").strip()):
+        st.html(f'<style>.st-key-{cle} [data-testid="stTextInputRootElement"]'
+                "{border:2px solid #d92d20!important}</style>")
     if statut == "invalide":
         st.caption("✏️ " + message_saisie_invalide(champ, motif))
 
@@ -323,12 +327,8 @@ def _passer():
     _afficher_erreur()
     vides, illisibles = ev.questions_a_signaler(ligne["exercices"], reponses)
     # Une réponse illisible se voit tout de suite, un oubli au moment de rendre.
-    signalees = dict.fromkeys(illisibles, "")
-    if st.session_state.get(_SIGNALER) == ligne["id"]:
-        signalees.update(dict.fromkeys(vides, "⚠️ Il manque une réponse ici."))
-    if signalees:
-        st.html("<style>" + ",".join(f".st-key-mc_eval_question_{n}" for n in signalees)
-                + "{border:2px solid #d92d20!important;background:#fff5f4!important}</style>")
+    # Seule la case concernée est entourée (demande d'Amor du 28/12).
+    signaler_oublis = st.session_state.get(_SIGNALER) == ligne["id"]
     titre = None
     probleme = 0
     for question in ev.questions(ligne["exercices"]):
@@ -345,14 +345,14 @@ def _passer():
                     + f'<div class="mc-eval-enonce"><b>{question["numero"]}.</b> '
                     + escape(question["enonce"]) + "</div>")
             if len(question["champs"]) == 1:
-                _case(ligne, question, question["champs"][0])
+                _case(ligne, question, question["champs"][0], signaler_oublis)
             else:
                 for colonne, champ in zip(st.columns(len(question["champs"]), gap="small"),
                                           question["champs"]):
                     with colonne:
-                        _case(ligne, question, champ)
-            if signalees.get(question["numero"]):
-                st.html(f'<div class="mc-eval-manque">{signalees[question["numero"]]}</div>')
+                        _case(ligne, question, champ, signaler_oublis)
+            if signaler_oublis and question["numero"] in vides:
+                st.html('<div class="mc-eval-manque">⚠️ Il manque une réponse ici.</div>')
 
     if not st.session_state.get(_CONFIRMER):
         if st.button("Rendre mon évaluation", key="mc_eval_principal_rendre", type="primary"):
@@ -365,7 +365,7 @@ def _passer():
                   ("Question sans réponse complète", "Questions sans réponse complète", vides),
                   ("Réponse illisible", "Réponses illisibles", illisibles)) if numeros]
     if restes:
-        st.error("\n\n".join(restes + ["Ces questions sont encadrées en rouge. "
+        st.error("\n\n".join(restes + ["Ces cases sont entourées en rouge. "
                                        "Si tu rends maintenant, elles comptent zéro."]), width=850)
     st.warning("Après avoir rendu, tu ne pourras plus modifier tes réponses.", width=850)
     if st.button("Oui, je rends mon évaluation", key="mc_eval_principal_oui", type="primary"):
