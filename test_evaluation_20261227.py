@@ -149,6 +149,21 @@ class TestSeparationDesSeries(unittest.TestCase):
         self.assertEqual(page.count(".update({"), 2)
         self.assertIn('"reponses": ev.trace_supprimee(', page)
 
+    def test_sans_limite_seulement_sur_l_application_de_test(self):
+        import ast
+        from types import SimpleNamespace as NS
+        from urllib.parse import urlsplit
+        page = (RACINE / "mathicap_evaluation_page.py").read_text(encoding="utf-8")
+        fonctions = [n for n in ast.parse(page).body if isinstance(n, ast.FunctionDef)
+                     and n.name == "_application_de_test"]
+        adresse = re.search(r'HOTE_DE_TEST = "(.+)"', page)[1]
+        for url, attendu in (("https://mathicap-test-pr2.streamlit.app/", True),
+                             ("https://mon-prof-de-maths.streamlit.app/?x=mathicap-test", False),
+                             (None, False)):
+            espace = {"st": NS(context=NS(url=url)), "urlsplit": urlsplit, "HOTE_DE_TEST": adresse}
+            exec(compile(ast.Module(fonctions, []), "page", "exec"), espace)
+            self.assertEqual(espace["_application_de_test"](), attendu, url)
+
     def test_page_branchee(self):
         accueil = (RACINE / "mathicap_accueil.py").read_text(encoding="utf-8")
         self.assertIn('"Évaluations": "evaluations"', accueil)

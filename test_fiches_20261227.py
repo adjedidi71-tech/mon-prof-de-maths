@@ -16,6 +16,8 @@ def constante(fichier, nom):
 
 
 NOTIONS = constante("mathicap_fiches.py", "NOTIONS_FICHE")
+# Manuel Nathan 5e, p. 20 (demande d'Amor, 28/12/2026).
+PROPRIETE = ["k × (a + b) = k × a + k × b", "k × (a − b) = k × a − k × b"]
 CALCUL = re.compile(r"[\d(\[][\d,\s()\[\]×÷+−=]*")
 
 
@@ -60,11 +62,13 @@ class TestFiche(unittest.TestCase):
                         self.assertEqual(valeur(question), valeur(membre), question)
         self.assertEqual(verifiees, 8)
 
-    def test_courte_et_sans_lettres(self):
+    def test_courte_et_lettres_seulement_pour_la_distributivite(self):
         self.assertEqual(sum(len(n["cartes"]) for n in NOTIONS), 17)
         for n in NOTIONS:
             self.assertLessEqual(len(n["lignes"]), 7)
-            self.assertNotRegex(str(n["lignes"]), r"\b[abkqr] ?[×=+]")
+            lettres = [l[2] for l in n["lignes"] if re.search(r"\b[abkqr] ?[×=+−]", l[2])]
+            self.assertEqual(lettres, PROPRIETE if n["id"] == "distributivite" else [])
+            self.assertNotRegex(str([l[:2] for l in n["lignes"]]), r"\b[abkqr] ?[×=+]")
 
     def test_page_branchee(self):
         accueil = (RACINE / "mathicap_accueil.py").read_text(encoding="utf-8")
