@@ -93,6 +93,8 @@ NOTIONS_FICHE = [
             ("Développer", "", "3 × (4 + 2) = 3 × 4 + 3 × 2 = 18"),
             ("Factoriser", "", "7 × 6 + 7 × 4 = 7 × (6 + 4) = 70"),
             ("Calculer vite", "", "7 × 19 = 7 × 20 − 7 × 1 = 133"),
+            ("Pour tous les nombres k, a et b", "", "k × (a + b) = k × a + k × b"),
+            ("", "", "k × (a − b) = k × a − k × b"),
         ],
         "attention": "je multiplie les deux nombres de la parenthèse.",
         "cartes": [

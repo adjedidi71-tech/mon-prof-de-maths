@@ -36,6 +36,28 @@ class TestCours(AvecQCM):
         for nom in ("Addition", "Soustraction", "Multiplication"):
             self.assertGreater(self.source.index(f"**{nom}, case par case :**"), repli)
 
+    def test_a_retenir_exemples_justes_et_lettres_pour_la_distributivite(self):
+        # Amor, 28/12 : exemples chiffrés, puis k, a et b pour la seule
+        # distributivité, comme dans le manuel Nathan (p. 20).
+        propriete = ["k × (a + b) = k × a + k × b", "k × (a − b) = k × a − k × b"]
+        def valeur(texte):
+            texte = texte.translate(str.maketrans({"×": "*", "÷": "/", "−": "-", ",": "."}))
+            return eval(texte, {"__builtins__": {}})
+        nombre = r"\(?\d+(?:,\d+)?\)?"
+        suite = rf"{nombre}(?: [+−×÷] \(?{nombre})*"
+        verifiees = 0
+        for notion, note in self.qcm.NOTES_SIMPLES.items():
+            lettres = [l for l in note.split("\n") if re.search(r"\b[a-z] ?[=×+÷−]|\bk\(", l)]
+            self.assertEqual(lettres, propriete if notion == "distributivite" else [])
+            self.assertIn("xemple", note, notion)
+            for chaine in re.findall(rf"{suite}(?: = {suite})+", note):
+                valeurs = [valeur(m) for m in chaine.split(" = ")]
+                for v in valeurs[1:]:
+                    self.assertAlmostEqual(v, valeurs[0], msg=chaine)
+                verifiees += 1
+        self.assertGreaterEqual(verifiees, 8)
+        self.assertFalse([l["id"] for l in self.qcm.LESSONS if "retenir" in l])
+
     def test_questions_sur_le_critere_de_4(self):
         def par4(texte):
             return int(re.search(r"\d+", texte)[0]) % 4 == 0
