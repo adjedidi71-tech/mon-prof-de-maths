@@ -7,6 +7,7 @@ enregistrée dès que l'élève quitte la case.
 
 from datetime import datetime, timezone
 from html import escape
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import streamlit as st
@@ -17,6 +18,7 @@ from mathicap_qcm_resultats import _client_prive, _compte_valide
 from mathicap_saisie import INVALIDE, JUSTE, MANQUANT, analyser_saisie, message_saisie_invalide
 
 TABLE = "series_exercices"
+HOTE_DE_TEST = "mathicap-test"
 _COLONNES = "id, exercices, reponses, created_at"
 _EN_COURS = "_mc_evaluation_en_cours"
 _OUVERTE = "_mc_evaluation_ouverte"
@@ -177,6 +179,16 @@ def _supprimer(ids):
         st.session_state[_ERREUR] = "Suppression impossible pour le moment. Réessaie."
 
 
+def _application_de_test():
+    """L'application de test d'Amor est sans limite, pour essayer plusieurs
+    évaluations le même jour (demande du 28/12). Celle des élèves la garde."""
+    return (urlsplit(st.context.url or "").hostname or "").startswith(HOTE_DE_TEST)
+
+
+def _essai_disponible(liste_reponses):
+    return _application_de_test() or ev.essai_disponible(liste_reponses)
+
+
 def _commencer():
     try:
         client, eleve = _acces()
@@ -189,7 +201,7 @@ def _commencer():
             .order("created_at", desc=True).limit(20).execute().data or [])]
         # Déjà commencée (double clic, autre onglet) ou essai du jour utilisé :
         # la page affiche la bonne suite.
-        if not all(map(ev.est_rendue, passees)) or not ev.essai_disponible(passees):
+        if not all(map(ev.est_rendue, passees)) or not _essai_disponible(passees):
             return
         anciennes = (client.table(TABLE).select("exercices").eq("eleve_id", eleve)
                      .order("created_at", desc=True).limit(150).execute().data or [])
@@ -462,7 +474,8 @@ def _confirmer_suppression(ids):
                if len(ids) == 1 else
                f"Ces {len(ids)} évaluations, leurs notes et leurs corrections seront "
                "définitivement supprimées.")
-    st.caption("Supprimer ne donne pas de nouvel essai aujourd'hui.")
+    if not _application_de_test():
+        st.caption("Supprimer ne donne pas de nouvel essai aujourd'hui.")
     if st.button("Oui, supprimer définitivement", key="mc_eval_supprimer_oui"):
         _annuler_suppression()
         _supprimer(ids)
@@ -510,7 +523,10 @@ def afficher_evaluations(aller_vers):
         <li>Le temps continue même si tu quittes la page.</li>
         <li>La correction s'affiche quand tu as rendu ton évaluation.</li>
         <li>Tu peux passer une évaluation par jour.</li></ul></div>''')
-    if ev.essai_disponible([e["reponses"] for e in evaluations]):
+    if _application_de_test():
+        st.info("Application de test : évaluations sans limite. "
+                "Dans l'application des élèves : une par jour.", width=850)
+    if _essai_disponible([e["reponses"] for e in evaluations]):
         st.caption("Prépare une feuille et un crayon, puis commence quand tu es prêt.")
         st.button("Refaire une évaluation" if rendues else "Commencer l'évaluation",
                   key="mc_eval_principal_commencer", type="primary", on_click=_commencer)
