@@ -1220,7 +1220,8 @@ def div_n6_p3():
     prix_kg = random.randint(18, 48) * 10           # centimes, multiple de 10
     masse = random.choice([15, 20, 25, 30, 35, 40, 45])   # dixièmes de kg
     sac = prix_kg * masse // 10
-    m2 = random.randint(3, 6)
+    # Jamais la masse du sac : son prix est déjà donné dans l'énoncé.
+    m2 = random.choice([m for m in range(3, 7) if m * 10 != masse])
     p2 = prix_kg * m2
     m3 = random.choice([5, 15, 25])                 # dixièmes de kg
     p3 = prix_kg * m3 // 10

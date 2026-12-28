@@ -6,6 +6,7 @@ import types
 import unittest
 from collections import Counter
 
+from mathicap_evaluation import SANS_EVALUATION
 import banque_n1_n6 as b
 import banque_n2_competences as b2
 
@@ -35,10 +36,11 @@ class TestComptesApp(unittest.TestCase):
     def fonction(self, lignes, eleve="e1"):
         arbre = ast.parse(open("app.py", encoding="utf-8").read())
         requete = types.SimpleNamespace()
-        for nom in ("select", "eq", "order", "limit"):
+        for nom in ("select", "eq", "is_", "order", "limit"):
             setattr(requete, nom, lambda *a, **k: requete)
         requete.execute = lambda: types.SimpleNamespace(data=lignes)
-        ns = {"st": types.SimpleNamespace(session_state={"eleve_id": eleve}),
+        ns = {"_MC_SANS_EVALUATION": SANS_EVALUATION,
+              "st": types.SimpleNamespace(session_state={"eleve_id": eleve}),
               "supabase_privee": types.SimpleNamespace(table=lambda nom: requete)}
         for n in arbre.body:
             if isinstance(n, ast.FunctionDef) and n.name == "_mc_comptes_tirage_ch1":

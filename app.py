@@ -25,6 +25,8 @@ import banque_n1_n6 as _mc_banque_n1_n6
 import banque_n1_competences as _mc_banque_n1_competences
 import banque_n2_competences as _mc_banque_n2_competences
 import mathicap_defi as _mc_defi
+from mathicap_evaluation import SANS_EVALUATION as _MC_SANS_EVALUATION
+from mathicap_evaluation_page import rattraper_reponses as _mc_rattraper_evaluation
 import mathicap_melange as _mc_melange
 import mathicap_problemes as _mc_problemes
 from copy import deepcopy
@@ -101,6 +103,7 @@ def _mc_historique_defis():
             supabase_privee.table("series_exercices")
             .select("code_reprise, exercices, reponses, created_at")
             .eq("eleve_id", eleve_id)
+            .is_(_MC_SANS_EVALUATION, "null")
             .order("created_at", desc=True)
             .limit(300)
             .execute()
@@ -1788,6 +1791,7 @@ st.markdown("""
 .st-key-mc_qcm_suivante button,
 .st-key-mc_qcm_revoir button,
 .st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button,
+[class*="st-key-mc_eval_principal_"] button,
 .st-key-mc_cours_vers_qcm button,
 .st-key-mathicap_commencer button,
 [class*="st-key-mc_parcours_bouton_"] button,
@@ -1807,6 +1811,7 @@ st.markdown("""
 .st-key-mc_qcm_suivante button:hover,
 .st-key-mc_qcm_revoir button:hover,
 .st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button:hover,
+[class*="st-key-mc_eval_principal_"] button:hover,
 .st-key-mc_cours_vers_qcm button:hover,
 .st-key-mathicap_commencer button:hover,
 [class*="st-key-mc_parcours_bouton_"] button:hover,
@@ -1819,6 +1824,7 @@ st.markdown("""
 .st-key-mc_qcm_suivante button p,
 .st-key-mc_qcm_revoir button p,
 .st-key-mc_micro_activite [data-testid="stFormSubmitButton"] button p,
+[class*="st-key-mc_eval_principal_"] button p,
 .st-key-mc_cours_vers_qcm button p,
 .st-key-mathicap_commencer button p,
 [class*="st-key-mc_parcours_bouton_"] button p,
@@ -1827,6 +1833,7 @@ st.markdown("""
 }
 /* « Notion suivante » (cours) et « Reprendre » (accueil) : boutons à contour. */
 .st-key-mathicap_reprendre button,
+[class*="st-key-mc_eval_second_"] button,
 .st-key-mathicap_voir_parcours button,
 .st-key-mc_cours_suivante button {
     background: #ffffff !important;
@@ -1844,6 +1851,7 @@ st.markdown("""
     min-height: 48px !important;
 }
 .st-key-mathicap_reprendre button:hover,
+[class*="st-key-mc_eval_second_"] button:hover,
 .st-key-mathicap_voir_parcours button:hover,
 .st-key-mc_cours_suivante button:hover {
     background: #eef4ff !important;
@@ -4107,6 +4115,11 @@ if recherche_active:
 
 _mc_nav_entete_ms = round((time.perf_counter() - _mc_nav_debut) * 1000)
 
+# Avant toute page : la dernière case d'une évaluation peut avoir été quittée
+# en cliquant dans le menu, sans que son enregistrement ait eu le temps de finir.
+if est_connecte:
+    _mc_rattraper_evaluation()
+
 if est_connecte and st.query_params.get("vue") == "profil":
 
     st.html("""<style>
@@ -4508,6 +4521,7 @@ if est_connecte and st.query_params.get("vue") == "profil":
             # Les memes colonnes que la liste « Mes series » : un seul chargement.
             .select("id, code_reprise, exercices, reponses, progression, created_at")
             .eq("eleve_id", identifiant_eleve)
+            .is_(_MC_SANS_EVALUATION, "null")
             .order("created_at", desc=True)
             .execute()
         )
@@ -4774,6 +4788,8 @@ if est_connecte and st.query_params.get("vue") == "profil":
     from mathicap_qcm_resultats import afficher_progression_qcm
     _mc_nav_qcm_debut = time.perf_counter()
     afficher_progression_qcm()
+    from mathicap_evaluation_page import afficher_evaluations_profil
+    afficher_evaluations_profil()
     _mc_nav_qcm_ms = round((time.perf_counter() - _mc_nav_qcm_debut) * 1000)
 
     if _mc_nav_mesure:
@@ -4948,7 +4964,7 @@ if vue_icone == "notifications":
 _vue_mathicap = st.query_params.get("vue")
 _page_depuis_url = {
     "series": "Mes séries", "exercices": "Exercices", "cours": "Cours", "qcm": "QCM",
-    "fiches": "Fiches de révision",
+    "fiches": "Fiches de révision", "evaluations": "Évaluations",
 }.get(_vue_mathicap)
 if _page_depuis_url:
     st.session_state["mathicap_page"] = _page_depuis_url
@@ -4992,6 +5008,7 @@ def _mathicap_donnees_tableau_bord(identifiant):
         supabase_privee.table("series_exercices")
         .select("id, exercices, reponses")
         .eq("eleve_id", identifiant)
+        .is_(_MC_SANS_EVALUATION, "null")
         .execute()
     )
     series = reponse.data or []
@@ -5322,6 +5339,7 @@ def recuperer_exercices_eleve(eleve_id):
         supabase_privee.table("series_exercices")
         .select("id, code_reprise, exercices, reponses, progression, created_at")
         .eq("eleve_id", eleve_id)
+        .is_(_MC_SANS_EVALUATION, "null")
         .order("created_at", desc=True)
         .execute()
     )
@@ -5451,6 +5469,7 @@ if (page_mathicap == "Exercices" and st.session_state.get("eleve_id")
                     supabase_privee.table("series_exercices")
                     .select("id, code_reprise, exercices, reponses, progression")
                     .eq("eleve_id", st.session_state["eleve_id"])
+                    .is_(_MC_SANS_EVALUATION, "null")
                     .eq("id", int(identifiant))
                     .limit(1).execute()
                 )
@@ -5684,6 +5703,7 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                     resultat = (supabase_privee.table("series_exercices")
                         .select("id, code_reprise, exercices, reponses, progression")
                         .eq("eleve_id", eleve_courant)
+                        .is_(_MC_SANS_EVALUATION, "null")
                         .eq("id", int(id_cible))
                         .limit(1).execute())
                     enregistree = (resultat.data or [None])[0]
@@ -6025,6 +6045,8 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
                                         "eleve_id",
                                         st.session_state["eleve_id"]
                                     )
+                                    # « Toutes les séries » garde les évaluations.
+                                    .is_(_MC_SANS_EVALUATION, "null")
                                 )
 
                                 if mode == "selection":
@@ -6325,6 +6347,7 @@ def recuperer_serie(code):
         .select("code_reprise, exercices, reponses, progression")
         .eq("code_reprise", code.strip().upper())
         .eq("eleve_id", eleve_id)
+        .is_(_MC_SANS_EVALUATION, "null")
         .limit(1)
         .execute()
     )
@@ -6739,6 +6762,7 @@ def _mc_questions_vues_ch1(niveau):
             supabase_privee.table("series_exercices")
             .select("exercices")
             .eq("eleve_id", eleve_id)
+            .is_(_MC_SANS_EVALUATION, "null")
             .order("created_at", desc=True)
             .limit(300)
             .execute()
@@ -6771,6 +6795,7 @@ def _mc_comptes_tirage_ch1(niveau):
             supabase_privee.table("series_exercices")
             .select("exercices")
             .eq("eleve_id", eleve_id)
+            .is_(_MC_SANS_EVALUATION, "null")
             .order("created_at", desc=True)
             .limit(300)
             .execute()
@@ -6799,6 +6824,7 @@ def _mc_series_recentes():
     try:
         return (supabase_privee.table("series_exercices")
                 .select("exercices, reponses").eq("eleve_id", eleve_id)
+                .is_(_MC_SANS_EVALUATION, "null")
                 .order("created_at", desc=True).limit(300).execute().data or [])
     except Exception:
         return []
@@ -6815,6 +6841,7 @@ def _mc_comptes_notions_ch1(niveau):
             supabase_privee.table("series_exercices")
             .select("exercices, reponses")
             .eq("eleve_id", eleve_id)
+            .is_(_MC_SANS_EVALUATION, "null")
             .order("created_at", desc=True)
             .limit(300)
             .execute()
@@ -8385,6 +8412,7 @@ def _mathicap_historique_modeles_priorites(eleve_id, difficulte):
             supabase_privee.table("series_exercices")
             .select("exercices")
             .eq("eleve_id", eleve_id)
+            .is_(_MC_SANS_EVALUATION, "null")
             .order("created_at", desc=True)
             .limit(150)
             .execute()
@@ -8611,7 +8639,8 @@ def _mc_series_suffisent(niveau):
         from mathicap_adaptatif import analyser_bilan
         series = (supabase_privee.table("series_exercices")
                   .select("id, code_reprise, exercices, reponses, progression, created_at")
-                  .eq("eleve_id", eleve_id).order("created_at", desc=True)
+                  .eq("eleve_id", eleve_id)
+                  .is_(_MC_SANS_EVALUATION, "null").order("created_at", desc=True)
                   .execute().data or [])
         bilan = calculer_bilan([{"serie": s, "numero": None} for s in series],
                                charger_evenements(supabase_privee, eleve_id))
@@ -8637,6 +8666,7 @@ def _mc_defi_deja_fait_aujourdhui(niveau):
         supabase_privee.table("series_exercices")
         .select("exercices")
         .eq("eleve_id", st.session_state.get("eleve_id"))
+        .is_(_MC_SANS_EVALUATION, "null")
         .gte("created_at", debut.isoformat())
         .execute()
     )
