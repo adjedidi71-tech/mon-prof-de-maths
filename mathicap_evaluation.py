@@ -1,4 +1,4 @@
-"""Évaluation chronométrée du chapitre 1 : tirage, temps et notation.
+"""Évaluation chronométrée d'un chapitre : tirage, temps et notation.
 
 Règles validées par Amor le 27/12/2026 : 30 minutes, 20 questions d'un point
 (12 calculs de niveaux 2 à 5, puis 2 problèmes de niveau 6 à 4 questions),
@@ -19,8 +19,8 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import banque_n1_n6 as banque
+import mathicap_chapitres as chapitres
 import mathicap_defi as defi
-from mathicap_adaptatif import PARTIES_CHAPITRE_1
 from mathicap_saisie import INVALIDE, JUSTE, MANQUANT, statuts_questions
 
 DUREE_MINUTES = 30
@@ -36,31 +36,17 @@ SANS_EVALUATION = f"reponses->>{MARQUEUR}"
 NON_RENDUE = f"reponses->>{RENDUE}"
 PROBLEMES = "Problèmes"
 
-DECIMAUX, EUCLIDIENNE, DIVISION, PRIORITES, DISTRIBUTIVITE = PARTIES_CHAPITRE_1
-# Niveau de chaque calcul, du plus simple au plus difficile dans la notion.
-PLAN_CALCULS = (
-    (DECIMAUX, (2, 3, 4)),
-    (EUCLIDIENNE, (3, 4)),
-    (DIVISION, (3, 4)),
-    (PRIORITES, (2, 3, 5)),
-    (DISTRIBUTIVITE, (3, 5)),
-)
-NB_PROBLEMES = 2
-# Notion du cours et de la fiche à revoir pour chaque partie.
-COURS_DE_LA_PARTIE = {
-    DECIMAUX: "decimaux", EUCLIDIENNE: "euclidienne", DIVISION: "division_decimale",
-    PRIORITES: "priorites", DISTRIBUTIVITE: "distributivite",
-}
+CHAPITRE = chapitres.CHAPITRE_1
 _LIGNE_NUMEROTEE = re.compile(r"^\s*(\d+)\.\s+(.*)$")
 
 
 # --- Tirage -----------------------------------------------------------------
-def _calculs(deja_vues):
+def _calculs(deja_vues, fiche):
     morceaux = []
-    for partie, niveaux in PLAN_CALCULS:
+    for partie, niveaux in fiche.evaluation.calculs:
         for niveau in niveaux:
             def fabrique(p=partie, n=niveau):
-                return banque.generer(p, n, {})
+                return fiche.generer(p, n, {})
             choix = (defi._choisir(fabrique, 1, deja_vues, partie)
                      # Toutes les valeurs déjà posées : mieux vaut en revoir une.
                      or defi._choisir(fabrique, 1, set(), partie))
@@ -70,18 +56,19 @@ def _calculs(deja_vues):
     return morceaux
 
 
-def composer(deja_vues=None):
+def composer(deja_vues=None, chapitre=CHAPITRE):
     """[calculs, problème, problème] prêts à enregistrer, ou None."""
+    fiche = chapitres.CHAPITRES[chapitre]
     vues = set(deja_vues or ())
-    morceaux = _calculs(vues)
+    morceaux = _calculs(vues, fiche)
     if morceaux is None:
         return None
-    calculs = defi.assembler(morceaux, defi.CONSIGNE_N3_N5, None)
+    calculs = defi.assembler(morceaux, defi.CONSIGNE_N3_N5, None, chapitre)
     calculs["mathicap_partie"] = "Évaluation"
     calculs["id"] = "EVAL-CALCULS"
     problemes = [
-        banque.sans_repetition(lambda p=partie: banque.generer(p, 6, {}), vues)
-        for partie in random.sample(PARTIES_CHAPITRE_1, NB_PROBLEMES)
+        banque.sans_repetition(lambda p=partie: fiche.generer(p, 6, {}), vues)
+        for partie in random.sample(fiche.parties, fiche.evaluation.problemes)
     ]
     return [calculs, *problemes]
 
@@ -123,15 +110,20 @@ def nouveau_code():
 
 
 # --- Temps ------------------------------------------------------------------
-def nouvelles_reponses(maintenant=None):
+def nouvelles_reponses(maintenant=None, chapitre=CHAPITRE):
     """Contenu initial de `reponses` : l'heure de fin est fixée par le serveur."""
     debut = maintenant or datetime.now(timezone.utc)
-    return {MARQUEUR: {"debut": debut.isoformat(),
+    return {MARQUEUR: {"chapitre": chapitre, "debut": debut.isoformat(),
                        "fin": (debut + timedelta(minutes=DUREE_MINUTES)).isoformat()}}
 
 
 def est_evaluation(reponses):
     return isinstance(reponses, dict) and isinstance(reponses.get(MARQUEUR), dict)
+
+
+def chapitre_de(reponses):
+    """Les évaluations d'avant le 29/12/2026 sont toutes du chapitre 1."""
+    return reponses[MARQUEUR].get("chapitre", CHAPITRE)
 
 
 def est_rendue(reponses):
@@ -157,10 +149,11 @@ def est_du_jour(reponses, maintenant=None):
     return _jour(debut) == _jour(maintenant or datetime.now(timezone.utc))
 
 
-def essai_disponible(liste_reponses, maintenant=None):
-    """`liste_reponses` : celles de toutes les évaluations, supprimées comprises."""
+def essai_disponible(liste_reponses, maintenant=None, chapitre=CHAPITRE):
+    """Une évaluation par jour et par chapitre (choix d'Amor du 29/12/2026).
+    `liste_reponses` : celles de toutes les évaluations, supprimées comprises."""
     essais = sum(
-        est_du_jour(r, maintenant)
+        chapitre_de(r) == chapitre and est_du_jour(r, maintenant)
         and datetime.fromisoformat(r[MARQUEUR]["debut"]) >= LIMITE_DEPUIS
         for r in liste_reponses)
     return essais < PAR_JOUR

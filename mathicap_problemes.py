@@ -22,9 +22,10 @@ Seules les séries créées depuis ce lot suivent la règle 2 : chaque problème
 porte MARQUEUR_REGLE. Les anciennes séries ne sont pas recalculées.
 """
 
+import mathicap_chapitres as chapitres
 from mathicap_format import pourcentage as _pourcentage
 
-CHAPITRE = "1. Opérations"
+CHAPITRE = chapitres.CHAPITRE_1
 NIVEAUX = (6, 7, 8, 9)
 MARQUEUR_REGLE = "mathicap_premieres_reponses_n6_n9_v1"
 PROBLEMES_CONSEIL = {6: 5, 7: 4, 8: 4, 9: 4}
@@ -38,7 +39,7 @@ MODELES_RECENTS = 7  # les 4 derniers problèmes et une série de 3 ciblés
 def marquer_exercices(exercices):
     """Pose le marqueur sur les problèmes N6-N9 d'une NOUVELLE série."""
     for ex in exercices if isinstance(exercices, list) else []:
-        if (isinstance(ex, dict) and ex.get("mathicap_chapitre") == CHAPITRE
+        if (isinstance(ex, dict) and ex.get("mathicap_chapitre") in chapitres.CHAPITRES
                 and ex.get("mathicap_niveau") in NIVEAUX):
             ex[MARQUEUR_REGLE] = True
     return exercices
@@ -46,7 +47,7 @@ def marquer_exercices(exercices):
 
 def suit_la_regle(exercice):
     return (isinstance(exercice, dict) and exercice.get(MARQUEUR_REGLE) is True
-            and exercice.get("mathicap_chapitre") == CHAPITRE
+            and exercice.get("mathicap_chapitre") in chapitres.CHAPITRES
             and exercice.get("mathicap_niveau") in NIVEAUX)
 
 
@@ -133,7 +134,7 @@ def _travaille(reponse):
         for v in champs.values())
 
 
-def notions_a_tour_de_role(series, notions, nombre, melanger):
+def notions_a_tour_de_role(series, notions, nombre, melanger, chapitre=CHAPITRE):
     """`nombre` notions, de la moins récemment travaillée à la plus récente.
 
     `series` : séries de l'élève, de la plus récente à la plus ancienne. Une
@@ -149,7 +150,7 @@ def notions_a_tour_de_role(series, notions, nombre, melanger):
         exercices = exercices if isinstance(exercices, list) else []
         for numero in range(len(exercices), 0, -1):
             ex = exercices[numero - 1]
-            if (not isinstance(ex, dict) or ex.get("mathicap_chapitre") != CHAPITRE
+            if (not isinstance(ex, dict) or ex.get("mathicap_chapitre") != chapitre
                     or ex.get("mathicap_niveau") != 6
                     or not _travaille(reponses.get(str(numero)))):
                 continue
@@ -282,7 +283,7 @@ def _designation(d):
     return f"les questions « {d['label']} »"
 
 
-def explication_page(niveau):
+def explication_page(niveau, chapitre=CHAPITRE):
     """Texte de la page Exercices, sous « Générer mes exercices »."""
     if niveau not in NIVEAUX:
         return None
@@ -296,7 +297,8 @@ def explication_page(niveau):
              f"tes {nb} derniers problèmes, et la dernière question d'au moins "
              f"{nb - 1} d'entre eux")
     if niveau == 6:
-        regle += ". Travaille aussi les 5 notions du chapitre"
+        regle += (f". Travaille aussi les {len(chapitres.CHAPITRES[chapitre].parties)} "
+                  "notions du chapitre")
     return (debut + regle + ". Seule ta première réponse vérifiée compte. "
             "Termine un problème avant d'ouvrir sa correction : une case vide "
             "compte comme non réussie.")
@@ -370,7 +372,7 @@ def _conseil_a_consolider(g, bloquantes, surveiller):
     if surveiller:
         phrases.append(surveiller.strip())
     suite = "Continue au niveau 9" if n == 9 else f"Reste au niveau {n}"
-    if g.get("cible") and g["chapitre"] == CHAPITRE:
+    if g.get("cible") and g["chapitre"] in chapitres.CHAPITRES:
         suite += " et fais les 3 exercices ciblés."
     elif fin:
         suite += " et refais des problèmes, jusqu'à la dernière question."

@@ -92,7 +92,7 @@ class TestRotationN3N5(unittest.TestCase):
     def test_app_passe_le_sac(self):
         with open("app.py", encoding="utf-8") as f:
             app = f.read()
-        self.assertIn("_mc_banque_n1_n6.generer(\n            partie, niveau_referentiel, _mc_sac_tirage())", app)
+        self.assertIn("_mc_chapitres.CHAPITRES[chapitre].generer(\n            partie, niveau_referentiel, _mc_sac_tirage())", app)
         gen = fonctions_app("generer_exercice")["generer_exercice"]
         ex = gen("1. Opérations", b.PARTIE_PRIORITES, 3, "Mes automatismes")
         self.assertTrue(ex["id"].startswith("N3-PRI"))

@@ -21,6 +21,7 @@ from mathicap_saisie import (MESSAGE_FORMAT, INVALIDE, bilan_champs, lire_nombre
                              message_saisie_invalide, saisies_invalides,
                              statuts_champs)
 import banque_priorites as _mc_banque_priorites
+import mathicap_chapitres as _mc_chapitres
 import banque_n1_n6 as _mc_banque_n1_n6
 import banque_n1_competences as _mc_banque_n1_competences
 import banque_n2_competences as _mc_banque_n2_competences
@@ -91,11 +92,11 @@ def connexion_supabase_privee():
 supabase_privee = connexion_supabase_privee()
 
 
-def _mc_historique_defis():
-    """Historique Défis + entraînements de l'élève (lu dans Supabase, 60 s)."""
+def _mc_historiques_defis():
+    """{chapitre: Défis + entraînements de l'élève} (lu dans Supabase, 60 s)."""
     eleve_id = st.session_state.get("eleve_id")
     if not eleve_id:
-        return []
+        return {}
     memo = st.session_state.get("_mc_defi_historique_v1")
     if (isinstance(memo, dict) and memo.get("eleve_id") == eleve_id
             and time.monotonic() - memo.get("lu_a", -9999) < 60):
@@ -110,37 +111,41 @@ def _mc_historique_defis():
             .limit(300)
             .execute()
         )
-        histo = _mc_defi.historique(resultat.data or [])
+        histo = _mc_defi.historiques(resultat.data or [])
     except Exception:
-        return []
+        return {}
     st.session_state["_mc_defi_historique_v1"] = {
         "eleve_id": eleve_id, "lu_a": time.monotonic(), "histo": histo}
     return histo
 
 
-def _mc_obligations_defi(niveau, ratees):
+def _mc_historique_defis(chapitre):
+    return _mc_historiques_defis().get(chapitre, [])
+
+
+def _mc_obligations_defi(chapitre, niveau, ratees):
     """Notions ratées à deux Défis réussis (règle 1a 2a 3a du 22/12)."""
     if not ratees:
         return {"deux_fois": [], "restantes": []}
     from datetime import datetime, timezone
-    histo = _mc_historique_defis()
+    histo = _mc_historique_defis(chapitre)
     code = st.session_state.get("code_actuel")
     date = next((e["date"] for e in histo if e["type"] == "defi" and e.get("code") == code),
                 None) or datetime.now(timezone.utc).isoformat()
     return _mc_defi.obligations(histo, niveau, ratees, date)
 
 
-def _mc_etat_defi(niveau, courant=None):
+def _mc_etat_defi(chapitre, niveau, courant=None):
     """État du dernier Défi du niveau (rattrapé, 2e échec…), règles du 23/12.
     `courant` : résultat du Défi affiché, ajouté s'il n'est pas encore lu."""
     from datetime import datetime, timezone
-    histo = list(_mc_historique_defis())
+    histo = list(_mc_historique_defis(chapitre))
     if courant is not None:
         code = st.session_state.get("code_actuel")
         date = next((e["date"] for e in histo if e["type"] == "defi" and e.get("code") == code),
                     None) or datetime.now(timezone.utc).isoformat()
         histo = [e for e in histo if e.get("code") != code or e["type"] != "defi"]
-        histo.append({"type": "defi", "niveau": niveau, "date": date, "code": code,
+        histo.append({"type": "defi", "chapitre": chapitre, "niveau": niveau, "date": date, "code": code,
                       "reussi": courant["reussi"], "ratees": courant["ratees"],
                       "bonnes": courant["bonnes"], "total": courant["total"]})
         histo.sort(key=lambda e: e["date"])
@@ -3502,8 +3507,8 @@ def _mathicap_importer_avatar(identifiant, photo_jpeg):
 
 
 # Catalogue commun aux exercices et à la recherche, sans duplication.
-# Chapitres dont les exercices existent ; les autres sont annoncés « Bientôt ».
-CHAPITRES_DISPONIBLES = ("1. Opérations",)
+# Chapitres dont les exercices existent (fiches de mathicap_chapitres) ; les autres sont annoncés « Bientôt ».
+CHAPITRES_DISPONIBLES = _mc_chapitres.chapitres_ouverts(st.context.url)
 CHAPITRES_MATHICAP = {
     "1. Opérations": [
         "Addition, soustraction et multiplication de nombres décimaux",
@@ -4734,11 +4739,13 @@ if est_connecte and st.query_params.get("vue") == "profil":
             )
             try:
                 # Même règle « notion ratée à deux Défis » que Mes séries.
+                _mc_suivi_profil = _mc_defi.suivi_par_chapitre(
+                    _mc_historiques_defis()).get(_diag_chapitre, {})
                 _conseil_profil = _mc_defi.proposition_avec_obligations(
                     _groupes_profil[0], _conseil_profil,
-                    _mc_defi.obligations_par_niveau(_mc_historique_defis()))
+                    _mc_suivi_profil.get("obligations"))
                 # Défi rattrapé et 2e échec (23/12/2026), comme Mes séries.
-                _mc_etats_profil = _mc_defi.etats_par_niveau(_mc_historique_defis())
+                _mc_etats_profil = _mc_suivi_profil.get("etats")
                 _conseil_profil = _mc_defi.proposition_niveau(
                     _groupes_profil[0], _conseil_profil, _mc_etats_profil)
                 _interpretation_profil = _mc_defi.interpretation_niveau(
@@ -5089,17 +5096,20 @@ def _mathicap_migrer_reglage_vers_url(cle, ancien_parametre, options):
         st.query_params.pop(ancien_parametre)
 
 
-def _mc_proposer_dernier_niveau(categories):
+def _mc_proposer_dernier_niveau(categories, chapitre):
     """Niveau 1 pour un nouvel élève, puis celui de sa dernière série (Amor, 28/12/2026).
 
-    Une seule lecture par connexion. Un niveau déjà choisi (page ou adresse)
+    Chaque chapitre a son niveau (Amor, 29/12/2026) : changer de chapitre
+    propose le niveau 1, ou celui de la dernière série de ce chapitre. Une
+    lecture par connexion et par changement de chapitre. Un niveau déjà choisi (page ou adresse)
     est gardé, sauf s'il vient d'un autre élève connecté dans la même session.
     """
     eleve = st.session_state.get("eleve_id")
     ancien = st.session_state.get("_mc_niveau_propose_pour")
-    if not eleve or eleve == ancien:
+    pour = (eleve, chapitre)
+    if not eleve or pour == ancien or chapitre not in CHAPITRES_DISPONIBLES:
         return
-    st.session_state["_mc_niveau_propose_pour"] = eleve
+    st.session_state["_mc_niveau_propose_pour"] = pour
     choisi = any(
         (st.session_state.get(cle) or st.query_params.get(cle) or depart) != depart
         for cle, depart in (("categorie_exercice", categories[0]),
@@ -5111,11 +5121,12 @@ def _mc_proposer_dernier_niveau(categories):
         lignes = (
             supabase_privee.table("series_exercices").select("exercices")
             .eq("eleve_id", eleve).is_(_MC_SANS_EVALUATION, "null")
-            .order("created_at", desc=True).limit(5).execute()
+            .order("created_at", desc=True)
+            .limit(5 if len(CHAPITRES_DISPONIBLES) == 1 else 60).execute()
         ).data
     except Exception:
         lignes = []  # Le niveau 1 reste proposé ; rien n'est bloqué.
-    rang = (dernier_niveau(lignes, CHAPITRES_DISPONIBLES) or 1) - 1
+    rang = (dernier_niveau(lignes, chapitre) or 1) - 1
     st.session_state["categorie_exercice"] = categories[rang // 3]
     st.session_state["mathicap_difficulte_exercice"] = rang % 3 + 1
 
@@ -5184,9 +5195,9 @@ if page_mathicap == "Exercices":
                 _mathicap_changement_chapitre_exercices()
             # PC : les deux choix partagent une ligne quand un sous-chapitre
             # existe. Smartphone : CSS dédié les empile pour éviter les coupures.
-            # Chapitre 1 reste seul et conserve toute la largeur disponible.
+            # Un chapitre ouvert reste seul (exercices mélangés sur toutes ses parties).
             with st.container(key="mathicap_ligne_chapitres"):
-                if st.session_state["mathicap_choix_chapitre"] == "1. Opérations":
+                if st.session_state["mathicap_choix_chapitre"] in CHAPITRES_DISPONIBLES:
                     zone_chapitre = st.container()
                     zone_sous_chapitre = None
                 else:
@@ -5204,7 +5215,7 @@ if page_mathicap == "Exercices":
                         on_change=_mathicap_changement_chapitre_exercices,
                     )
 
-                if chapitre == "1. Opérations":
+                if chapitre in CHAPITRES_DISPONIBLES:
                     partie = chapitres[chapitre][0]
                 else:
                     with zone_sous_chapitre:
@@ -5231,7 +5242,7 @@ if page_mathicap == "Exercices":
             _mathicap_migrer_reglage_vers_url(
                 "categorie_exercice", "ex_type", categories,
             )
-            _mc_proposer_dernier_niveau(categories)
+            _mc_proposer_dernier_niveau(categories, chapitre)
             type_exercice = st.radio(
                 "Choisis une catégorie",
                 categories,
@@ -5321,7 +5332,12 @@ if page_mathicap == "Exercices":
             # Une seule action pour les niveaux 1 à 9 : aucun générateur n'est déplacé.
             # Le clic est récupéré plus bas, après les fonctions de sauvegarde.
             chapitre_disponible = chapitre in CHAPITRES_DISPONIBLES
-            if not chapitre_disponible:
+            if chapitre_disponible and (
+                    niveau_reel not in _mc_chapitres.CHAPITRES[chapitre].niveaux):
+                chapitre_disponible = False
+                st.info("Ce niveau arrive bientôt pour ce chapitre. "
+                        "Choisis un autre niveau.", width=850)
+            elif not chapitre_disponible:
                 st.info("Ce chapitre arrive bientôt. Pour l'instant, entraîne-toi "
                         "avec le chapitre 1, « Opérations ».", width=850)
             with st.container(key="mathicap_action_generer"):
@@ -5334,25 +5350,27 @@ if page_mathicap == "Exercices":
                     disabled=not chapitre_disponible,
                 ) and chapitre_disponible
             # N6-N9 (24/12/2026) : pas de Défi, la règle est expliquée ici.
-            if chapitre == "1. Opérations" and _mc_problemes.explication_page(niveau_reel):
-                st.caption(_mc_problemes.explication_page(niveau_reel).replace(" %", "\u00a0%"))
-            # Défi de passage (Amor, 22/12/2026) : chapitre 1, N1 à N5.
-            if chapitre == "1. Opérations" and niveau_reel in _mc_defi.NIVEAUX:
+            if chapitre_disponible and _mc_problemes.explication_page(niveau_reel, chapitre):
+                st.caption(_mc_problemes.explication_page(niveau_reel, chapitre).replace(" %", "\u00a0%"))
+            # Défi de passage (Amor, 22/12/2026) : N1 à N5.
+            if chapitre_disponible and niveau_reel in _mc_defi.NIVEAUX:
                 with st.container(key="mathicap_action_defi"):
                     # Audit du 23/12 : le style général rendait ce bouton
                     # comme un simple lien ; encadré visible et explication
                     # des deux chemins (séries ou Défi).
+                    _mc_defi_total, _mc_defi_mini = _mc_defi.questions_du_defi(
+                        niveau_reel, chapitre)
                     st.caption(
                         "**Deux façons de passer au niveau suivant.** "
                         "1) Fais des séries : quand chaque notion du niveau est "
                         "travaillée et que tu réussis 80\u00a0% des questions, «\u00a0Mon conseil "
                         "pour progresser\u00a0» te propose le niveau suivant. "
                         "2) Tu penses déjà maîtriser ce niveau ? Passe le Défi : "
-                        f"{10 if niveau_reel != 2 else 11} questions, une par notion ; "
-                        f"{8 if niveau_reel != 2 else 9} bonnes réponses ou plus et tu "
+                        f"{_mc_defi_total} questions, une par notion ; "
+                        f"{_mc_defi_mini} bonnes réponses ou plus et tu "
                         "peux passer au niveau suivant. Un Défi par jour.")
                     try:
-                        _mc_etat_bouton = _mc_etat_defi(niveau_reel)
+                        _mc_etat_bouton = _mc_etat_defi(chapitre, niveau_reel)
                     except Exception:
                         _mc_etat_bouton = None
                     if _mc_etat_bouton and _mc_etat_bouton["a_reussir"]:
@@ -5368,7 +5386,7 @@ if page_mathicap == "Exercices":
                             _mc_d = _mc_etat_bouton["dernier"]
                             st.session_state["_mc_defi_entrainement_v1"] = {
                                 "eleve_id": st.session_state.get("eleve_id"),
-                                "niveau": niveau_reel,
+                                "chapitre": chapitre, "niveau": niveau_reel,
                                 "notions": list(_mc_etat_bouton["a_reussir"]),
                                 "defi_reussi": False,
                                 "score": [_mc_d.get("bonnes"), _mc_d.get("total")],
@@ -5944,20 +5962,19 @@ if page_mathicap == "Mes séries" and st.session_state.get("eleve_id"):
             try:
                 # Toutes les séries (pas seulement les filtres) : la règle
                 # « notion ratée à deux Défis » compare plusieurs niveaux.
-                _mc_oblig_niveaux = _mc_defi.obligations_par_niveau(
-                    _mc_historique_defis())
-                _mc_etats_niveaux = _mc_defi.etats_par_niveau(_mc_historique_defis())
+                _mc_suivi_defis = _mc_defi.suivi_par_chapitre(_mc_historiques_defis())
             except Exception:
-                _mc_oblig_niveaux, _mc_etats_niveaux = {}, {}
+                _mc_suivi_defis = {}
             # Même largeur que les cartes de séries sur ordinateur (27/12/2026).
             with st.container(key="mathicap_series_bilan"):
                 demande_ciblee = afficher_tableau_series(
                     st, supabase_privee, st.session_state["eleve_id"], fiches_bilan,
-                    obligations_defi=_mc_oblig_niveaux, etats_defi=_mc_etats_niveaux,
+                    suivi_defis=_mc_suivi_defis,
                 )
             if isinstance(demande_ciblee, dict) and demande_ciblee.get("defi_obligation"):
                 st.session_state["_mc_defi_entrainement_v1"] = {
                     "eleve_id": st.session_state["eleve_id"],
+                    "chapitre": demande_ciblee["chapitre"],
                     "niveau": demande_ciblee["niveau"],
                     "notions": demande_ciblee["notions"],
                     "defi_reussi": demande_ciblee.get("defi_reussi", True),
@@ -6809,8 +6826,8 @@ def _mc_sac_tirage():
         return None
 
 
-def _mc_questions_vues_ch1(niveau):
-    """Questions déjà posées à l'élève à ce niveau du chapitre 1 (N1-N5).
+def _mc_questions_vues(chapitre, niveau):
+    """Questions déjà posées à l'élève à ce niveau du chapitre (N1-N5).
 
     Lues dans ses séries enregistrées ; ensemble vide si la lecture échoue.
     """
@@ -6834,13 +6851,13 @@ def _mc_questions_vues_ch1(niveau):
         exercices = ligne.get("exercices") if isinstance(ligne, dict) else None
         for ex in exercices if isinstance(exercices, list) else []:
             if (isinstance(ex, dict)
-                    and ex.get("mathicap_chapitre") == "1. Opérations"
+                    and ex.get("mathicap_chapitre") == chapitre
                     and ex.get("mathicap_niveau") == niveau):
                 vues |= _mc_banque_n1_n6.questions_de(ex)
     return vues
 
 
-def _mc_comptes_tirage_ch1(niveau):
+def _mc_comptes_tirage(chapitre, niveau):
     """{compétence (N1-N2) ou sous-chapitre (N3-N5): exercices déjà tirés}.
 
     Lu dans les séries enregistrées de l'élève, pour un tirage à tour de rôle
@@ -6867,7 +6884,7 @@ def _mc_comptes_tirage_ch1(niveau):
         exercices = ligne.get("exercices") if isinstance(ligne, dict) else None
         for ex in exercices if isinstance(exercices, list) else []:
             if (not isinstance(ex, dict)
-                    or ex.get("mathicap_chapitre") != "1. Opérations"
+                    or ex.get("mathicap_chapitre") != chapitre
                     or ex.get("mathicap_niveau") != niveau):
                 continue
             cle = ex.get("mathicap_competence") if niveau <= 2 else ex.get("mathicap_partie")
@@ -6890,7 +6907,7 @@ def _mc_series_recentes():
         return []
 
 
-def _mc_comptes_notions_ch1(niveau):
+def _mc_comptes_notions(chapitre, niveau):
     """{notion: questions déjà tirées} au niveau, d'après l'historique (exercices
     mélangés du 23/12/2026 : tour de rôle question par question)."""
     eleve_id = st.session_state.get("eleve_id")
@@ -6920,10 +6937,10 @@ def _mc_comptes_notions_ch1(niveau):
             # Test d'Amor du 23/12 : seules les notions vraiment travaillées
             # (exercice vérifié) comptent ; un exercice tiré mais pas fait ne
             # repousse pas sa notion à la fin du tour.
-            if (isinstance(ex, dict) and ex.get("mathicap_chapitre") == "1. Opérations"
+            if (isinstance(ex, dict) and ex.get("mathicap_chapitre") == chapitre
                     and str(rang) in premieres):
                 exercices.append(ex)
-    return _mc_melange.compter_notions(exercices, niveau)
+    return _mc_melange.compter_notions(exercices, niveau, chapitre)
 
 
 def _mc_sim_modele_supporte(exercice):
@@ -6934,11 +6951,11 @@ def _mc_sim_modele_supporte(exercice):
     niveau = exercice.get("mathicap_niveau")
     if not isinstance(chapitre, str) or type(niveau) is not int or not 1 <= niveau <= 9:
         return False
-    # Déploiement initial limité au chapitre 1 dont les modèles sont vérifiés.
-    if chapitre != "1. Opérations":
+    # Chapitres qui ont une fiche : leurs modèles sont vérifiés.
+    if chapitre not in _mc_chapitres.CHAPITRES:
         return False
     if niveau >= 7:
-        return chapitre == "1. Opérations" and exercice.get("id") in _MC_SIM_MODELES
+        return exercice.get("id") in _MC_SIM_MODELES
     if _mc_melange.est_melange(exercice):
         return True
     partie = exercice.get("mathicap_partie")
@@ -6966,7 +6983,7 @@ def _mc_sim_generer_meme_notion(exercice, enonces_a_eviter):
                 partie = _mc_melange.PARTIE_MELANGE
                 nouvelle = _mc_melange.exercice_sur(
                     niveau, exercice[_mc_melange.MARQUEUR].get("notions") or [],
-                    _mc_sac_tirage())
+                    _mc_sac_tirage(), chapitre=chapitre)
                 if isinstance(nouvelle, dict):
                     nouvelle.pop("mathicap_partie", None)
             elif niveau == 1 and exercice.get("mathicap_competence") in _mc_banque_n1_competences.COMPETENCES_N1:
@@ -7239,7 +7256,8 @@ def _mc_afficher_fin_entrainement_defi(numero):
         # (même phrase que Mes séries : mathicap_defi.phrase_nouveau_defi).
         try:
             info = exercices[0].get(_mc_defi.MARQUEUR_ENTRAINEMENT) or {}
-            if not _mc_defi_deja_fait_aujourdhui(info.get("niveau")):
+            if not _mc_defi_deja_fait_aujourdhui(
+                    exercices[0].get("mathicap_chapitre"), info.get("niveau")):
                 fin = _mc_defi.fin_entrainement(exercices, statuts, defi_aujourdhui=False)
         except Exception:
             pass
@@ -7247,7 +7265,8 @@ def _mc_afficher_fin_entrainement_defi(numero):
     try:
         info = exercices[0].get(_mc_defi.MARQUEUR_ENTRAINEMENT) or {}
         if "Pour valider le niveau, réussis un nouveau Défi" in message and (
-                _mc_series_suffisent(info.get("niveau"))):
+                _mc_series_suffisent(
+                    exercices[0].get("mathicap_chapitre"), info.get("niveau"))):
             # Même décision que Mes séries : les séries suffisent déjà.
             debut = message.split("Pour valider le niveau, réussis un nouveau Défi")[0]
             message = debut.split("Ton Défi (")[0] + _mc_defi.phrase_series_suffisent(
@@ -7285,6 +7304,7 @@ def _mc_afficher_fin_entrainement_defi(numero):
                                       if info.get("defi_bonnes") is not None else None)}
             st.session_state["_mc_defi_entrainement_v1"] = dict(
                 commande, eleve_id=st.session_state.get("eleve_id"),
+                chapitre=exercices[0].get("mathicap_chapitre"),
                 niveau=info.get("niveau"))
             st.rerun()
 
@@ -7295,7 +7315,8 @@ def _mc_afficher_resultat_defi(numero, exercice):
         return
     r = _mc_defi.resultat(exercice, statuts)
     niveau = exercice.get("mathicap_niveau")
-    oblig = (_mc_obligations_defi(niveau, r["ratees"]) if r["reussi"]
+    chapitre = exercice.get("mathicap_chapitre")
+    oblig = (_mc_obligations_defi(chapitre, niveau, r["ratees"]) if r["reussi"]
              else {"deux_fois": [], "restantes": []})
     restantes = oblig["restantes"]
     if r["reussi"] and restantes:
@@ -7316,7 +7337,7 @@ def _mc_afficher_resultat_defi(numero, exercice):
         st.success(message)
     else:
         try:
-            etat = _mc_etat_defi(niveau, r)
+            etat = _mc_etat_defi(chapitre, niveau, r)
         except Exception:
             etat = None
         noms = ", ".join(f"« {n} »" for n in r["ratees"])
@@ -7336,7 +7357,7 @@ def _mc_afficher_resultat_defi(numero, exercice):
                 f"Pas encore : {r['bonnes']}/{r['total']}. Pas d'inquiétude : le Défi "
                 f"te montre ce qu'il reste à travailler. Entraîne-toi sur {noms}. "
                 + (_mc_defi.phrase_series_suffisent(niveau)
-                   if _mc_series_suffisent(niveau)
+                   if _mc_series_suffisent(chapitre, niveau)
                    else _mc_defi.phrase_nouveau_defi(niveau, True)))
     if r["ratees"] and st.button(
         "M'entraîner sur ces notions (facultatif)" if r["reussi"] and not restantes
@@ -7345,7 +7366,7 @@ def _mc_afficher_resultat_defi(numero, exercice):
     ):
         st.session_state["_mc_defi_entrainement_v1"] = {
             "eleve_id": st.session_state.get("eleve_id"),
-            "niveau": niveau, "notions": list(r["ratees"]),
+            "chapitre": chapitre, "niveau": niveau, "notions": list(r["ratees"]),
             "defi_reussi": bool(r["reussi"]), "obligatoires": list(restantes),
             "score": [r["bonnes"], r["total"]],
         }
@@ -8395,12 +8416,11 @@ def generer_exercice(chapitre, partie, difficulte, type_exercice):
     reponse_attendue = None
     champs_reponse = []    
 
-    # Référentiel N1-N9 (lots 1 à 3, 2-3/12/2026) : les cinq parties du
-    # chapitre 1 passent par banque_n1_n6 (4 questions, conventions du guide
-    # § 11). Les anciens générateurs N1-N6 du chapitre 1 sont retirés.
-    if chapitre == "1. Opérations" and type_exercice in ("Mes automatismes", "Je m'entraîne"):
+    # Référentiel N1-N9 (lots 1 à 3, 2-3/12/2026) : chaque chapitre passe par
+    # le générateur de sa fiche (4 questions, conventions du guide § 11).
+    if chapitre in _mc_chapitres.CHAPITRES and type_exercice in ("Mes automatismes", "Je m'entraîne"):
         niveau_referentiel = difficulte + (3 if type_exercice == "Je m'entraîne" else 0)
-        exercice_referentiel = _mc_banque_n1_n6.generer(
+        exercice_referentiel = _mc_chapitres.CHAPITRES[chapitre].generer(
             partie, niveau_referentiel, _mc_sac_tirage())
         if exercice_referentiel is not None:
             return exercice_referentiel
@@ -8559,14 +8579,15 @@ if demande_generation:
             import random
 
             exercices_melanges = []
-            if (chapitre == "1. Opérations" and niveau_reel in _mc_melange.NIVEAUX
+            if (chapitre in CHAPITRES_DISPONIBLES and niveau_reel in _mc_melange.NIVEAUX
                     and type_exercice in ("Mes automatismes", "Je m'entraîne")):
                 # Exercices mélangés N1-N5 (validé par Amor le 23/12/2026) :
                 # 4 notions différentes par exercice, à tour de rôle.
                 exercices_melanges = _mc_melange.generer_serie(
                     niveau_reel, nombre, _mc_sac_tirage(),
-                    comptes=_mc_comptes_notions_ch1(niveau_reel),
-                    deja_vues=_mc_questions_vues_ch1(niveau_reel))
+                    comptes=_mc_comptes_notions(chapitre, niveau_reel),
+                    deja_vues=_mc_questions_vues(chapitre, niveau_reel),
+                    chapitre=chapitre)
             if exercices_melanges:
                 exercices = exercices_melanges
                 notions = [_mc_melange.PARTIE_MELANGE] * len(exercices)
@@ -8576,20 +8597,20 @@ if demande_generation:
                 # compétence, toutes différentes dans la série ; pas de
                 # Distributivité en N1.
                 exercices = _mc_banque_n1_competences.generer_serie(
-                    nombre, _mc_sac_tirage(), comptes=_mc_comptes_tirage_ch1(1),
-                    deja_vues=_mc_questions_vues_ch1(1))
+                    nombre, _mc_sac_tirage(), comptes=_mc_comptes_tirage(chapitre, 1),
+                    deja_vues=_mc_questions_vues(chapitre, 1))
                 notions = [e["mathicap_partie"] for e in exercices]
             elif (chapitre == "1. Opérations" and type_exercice == "Mes automatismes"
                     and difficulte == 2):
                 # N2 (décision d'Amor du 16/12/2026) : une compétence par
                 # exercice, comme en N1, toutes différentes dans la série.
                 exercices = _mc_banque_n2_competences.generer_serie(
-                    nombre, _mc_sac_tirage(), comptes=_mc_comptes_tirage_ch1(2),
-                    deja_vues=_mc_questions_vues_ch1(2))
+                    nombre, _mc_sac_tirage(), comptes=_mc_comptes_tirage(chapitre, 2),
+                    deja_vues=_mc_questions_vues(chapitre, 2))
                 notions = [e["mathicap_partie"] for e in exercices]
-            elif chapitre == "1. Opérations":
+            elif chapitre in CHAPITRES_DISPONIBLES:
                 notions_disponibles = chapitres[chapitre]
-                comptes_parties = (_mc_comptes_tirage_ch1(niveau_reel)
+                comptes_parties = (_mc_comptes_tirage(chapitre, niveau_reel)
                                    if 3 <= niveau_reel <= 5 else None)
                 if comptes_parties is not None:
                     # Sous-chapitres à tour de rôle d'après l'historique
@@ -8600,7 +8621,7 @@ if demande_generation:
                     # Les 5 notions à tour de rôle (Amor, 24/12/2026).
                     notions = _mc_problemes.notions_a_tour_de_role(
                         _mc_series_recentes(), notions_disponibles, nombre,
-                        random.shuffle)
+                        random.shuffle, chapitre)
                 else:
                     notions = notions_disponibles.copy()
                     random.shuffle(notions)
@@ -8613,7 +8634,7 @@ if demande_generation:
 
                 if 3 <= niveau_reel <= 5:
                     # Pas de question déjà posée (test d'Amor du 21/12/2026).
-                    questions_vues = _mc_questions_vues_ch1(niveau_reel)
+                    questions_vues = _mc_questions_vues(chapitre, niveau_reel)
                     exercices = [
                         _mc_banque_n1_n6.sans_repetition(
                             lambda n=notions[i]: generer_exercice(
@@ -8643,7 +8664,7 @@ if demande_generation:
                 exercice.setdefault("mathicap_niveau", niveau_reel)
                 partie_originale = (
                     notions[indice_exercice]
-                    if (chapitre == "1. Opérations" and niveau_reel <= 6)
+                    if (chapitre in CHAPITRES_DISPONIBLES and niveau_reel <= 6)
                     else partie
                 )
                 exercice.setdefault("mathicap_partie", partie_originale)
@@ -8683,14 +8704,14 @@ def _mc_activer_serie(exercices, code):
         st.query_params["serie_id"] = str(st.session_state["serie_id_actuel"])
 
 
-def _mc_series_suffisent(niveau):
+def _mc_series_suffisent(chapitre, niveau):
     """Les séries classiques suffisent-elles déjà pour passer (audit du 24/12) ?
     Même calcul que le conseil de Mes séries ; mémorisé 60 s."""
     eleve_id = st.session_state.get("eleve_id")
     if not eleve_id or niveau not in (1, 2, 3, 4, 5):
         return False
     memo = st.session_state.get("_mc_series_suffisent_v1") or {}
-    cle = f"{eleve_id}:{niveau}"
+    cle = f"{eleve_id}:{chapitre}:{niveau}"
     if cle in memo and time.monotonic() - memo[cle][1] < 60:
         return memo[cle][0]
     reponse = False
@@ -8705,7 +8726,7 @@ def _mc_series_suffisent(niveau):
         bilan = calculer_bilan([{"serie": s, "numero": None} for s in series],
                                charger_evenements(supabase_privee, eleve_id))
         points = [p for p in bilan["points"]
-                  if p["chapitre"] == "1. Opérations" and p["niveau"] == niveau]
+                  if p["chapitre"] == chapitre and p["niveau"] == niveau]
         groupes = analyser_bilan(points)
         reponse = bool(groupes) and groupes[0].get("statut") == "encourageant" and (
             _mc_defi.a_des_series_classiques(groupes[0]))
@@ -8716,8 +8737,8 @@ def _mc_series_suffisent(niveau):
     return reponse
 
 
-def _mc_defi_deja_fait_aujourdhui(niveau):
-    """Un Défi par niveau et par jour (heure française), choix 2a du 22/12/2026."""
+def _mc_defi_deja_fait_aujourdhui(chapitre, niveau):
+    """Un Défi par niveau du chapitre et par jour (heure française), choix 2a du 22/12/2026."""
     from datetime import datetime, time as heure, timezone
     from zoneinfo import ZoneInfo
     debut = datetime.combine(datetime.now(ZoneInfo("Europe/Paris")).date(), heure(0),
@@ -8732,6 +8753,7 @@ def _mc_defi_deja_fait_aujourdhui(niveau):
     )
     return any(
         _mc_defi.est_defi(ex) and ex.get("mathicap_niveau") == niveau
+        and ex.get("mathicap_chapitre") == chapitre
         for ligne in resultat.data or []
         for ex in (ligne.get("exercices") or [])
     )
@@ -8743,17 +8765,18 @@ if page_mathicap == "Exercices" and demande_defi:
             "Connecte-toi pour passer le Défi : ton résultat doit être enregistré.")
     else:
         try:
-            _mc_etat_garde = _mc_etat_defi(niveau_reel)
+            _mc_etat_garde = _mc_etat_defi(chapitre, niveau_reel)
             if _mc_etat_garde and _mc_etat_garde["a_reussir"]:
                 (zone_message_defi or st).info(
                     _mc_defi.message_trop_tot(_mc_etat_garde["a_reussir"]))
-            elif _mc_defi_deja_fait_aujourdhui(niveau_reel):
+            elif _mc_defi_deja_fait_aujourdhui(chapitre, niveau_reel):
                 (zone_message_defi or st).info(
                     f"Tu as déjà passé le Défi niveau {niveau_reel} aujourd'hui. "
                     "Reviens demain, ou entraîne-toi d'ici là.", icon="📅")
             else:
                 defi = _mc_defi.composer_defi(
-                    niveau_reel, _mc_sac_tirage(), _mc_questions_vues_ch1(niveau_reel))
+                    niveau_reel, _mc_sac_tirage(),
+                    _mc_questions_vues(chapitre, niveau_reel), chapitre)
                 if defi is None:
                     raise RuntimeError("Défi impossible à préparer.")
                 code_defi = sauvegarder_serie([defi])
@@ -8771,12 +8794,15 @@ if page_mathicap == "Exercices":
             if commande_defi.get("eleve_id") != st.session_state.get("eleve_id"):
                 raise ValueError("Le compte a changé.")
             niveau_defi = commande_defi.get("niveau")
+            chapitre_defi = commande_defi.get("chapitre")
+            if chapitre_defi not in CHAPITRES_DISPONIBLES:
+                raise ValueError("Ce chapitre n'est pas disponible.")
             nouveaux = _mc_defi.entrainement_sur(
                 niveau_defi, commande_defi.get("notions") or [],
-                _mc_sac_tirage(), _mc_questions_vues_ch1(niveau_defi),
+                _mc_sac_tirage(), _mc_questions_vues(chapitre_defi, niveau_defi),
                 defi_reussi=bool(commande_defi.get("defi_reussi")),
                 obligatoires=commande_defi.get("obligatoires") or (),
-                score=commande_defi.get("score"))
+                score=commande_defi.get("score"), chapitre=chapitre_defi)
             if not nouveaux:
                 raise ValueError("Aucune notion à retravailler.")
             code_entrainement = sauvegarder_serie(nouveaux)
@@ -8824,13 +8850,15 @@ if page_mathicap == "Exercices":
             notion_ciblee = None
             notions_ciblees = [n for n in (commande_ciblee.get("notions") or [])
                                if isinstance(n, str)][:10]
-            if (notions_ciblees and original.get("mathicap_chapitre") == "1. Opérations"
+            if (notions_ciblees and original.get("mathicap_chapitre") in CHAPITRES_DISPONIBLES
                     and original.get("mathicap_niveau") in _mc_melange.NIVEAUX):
                 # N1-N5 (demande d'Amor du 23/12/2026) : 3 exercices mélangés
                 # sur les notions à retravailler, à tour de rôle.
                 nouveaux = _mc_melange.exercices_cibles(
                     original["mathicap_niveau"], notions_ciblees, 3, _mc_sac_tirage(),
-                    _mc_questions_vues_ch1(original["mathicap_niveau"]))
+                    _mc_questions_vues(
+                        original["mathicap_chapitre"], original["mathicap_niveau"]),
+                    original["mathicap_chapitre"])
                 for ex_cible in nouveaux:
                     ex_cible["mathicap_chapitre"] = original["mathicap_chapitre"]
                     ex_cible["mathicap_niveau"] = original["mathicap_niveau"]
@@ -8872,7 +8900,7 @@ if page_mathicap == "Exercices":
                 if notion_ciblee is not None:
                     ex_cible = _mc_melange.exercice_mono(
                         original["mathicap_niveau"], notion_ciblee, _mc_sac_tirage(),
-                        deja)
+                        deja, original["mathicap_chapitre"])
                     if isinstance(ex_cible, dict):
                         ex_cible["mathicap_chapitre"] = original["mathicap_chapitre"]
                         ex_cible["mathicap_niveau"] = original["mathicap_niveau"]
