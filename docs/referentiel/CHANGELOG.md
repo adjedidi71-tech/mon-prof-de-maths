@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-29 — Guide « chapitre complet »
+- Document : pedagogie/GUIDE_CHAPITRE_COMPLET.md (nouveau), technique/ARCHITECTURE_MODULES.md, FEUILLE_DE_ROUTE (étape 6), README.
+- Règle ou décision : un nouveau chapitre suit 7 étapes, du cadrage au test général. Un lot technique passe avant le cours du chapitre 2, sans changer le chapitre 1 pour l'élève.
+- Ancienne formulation : —
+- Nouvelle formulation : voir le guide.
+- Raison : réutiliser la méthode du chapitre 1 et éviter ses erreurs.
+- Validation : Amor, le 29/12/2026 : « Oui, valider et fusionner ». Les choix du § 3 ne sont pas encore faits.
+- Conséquences code et tests : aucune pour l'instant ; le lot technique reste à faire.
+- Mise en œuvre : guide fait (PR 46) ; lot technique à faire.
+
 ### 2026-12-28 — Test général du chapitre 1 : quatre corrections et niveau de départ
 - Document : pedagogie/REGLES_PAGES_ELEVE.md (§ 4, § 7), technique/ARCHITECTURE_MODULES.md, FEUILLE_DE_ROUTE, README.
 - Règle ou décision : aucun clic perdu après une réponse ; « Bientôt » pour les chapitres pas encore prêts ; retour du navigateur et actualisation corrects ; niveau proposé à l'ouverture des exercices.
