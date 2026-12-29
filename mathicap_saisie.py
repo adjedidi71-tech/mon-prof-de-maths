@@ -9,7 +9,9 @@ Saisies numériques acceptées :
   (« 1 000 », « 12 500,5 ») ;
 - virgule ou point décimal (« 12,9 », « 12.90 ») ; un point suivi d'exactement
   trois chiffres (« 1.000 », « 7.160 ») est AMBIGU (mille ou décimal ?) et refusé ;
-- signe moins ou plus en tête (« -4 », « −4,5 »), pour les futurs chapitres ;
+- signe moins ou plus en tête (« -4 », « −4,5 », et « –4 » que certains claviers
+  écrivent avec un tiret long) ;
+- nombre relatif entre parenthèses (« (−4) », « (+3,5) »), comme dans le cours ;
 - l'unité attendue par le champ, avant ou sans espace (« 12,90 € », « 4,5km »),
   sous une forme admise par le dictionnaire commun `mathicap_unites`
   (singulier, pluriel, synonymes) ; l'unité reste facultative.
@@ -33,11 +35,12 @@ CHOIX_JUSTIFICATION = "choix_justification"
 
 _ESPACES = str.maketrans({" ": " ", " ": " ", " ": " ", "\t": " "})
 _NOMBRE = re.compile(
-    r"(?P<signe>[-+−]?)\s*"
+    r"(?P<signe>[-+−–]?)\s*"
     r"(?P<entier>\d{1,3}(?: \d{3})+|\d+)"
     r"(?:[.,](?P<decimales>\d+))?"
-    r"\s*(?P<unite>[^\d\s.,+\-−].*)?"
+    r"\s*(?P<unite>[^\d\s.,+\-−–].*)?"
 )
+_ENTRE_PARENTHESES = re.compile(r"\(\s*([-+−–][^()]*)\)")
 TOLERANCE = 1e-6
 
 # Motifs d'une saisie invalide (message adapté, jamais de sanction).
@@ -66,6 +69,7 @@ def analyser_saisie(saisie, unite=None):
     if isinstance(saisie, (int, float)):
         return "valide", float(saisie), None
     texte = str(saisie).translate(_ESPACES).strip()
+    texte = _ENTRE_PARENTHESES.sub(r"\1", texte, count=1).strip()
     m = _NOMBRE.fullmatch(texte)
     if not m:
         return "invalide", None, FORMAT
@@ -76,7 +80,7 @@ def analyser_saisie(saisie, unite=None):
     if m["unite"] and not unite_conforme(m["unite"], unite):
         return "invalide", None, UNITE
     nombre = float(m["entier"].replace(" ", "") + ("." + m["decimales"] if m["decimales"] else ""))
-    return "valide", (-nombre if m["signe"] in ("-", "\u2212") else nombre), None
+    return "valide", (-nombre if m["signe"] in ("-", "\u2212", "\u2013") else nombre), None
 
 
 def lire_nombre(saisie, unite=None):

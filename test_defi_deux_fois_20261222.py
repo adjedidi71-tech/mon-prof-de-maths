@@ -141,9 +141,9 @@ class Branchement(unittest.TestCase):
         arbre = ast.parse(source)
         noms = {n.name: n.lineno for n in arbre.body if isinstance(n, ast.FunctionDef)}
         bloc = next(n for n in arbre.body if isinstance(n, ast.If)
-                    and "_mc_historique_defis()" in ast.unparse(n))
-        self.assertLess(noms["_mc_historique_defis"], bloc.lineno)
-        self.assertIn("obligations_defi=_mc_oblig_niveaux", source)
+                    and "_mc_historiques_defis()" in ast.unparse(n))
+        self.assertLess(noms["_mc_historiques_defis"], bloc.lineno)
+        self.assertIn("suivi_defis=_mc_suivi_defis", source)
         self.assertIn('"obligatoires": list(restantes)', source)
         self.assertIn('obligatoires=commande_defi.get("obligatoires") or ()', source)
         tableau = open("mathicap_tableau_bilan.py", encoding="utf-8").read()

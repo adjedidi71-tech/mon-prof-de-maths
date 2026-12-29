@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 import banque_n1_n6 as banque
 import mathicap_evaluation as ev
 from banque_n1_n6_enrichissement import div_n6_p5
+from mathicap_adaptatif import PARTIES_CHAPITRE_1
 from mathicap_saisie import groupes_questions
 
 RACINE = pathlib.Path(__file__).resolve().parent
@@ -37,8 +38,8 @@ class TestTirage(unittest.TestCase):
                 self.assertEqual(len(groupes_questions(q["champs"])), 1, q)
                 self.assertGreaterEqual(min(c["attendu"] for c in q["champs"]), 0)
             comptes = collections.Counter(q["partie"] for q in qs)
-            self.assertEqual(comptes, {ev.DECIMAUX: 3, ev.EUCLIDIENNE: 2, ev.DIVISION: 2,
-                                       ev.PRIORITES: 3, ev.DISTRIBUTIVITE: 2, ev.PROBLEMES: 8})
+            self.assertEqual(comptes, {**dict(zip(PARTIES_CHAPITRE_1, (3, 2, 2, 3, 2))),
+                                       ev.PROBLEMES: 8})
             self.assertEqual(sum(bool(q["contexte"]) for q in qs), 2)
             self.assertNotEqual(exercices[1]["mathicap_gabarits"], exercices[2]["mathicap_gabarits"])
 
@@ -150,19 +151,13 @@ class TestSeparationDesSeries(unittest.TestCase):
         self.assertIn('"reponses": ev.trace_supprimee(', page)
 
     def test_sans_limite_seulement_sur_l_application_de_test(self):
-        import ast
-        from types import SimpleNamespace as NS
-        from urllib.parse import urlsplit
+        from mathicap_chapitres import application_de_test
         page = (RACINE / "mathicap_evaluation_page.py").read_text(encoding="utf-8")
-        fonctions = [n for n in ast.parse(page).body if isinstance(n, ast.FunctionDef)
-                     and n.name == "_application_de_test"]
-        adresse = re.search(r'HOTE_DE_TEST = "(.+)"', page)[1]
+        self.assertIn("return chapitres.application_de_test(st.context.url)", page)
         for url, attendu in (("https://mathicap-test-pr2.streamlit.app/", True),
                              ("https://mon-prof-de-maths.streamlit.app/?x=mathicap-test", False),
                              (None, False)):
-            espace = {"st": NS(context=NS(url=url)), "urlsplit": urlsplit, "HOTE_DE_TEST": adresse}
-            exec(compile(ast.Module(fonctions, []), "page", "exec"), espace)
-            self.assertEqual(espace["_application_de_test"](), attendu, url)
+            self.assertEqual(application_de_test(url), attendu, url)
 
     def test_page_branchee(self):
         accueil = (RACINE / "mathicap_accueil.py").read_text(encoding="utf-8")

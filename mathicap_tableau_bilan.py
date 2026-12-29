@@ -5,6 +5,8 @@ Les tentatives anciennes / partielles / après correction sont exclues du score.
 """
 
 from html import escape
+
+import mathicap_chapitres as chapitres
 from mathicap_diagnostic import premier_bilan, valeur_renseignee
 from mathicap_format import pourcentage as _pourcentage
 from mathicap_problemes import suit_la_regle
@@ -22,7 +24,6 @@ CLE_AVANT_CORRECTION = "__mc_avant_correction_v1"  # version du 20/12 midi (relu
 # premier clic sur « Voir la correction » (cases encore vides = fausses).
 # {numero: {"champs": {id: valeur}, "correction": bool}}
 CLE_PREMIERES_REPONSES = "__mc_premieres_reponses_v1"
-CHAPITRE_AVANT_CORRECTION = "1. Opérations"
 NIVEAU_MAX_AVANT_CORRECTION = 5
 
 
@@ -32,7 +33,7 @@ def avant_correction_admis(exercice):
     N1-N5 : toujours. N6-N9 : séries créées depuis le lot du 24/12/2026.
     """
     return (isinstance(exercice, dict)
-            and exercice.get("mathicap_chapitre") == CHAPITRE_AVANT_CORRECTION
+            and exercice.get("mathicap_chapitre") in chapitres.CHAPITRES
             and type(exercice.get("mathicap_niveau")) is int
             and (1 <= exercice["mathicap_niveau"] <= NIVEAU_MAX_AVANT_CORRECTION
                  or suit_la_regle(exercice))
@@ -692,9 +693,8 @@ def lignes_par_notion(vues, chapitre, niveau):
     """
     from mathicap_adaptatif import notions_attendues
     attendues = notions_attendues(chapitre, niveau) or []
-    if niveau == 6 and chapitre == CHAPITRE_AVANT_CORRECTION:
-        from mathicap_adaptatif import PARTIES_CHAPITRE_1
-        attendues = list(PARTIES_CHAPITRE_1)
+    if niveau == 6 and chapitre in chapitres.CHAPITRES:
+        attendues = list(chapitres.CHAPITRES[chapitre].parties)
     vide = {"bonnes": 0, "total": 0}
     lignes = [(nom, vues.get(nom, vide)) for nom in attendues]
     lignes += [(nom, v) for nom, v in sorted(vues.items()) if nom not in attendues]
@@ -788,9 +788,10 @@ def resultats_series_affichees(st, eleve_id, fiches):
         return {}  # Le résultat est un complément : la liste doit toujours s'afficher.
 
 
-def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_defi=None,
-                            etats_defi=None):
-    """Affichage automatique dans Mes séries, après les filtres, avant la liste."""
+def afficher_tableau_series(st, client, eleve_id, series_filtrees, suivi_defis=None):
+    """Affichage automatique dans Mes séries, après les filtres, avant la liste.
+
+    `suivi_defis` : mathicap_defi.suivi_par_chapitre."""
     st.markdown("#### Mon bilan de compétences")
     st.caption("Tes premières réponses, avant vérification ou consultation de la correction · niveaux 1 à 9")
     memo = st.session_state.get("_mc_heat_cache")
@@ -825,6 +826,8 @@ def afficher_tableau_series(st, client, eleve_id, series_filtrees, obligations_d
     somme = resumer_questions(points)
     groupes = analyser_bilan(points, bilan["a_terminer"])
     groupe_unique = groupes[0] if len(groupes) == 1 else None
+    suivi = (suivi_defis or {}).get(groupe_unique["chapitre"], {}) if groupe_unique else {}
+    obligations_defi, etats_defi = suivi.get("obligations"), suivi.get("etats")
     taux = _pourcentage(somme["questions_bonnes"], somme["questions"])
 
     # Trois indicateurs faciles à comprendre, avec leurs dénominateurs.
@@ -1047,8 +1050,10 @@ def _afficher_points_forts(st, g):
     st.markdown("##### Mes points forts et difficultés")
     if stats["competences"]:
         operations = g["niveau"] <= 2
-        colonne = "Opération" if operations else "Type de tâche"
-        st.markdown("**Réussite par opération**" if operations
+        fiche = chapitres.CHAPITRES.get(g["chapitre"])
+        mot = fiche.mot_competence if fiche else "opération"
+        colonne = mot.capitalize() if operations else "Type de tâche"
+        st.markdown(f"**Réussite par {mot}**" if operations
                     else "**Types de tâches mathématiques**")
         _tableau(st, [
             {colonne: nom,
@@ -1129,7 +1134,7 @@ def _action_conseillee(st, g, obligations_defi, etats_defi):
         noms = ", ".join(f"« {n} »" for n in restantes)
         if bouton(f"M'entraîner sur {noms}",
                   key=f"mathicap_defi_obligation_{g['niveau']}", type="primary"):
-            return {"defi_obligation": True, "niveau": g["niveau"],
+            return {"defi_obligation": True, "chapitre": g["chapitre"], "niveau": g["niveau"],
                     "notions": list(restantes)}
         return None
     etat = (etats_defi or {}).get(g["niveau"])
@@ -1146,7 +1151,7 @@ def _action_conseillee(st, g, obligations_defi, etats_defi):
         if bouton(f"M'entraîner sur {noms}",
                   key=f"mathicap_defi_avant_{g['niveau']}", type="primary"):
             d = etat["dernier"]
-            return {"defi_obligation": True, "niveau": g["niveau"],
+            return {"defi_obligation": True, "chapitre": g["chapitre"], "niveau": g["niveau"],
                     "notions": list(etat["restantes"]), "defi_reussi": False,
                     "score": [d.get("bonnes"), d.get("total")]}
         return None
@@ -1156,7 +1161,7 @@ def _action_conseillee(st, g, obligations_defi, etats_defi):
     if (cible and g["statut"] in ("a_consolider", "echantillon_insuffisant",
                                   "defi_reussi", "encourageant", "a_completer",
                                   "progression_envisageable")
-            and cible["chapitre"] == "1. Opérations"):
+            and cible["chapitre"] in chapitres.CHAPITRES):
         # N1-N5 (demande d'Amor du 23/12/2026) : 3 exercices mélangés dont
         # les questions portent sur toutes les notions à retravailler.
         from mathicap_adaptatif import _nom_difficulte

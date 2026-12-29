@@ -105,18 +105,18 @@ class Melange(unittest.TestCase):
         self.assertIn('st.query_params["vue"] = "exercices"', APP[i:i + 400])
         self.assertLess(i, APP.index('commande_defi = st.session_state.pop("_mc_defi_entrainement_v1"'))
         # Tour de rôle : seuls les exercices vérifiés comptent.
-        i = APP.index("def _mc_comptes_notions_ch1(")
+        i = APP.index("def _mc_comptes_notions(")
         self.assertIn("str(rang) in premieres", APP[i:i + 2500])
         tableau = Path(__file__).with_name("mathicap_tableau_bilan.py").read_text()
         self.assertIn('not etat["dernier"]["reussi"] and etat["restantes"]', tableau)
 
     def test_branchement_app(self):
         self.assertIn("exercices_melanges = _mc_melange.generer_serie(", APP)
-        self.assertIn("comptes=_mc_comptes_notions_ch1(niveau_reel)", APP)
+        self.assertIn("comptes=_mc_comptes_notions(chapitre, niveau_reel)", APP)
         self.assertIn("if _mc_melange.est_melange(exercice):\n        return True", APP)
         self.assertIn("_mc_melange.exercice_mono(", APP)
         # La fonction est définie avant son usage de haut niveau.
-        self.assertLess(APP.index("def _mc_comptes_notions_ch1("),
+        self.assertLess(APP.index("def _mc_comptes_notions("),
                         APP.index("exercices_melanges = _mc_melange.generer_serie("))
 
 
@@ -359,10 +359,10 @@ class Rattrapage(unittest.TestCase):
         self.assertIn('"score": [r["bonnes"], r["total"]]', APP)
         self.assertIn("score=commande_defi.get(\"score\")", APP)
         self.assertLess(APP.index("def _mc_etat_defi("),
-                        APP.index('_mc_etat_bouton = _mc_etat_defi(niveau_reel)'))
+                        APP.index('_mc_etat_bouton = _mc_etat_defi(chapitre, niveau_reel)'))
         tableau = Path(__file__).with_name("mathicap_tableau_bilan.py").read_text()
         self.assertIn("proposition_niveau(g, proposition, etats_defi)", tableau)
-        self.assertIn("etats_defi=_mc_etats_niveaux", APP)
+        self.assertIn("suivi_defis=_mc_suivi_defis", APP)
         self.assertNotRegex(APP, re.compile(r"Retente ta chance demain avec un nouveau Défi\.\""))
 
 
@@ -485,7 +485,7 @@ class Audit24Soir(unittest.TestCase):
         p = d.proposition_niveau(g, base, d.etats_par_niveau(h, "2026-12-24"))
         self.assertTrue(p.startswith("Tu as réussi 88 %"))
         self.assertTrue(p.endswith("Ton dernier Défi niveau 4 : 5/10. " + d.phrase_series_suffisent(4)))
-        self.assertIn("_mc_series_suffisent(niveau)", APP)
+        self.assertIn("_mc_series_suffisent(chapitre, niveau)", APP)
         self.assertNotIn("réussis un nouveau Défi", p)
 
     def test_deux_fois_garde_a_surveiller(self):

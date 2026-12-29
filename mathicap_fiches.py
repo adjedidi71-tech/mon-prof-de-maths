@@ -1,4 +1,4 @@
-"""Fiche de révision du chapitre 1 : cartes mémoire et fiche imprimable.
+"""Fiche de révision d'un chapitre : cartes mémoire et fiche imprimable.
 
 Contenu et présentation validés par Amor le 27/12/2026. La fiche résume le
 cours sans le recopier, avec des exemples chiffrés plutôt que des lettres.
@@ -8,6 +8,10 @@ c'est l'élève qui se juge lui-même.
 
 import streamlit as st
 
+import mathicap_chapitres as chapitres
+import mathicap_choix_chapitre as choix_chapitre
+
+# Une notion par sous-chapitre, pour tous les chapitres.
 # id : même identifiant que le cours (mathicap_cours_qcm.COURSE_IDS).
 # lignes : (titre en gras, règle, exemple).
 # cartes : (consigne, question, réponse, explication).
@@ -268,15 +272,20 @@ def afficher_fiches(aller_vers) -> None:
     def ouvrir_cours():
         from mathicap_cours_qcm import COURSE_IDS, _ouvrir_notion
 
-        notion = st.session_state[_CLE].cours
+        notion = st.session_state[cle].cours
         if notion in COURSE_IDS:
             _ouvrir_notion(notion)
             aller_vers("Cours")
 
     st.subheader("Fiche de révision")
-    st.caption("Chapitre 1 : Opérations. Cherche la réponse dans ta tête avant de retourner la carte.")
+    # Une clé par chapitre : la pile de cartes ne se recharge pas seule.
+    fiche = chapitres.CHAPITRES[choix_chapitre.choisir(
+        choix_chapitre.proposes("cours"), "mc_fiche_chapitre")]
+    cle = _CLE if fiche.numero == 1 else f"{_CLE}_{fiche.numero}"
+    st.caption(f"Chapitre {fiche.numero} : {fiche.titre}. Cherche la réponse dans ta tête avant de retourner la carte.")
     _COMPOSANT(
-        key=_CLE,
-        data={"chapitre": "Opérations (5e)", "notions": NOTIONS_FICHE},
+        key=cle,
+        data={"chapitre": f"{fiche.titre} (5e)",
+              "notions": [n for n in NOTIONS_FICHE if n["id"] in fiche.cours.values()]},
         on_cours_change=ouvrir_cours,
     )

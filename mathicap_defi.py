@@ -1,4 +1,4 @@
-"""Défi de passage, chapitre 1, niveaux 1 à 5 (validé par Amor le 22/12/2026).
+"""Défi de passage, niveaux 1 à 5 (nombres du chapitre 1 ; validé par Amor le 22/12/2026).
 
 Une série courte avec UNE question par notion :
 - N1 : 10 questions, une par opération ;
@@ -16,16 +16,13 @@ import random
 import re
 from copy import deepcopy
 
-import banque_n1_n6 as b
-import banque_n1_competences as b1
-import banque_n2_competences as b2
+import mathicap_chapitres as chapitres
 
-CHAPITRE = "1. Opérations"
+CHAPITRE = chapitres.CHAPITRE_1
 NIVEAUX = (1, 2, 3, 4, 5)
 MARQUEUR = "mathicap_defi_v1"
 PARTIE_DEFI = "Défi de passage"
 SEUIL = 0.8
-QUESTIONS_PAR_PARTIE = 2
 CONSIGNES = {
     1: "Calcule, ou donne le nombre demandé :",
     2: "Calcule, complète, ou donne le nombre demandé :",
@@ -80,33 +77,39 @@ def _choisir(fabrique, combien, deja_vues, partie, essais=30):
     return [(q, partie) for q in meilleures]
 
 
-def composer_defi(niveau, sac=None, deja_vues=None):
+def questions_du_defi(niveau, chapitre=CHAPITRE):
+    """(nombre de questions, bonnes réponses demandées)."""
+    fiche = chapitres.CHAPITRES[chapitre]
+    total = (len(fiche.competences[niveau]) if niveau in (1, 2)
+             else fiche.questions_defi_par_partie * len(fiche.parties))
+    return total, next(n for n in range(total + 1) if n >= SEUIL * total)
+
+
+def composer_defi(niveau, sac=None, deja_vues=None, chapitre=CHAPITRE):
     """Exercice unique du Défi de passage du `niveau` (1 à 5), ou None."""
-    if niveau not in NIVEAUX:
+    ch = chapitres.CHAPITRES.get(chapitre)
+    if ch is None or niveau not in NIVEAUX:
         return None
     sac = {} if sac is None else sac
     vues = set(deja_vues or ())
     morceaux = []
     if niveau in (1, 2):
-        banque = b1 if niveau == 1 else b2
-        repertoire = b1.COMPETENCES_N1 if niveau == 1 else b2.COMPETENCES_N2
-        for code, fiche in repertoire.items():
-            choix = _choisir(lambda c=code: banque.generer_competence(c, sac),
+        for code, fiche in ch.competences[niveau].items():
+            choix = _choisir(lambda c=code: ch.generer_competence(niveau, c, sac),
                              1, vues, fiche["partie"])
             if choix is None:
                 return None
             morceaux += choix
         consigne = CONSIGNES[niveau]
     else:
-        from mathicap_adaptatif import PARTIES_CHAPITRE_1
-        for partie in PARTIES_CHAPITRE_1:
-            choix = _choisir(lambda p=partie: b.generer(p, niveau, sac),
-                             QUESTIONS_PAR_PARTIE, vues, partie)
+        for partie in ch.parties:
+            choix = _choisir(lambda p=partie: ch.generer(p, niveau, sac),
+                             ch.questions_defi_par_partie, vues, partie)
             if choix is None:
                 return None
             morceaux += choix
         consigne = CONSIGNE_N3_N5
-    exercice = assembler(morceaux, consigne, niveau)
+    exercice = assembler(morceaux, consigne, niveau, chapitre)
     exercice.update({
         "id": f"DEFI-N{niveau}",
         "mathicap_partie": PARTIE_DEFI,
@@ -115,7 +118,7 @@ def composer_defi(niveau, sac=None, deja_vues=None):
     return exercice
 
 
-def assembler(morceaux, consigne, niveau):
+def assembler(morceaux, consigne, niveau, chapitre=CHAPITRE):
     """Exercice à questions numérotées 1..n à partir de questions prises dans
     d'autres exercices : [((ligne, correction, champs), notion)].
     Chaque case garde sa notion (champ `mathicap_partie`, et `competence`
@@ -151,7 +154,7 @@ def assembler(morceaux, consigne, niveau):
         "reponse_attendue": None,
         "champs_reponse": champs,
         "mathicap_gabarits": gabarits,
-        "mathicap_chapitre": CHAPITRE,
+        "mathicap_chapitre": chapitre,
         "mathicap_niveau": niveau,
     }
 
@@ -161,7 +164,7 @@ SEUIL_EXERCICE_ENTRAINEMENT = 0.75  # 3 bonnes réponses sur 4
 
 
 def entrainement_sur(niveau, notions, sac=None, deja_vues=None, maximum=5,
-                     defi_reussi=False, obligatoires=(), score=None):
+                     defi_reussi=False, obligatoires=(), score=None, chapitre=CHAPITRE):
     """Série d'entraînement sur les notions ratées du Défi.
 
     Exercices mélangés (demande d'Amor du 24/12/2026) : `maximum` exercices
@@ -171,15 +174,15 @@ def entrainement_sur(niveau, notions, sac=None, deja_vues=None, maximum=5,
     `notions` : libellés d'opérations (N1-N2) ou noms de sous-chapitres (N3-N5).
     """
     import mathicap_melange as mel
-    connues = dict(mel.notions_du_niveau(niveau)) if niveau in NIVEAUX else {}
+    connues = dict(mel.notions_du_niveau(niveau, chapitre)) if niveau in NIVEAUX else {}
     liste = [n for n in dict.fromkeys(notions or []) if n in connues]
     if not liste:
         return []
     nombre = max(1, min(len(liste), maximum))
     exercices = mel.exercices_cibles(niveau, liste, nombre, sac,
-                                     set(deja_vues or ()))
+                                     set(deja_vues or ()), chapitre)
     for exercice in exercices:
-        exercice.setdefault("mathicap_chapitre", CHAPITRE)
+        exercice.setdefault("mathicap_chapitre", chapitre)
         exercice.setdefault("mathicap_niveau", niveau)
         exercice[mel.MARQUEUR].pop("cible", None)
         exercice[MARQUEUR_ENTRAINEMENT] = {
@@ -384,9 +387,8 @@ def resultat(exercice, statuts_questions):
 def _notion_du_champ(champ, exercice):
     niveau = exercice.get("mathicap_niveau")
     code = champ.get("competence")
-    if niveau in (1, 2) and isinstance(code, str):
-        repertoire = b1.COMPETENCES_N1 if niveau == 1 else b2.COMPETENCES_N2
-        fiche = repertoire.get(code)
+    if niveau in (1, 2):
+        fiche = chapitres.competence(code)
         if fiche:
             return fiche["libelle"]
     return champ.get("mathicap_partie")
@@ -402,25 +404,25 @@ def _notion_du_champ(champ, exercice):
 # 3a : un entraînement réussi (3/4 au moins) sur la notion entre les deux
 #      Défis efface l'échec du premier.
 
-def _operation_et_partie(niveau, nom):
+def _operation_et_partie(niveau, nom, chapitre=CHAPITRE):
     if niveau in (1, 2):
-        repertoire = b1.COMPETENCES_N1 if niveau == 1 else b2.COMPETENCES_N2
-        for code, fiche in repertoire.items():
+        for code, fiche in chapitres.CHAPITRES[chapitre].competences[niveau].items():
             if fiche["libelle"] == nom:
                 return code.split("-", 1)[1], fiche["partie"]
     return None, nom
 
 
-def meme_notion(niveau_a, nom_a, niveau_b, nom_b):
-    operation_a, partie_a = _operation_et_partie(niveau_a, nom_a)
-    operation_b, partie_b = _operation_et_partie(niveau_b, nom_b)
+def meme_notion(niveau_a, nom_a, niveau_b, nom_b, chapitre=CHAPITRE):
+    operation_a, partie_a = _operation_et_partie(niveau_a, nom_a, chapitre)
+    operation_b, partie_b = _operation_et_partie(niveau_b, nom_b, chapitre)
     if operation_a and operation_b:
         return operation_a == operation_b
     return partie_a == partie_b
 
 
-def historique(series):
-    """Défis et exercices d'entraînement évalués, du plus ancien au plus récent.
+def historique(series, chapitre=CHAPITRE):
+    """Défis et exercices d'entraînement évalués du chapitre, du plus ancien au
+    plus récent. Les fonctions ci-dessous raisonnent sur un seul chapitre.
 
     `series` : lignes de series_exercices (exercices, reponses, created_at,
     code_reprise). Résultats comptés sur les premières réponses (règle N1-N5).
@@ -443,6 +445,8 @@ def historique(series):
             info = exercice.get(MARQUEUR_ENTRAINEMENT)
             if not defi and not isinstance(info, dict):
                 continue
+            if exercice.get("mathicap_chapitre", CHAPITRE) != chapitre:
+                continue
             fiche = premieres.get(str(rang))
             champs = fiche.get("champs") if isinstance(fiche, dict) else None
             repartition = (repartition_avant_correction(exercice, champs)
@@ -451,7 +455,8 @@ def historique(series):
                 continue
             statuts = [bool(x) for x in repartition]
             niveau = exercice.get("mathicap_niveau")
-            commun = {"niveau": niveau, "date": date, "code": serie.get("code_reprise")}
+            commun = {"niveau": niveau, "date": date, "code": serie.get("code_reprise"),
+                      "chapitre": chapitre}
             if defi:
                 r = resultat(exercice, statuts)
                 sortie.append(dict(commun, type="defi", reussi=r["reussi"], ratees=r["ratees"],
@@ -477,6 +482,7 @@ def historique(series):
             niveau = melanges[0][0].get("mathicap_niveau")
             for nom, (bonnes, total) in bilan.items():
                 sortie.append({"niveau": niveau, "date": date, "code": serie.get("code_reprise"),
+                               "chapitre": chapitre,
                                "type": "entrainement", "notion": nom,
                                "reussi": notion_reussie(bonnes, total)})
     return sorted(sortie, key=lambda e: e["date"])
@@ -485,7 +491,8 @@ def historique(series):
 def _entraine_entre(histo, niveau, nom, debut, fin):
     return any(e["type"] == "entrainement" and e["reussi"]
                and debut < e["date"] and (fin is None or e["date"] < fin)
-               and meme_notion(e["niveau"], e["notion"], niveau, nom)
+               and meme_notion(e["niveau"], e["notion"], niveau, nom,
+                               e.get("chapitre", CHAPITRE))
                for e in histo)
 
 
@@ -498,7 +505,8 @@ def ratees_deux_fois(histo, niveau, ratees, date=None):
             if (d["type"] != "defi" or not d["reussi"] or type(d["niveau"]) is not int
                     or d["niveau"] >= niveau or (date and d["date"] >= date)):
                 continue
-            if not any(meme_notion(d["niveau"], r, niveau, nom) for r in d["ratees"]):
+            if not any(meme_notion(d["niveau"], r, niveau, nom, d.get("chapitre", CHAPITRE))
+                       for r in d["ratees"]):
                 continue
             if not _entraine_entre(histo, niveau, nom, d["date"], date):
                 sortie.append(nom)
@@ -528,6 +536,18 @@ def obligations_par_niveau(histo):
             if restantes:
                 sortie[niveau] = restantes
     return sortie
+
+
+def historiques(series):
+    """{chapitre: historique} : les chapitres ne se mélangent jamais."""
+    return {nom: historique(series, nom) for nom in chapitres.CHAPITRES}
+
+
+def suivi_par_chapitre(histos, jour=None):
+    """{chapitre: {"obligations": {niveau: …}, "etats": {niveau: …}}}."""
+    return {nom: {"obligations": obligations_par_niveau(histo),
+                  "etats": etats_par_niveau(histo, jour)}
+            for nom, histo in (histos or {}).items()}
 
 
 def message_deux_fois(niveau, restantes):

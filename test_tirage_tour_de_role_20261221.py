@@ -43,9 +43,9 @@ class TestComptesApp(unittest.TestCase):
               "st": types.SimpleNamespace(session_state={"eleve_id": eleve}),
               "supabase_privee": types.SimpleNamespace(table=lambda nom: requete)}
         for n in arbre.body:
-            if isinstance(n, ast.FunctionDef) and n.name == "_mc_comptes_tirage_ch1":
+            if isinstance(n, ast.FunctionDef) and n.name == "_mc_comptes_tirage":
                 exec(compile(ast.Module([n], []), "app.py", "exec"), ns)
-        return ns["_mc_comptes_tirage_ch1"]
+        return ns["_mc_comptes_tirage"]
 
     def test_comptes_par_niveau(self):
         ch = "1. Opérations"
@@ -57,9 +57,9 @@ class TestComptesApp(unittest.TestCase):
             {"mathicap_chapitre": "2. Nombres relatifs", "mathicap_niveau": 2, "mathicap_competence": "X"},
         ]}, {"exercices": None}]
         f = self.fonction(lignes)
-        self.assertEqual(f(2), {"N2-MUL": 2})
-        self.assertEqual(f(3), {"Priorités opératoires": 1})
-        self.assertIsNone(self.fonction(lignes, eleve=None)(2))
+        self.assertEqual(f(ch, 2), {"N2-MUL": 2})
+        self.assertEqual(f(ch, 3), {"Priorités opératoires": 1})
+        self.assertIsNone(self.fonction(lignes, eleve=None)(ch, 2))
 
 
 if __name__ == "__main__":

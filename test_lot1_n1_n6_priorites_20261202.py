@@ -13,6 +13,7 @@ import random
 import re
 import unittest
 
+import mathicap_chapitres
 import banque_n1_n6 as b
 from banque_n1_n6_enrichissement import NOUVEAUX_PROBLEMES
 
@@ -38,7 +39,7 @@ def evaluer(expression):
 
 def fonctions_app(*noms):
     arbre = ast.parse(APP)
-    espace = {"_mc_banque_n1_n6": b, "random": random,
+    espace = {"_mc_banque_n1_n6": b, "_mc_chapitres": mathicap_chapitres, "random": random,
               "_mc_groupes_questions": ms.groupes_questions,
               "_mc_sac_tirage": lambda: {}}
     for noeud in arbre.body:

@@ -7,6 +7,7 @@ jamais notés automatiquement et bloquent toute conclusion de maîtrise complèt
 """
 
 from collections import defaultdict
+import mathicap_chapitres as chapitres
 from mathicap_competences import competences_par_question
 from mathicap_format import pourcentage as _pourcentage
 from mathicap_problemes import (DIFFICULTE_ERREURS, DIFFICULTE_QUESTIONS, ETAPE_FINALE,
@@ -34,7 +35,6 @@ MINIMUM_QUESTIONS_BLOCAGE_N1_N5 = 8
 #   notion = opération/compétence en N1-N2, sous-chapitre en N3-N5 ;
 # - des exercices du niveau faits sur au moins 2 jours différents.
 # Sinon le statut est « a_completer » et le conseil nomme ce qui reste.
-CHAPITRE_COUVERTURE = "1. Opérations"
 NIVEAU_MAX_COUVERTURE = 5
 # Allègement validé par Amor le 22/12/2026 (risque d'ennui) : chaque notion
 # vue sur au moins 1 exercice (4 questions), sans condition de jours. Une
@@ -52,30 +52,17 @@ MINIMUM_QUESTIONS_BLOCAGE_N1_N2 = 4
 
 def minimum_couverture(niveau):
     return MINIMUM_QUESTIONS_COUVERTURE_N1_N2 if niveau in (1, 2) else MINIMUM_QUESTIONS_COUVERTURE
-PARTIES_CHAPITRE_1 = (
-    "Addition, soustraction et multiplication de nombres décimaux",
-    "Division euclidienne, multiples et diviseurs",
-    "Division par un nombre décimal",
-    "Priorités opératoires",
-    "Distributivité simple",
-)
+PARTIES_CHAPITRE_1 = chapitres.CHAPITRES[chapitres.CHAPITRE_1].parties
 
 
 def notions_attendues(chapitre, niveau):
     """Liste ordonnée des notions à couvrir, ou None si la règle ne s'applique pas."""
-    if chapitre != CHAPITRE_COUVERTURE or not 1 <= niveau <= NIVEAU_MAX_COUVERTURE:
+    fiche = chapitres.CHAPITRES.get(chapitre)
+    if fiche is None or not 1 <= niveau <= NIVEAU_MAX_COUVERTURE:
         return None
     if niveau in (1, 2):
-        try:
-            if niveau == 1:
-                from banque_n1_competences import COMPETENCES_N1 as repertoire
-            else:
-                from banque_n2_competences import COMPETENCES_N2 as repertoire
-        except ImportError:
-            return None
-        return [f["libelle"] for f in repertoire.values()
-                if isinstance(f, dict) and f.get("libelle")]
-    return list(PARTIES_CHAPITRE_1)
+        return [f["libelle"] for f in fiche.competences[niveau].values()]
+    return list(fiche.parties)
 
 
 SEUIL_DEFI = 0.8
@@ -137,18 +124,8 @@ def _est_bloquante(difficulte, niveau):
 
 def _libelle_operation(code):
     """Libellé d'une compétence N1-N2 (« N1-DVS » → « Diviseurs »), sinon None."""
-    if not isinstance(code, str) or not code.startswith(("N1-", "N2-")):
-        return None
-    try:
-        if code.startswith("N1-"):
-            from banque_n1_competences import COMPETENCES_N1 as repertoire
-        else:
-            from banque_n2_competences import COMPETENCES_N2 as repertoire
-    except ImportError:
-        return None
-    fiche = repertoire.get(code)
-    libelle = fiche.get("libelle") if isinstance(fiche, dict) else None
-    return libelle if isinstance(libelle, str) and libelle.strip() else None
+    fiche = chapitres.competence(code)
+    return fiche["libelle"] if fiche else None
 
 
 def questions_pedagogiques(exercice, resultats_champs):
@@ -445,8 +422,8 @@ def analyser_bilan(points, a_terminer=()):
         manquantes_n6 = []
         finales = dernieres_questions(fenetre) if niveau >= 6 else None
         if niveau >= 6:
-            if niveau == 6 and chapitre == CHAPITRE_COUVERTURE:
-                manquantes_n6 = [nom for nom in PARTIES_CHAPITRE_1
+            if niveau == 6 and chapitre in chapitres.CHAPITRES:
+                manquantes_n6 = [nom for nom in chapitres.CHAPITRES[chapitre].parties
                                  if not stats["notions"].get(nom)]
             if len(fenetre) < problemes_conseil(niveau):
                 eligible = "echantillon_insuffisant"
@@ -513,7 +490,8 @@ def _proposition_a_completer(g, n, taux, a_surveiller):
     phrases = [f"Tu as réussi {taux} % des questions, bravo."]
     manquantes = c["manquantes"]
     if manquantes:
-        nature = "opération" if n in (1, 2) else "partie"
+        fiche = chapitres.CHAPITRES.get(g.get("chapitre"))
+        nature = ("partie" if n > 2 else fiche.mot_competence if fiche else "opération")
         visibles = manquantes[:4]
         liste = ", ".join(
             f"« {nom} » (pas encore travaillée)" if not total else

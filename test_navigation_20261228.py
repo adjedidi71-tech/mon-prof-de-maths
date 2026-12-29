@@ -10,6 +10,7 @@ with mock.patch.dict(sys.modules, {"streamlit": mock.MagicMock()}):
     import mathicap_accueil
     import mathicap_clic
 
+from mathicap_chapitres import chapitres_ouverts
 from mathicap_historique import dernier_niveau
 
 RACINE = pathlib.Path(__file__).resolve().parent
@@ -111,7 +112,9 @@ class TestBranchement(unittest.TestCase):
 
 class TestChapitres(unittest.TestCase):
     def test_seul_le_chapitre_1_est_ouvert(self):
-        self.assertIn('CHAPITRES_DISPONIBLES = ("1. Opérations",)', APP)
+        self.assertEqual(chapitres_ouverts("https://mon-prof-de-maths.streamlit.app/"),
+                         ("1. Opérations",))
+        self.assertIn("CHAPITRES_DISPONIBLES = _mc_chapitres.chapitres_ouverts(st.context.url)", APP)
         bloc = APP[APP.index('with st.container(key="mathicap_action_generer"):'):][:600]
         self.assertIn("disabled=not chapitre_disponible", bloc)
         self.assertIn(") and chapitre_disponible", bloc)
@@ -133,20 +136,20 @@ class TestAdresses(unittest.TestCase):
 
 
 class TestNiveauDeDepart(unittest.TestCase):
-    OUVERTS = ("1. Opérations",)
+    CHAPITRE = "1. Opérations"
 
     @staticmethod
     def serie(niveau, chapitre="1. Opérations"):
         return {"exercices": [{"mathicap_niveau": niveau, "mathicap_chapitre": chapitre}]}
 
     def test_dernier_niveau(self):
-        self.assertIsNone(dernier_niveau([], self.OUVERTS))
-        self.assertIsNone(dernier_niveau(None, self.OUVERTS))
-        self.assertEqual(dernier_niveau([self.serie(5), self.serie(2)], self.OUVERTS), 5)
+        self.assertIsNone(dernier_niveau([], self.CHAPITRE))
+        self.assertIsNone(dernier_niveau(None, self.CHAPITRE))
+        self.assertEqual(dernier_niveau([self.serie(5), self.serie(2)], self.CHAPITRE), 5)
         # Séries vides des chapitres à venir, anciennes séries sans niveau.
         self.assertEqual(dernier_niveau(
             [self.serie(9, "2. Nombres relatifs"), {"exercices": []}, self.serie(None),
-             self.serie(3)], self.OUVERTS), 3)
+             self.serie(3)], self.CHAPITRE), 3)
 
     def test_niveau_1_par_defaut(self):
         bloc = APP[:APP.index('key="mathicap_difficulte_exercice"')][-60:]

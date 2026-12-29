@@ -12,6 +12,8 @@ from collections import Counter
 from html import escape
 from uuid import uuid4
 import streamlit as st
+import mathicap_chapitres as chapitres
+import mathicap_choix_chapitre as choix_chapitre
 from mathicap_defilement import demander_haut_de_page, monter_haut_de_page
 from mathicap_saisie import MESSAGE_FORMAT, lire_nombre
 
@@ -113,7 +115,22 @@ enrichir_banque(QUESTION_BANK)
 COURSE_IDS = [lesson['id'] for lesson in LESSONS]
 COURSE_BY_ID = {lesson['id']: lesson for lesson in LESSONS}
 COURSE_LABELS = {lesson['id']: lesson['titre'] for lesson in LESSONS}
-ALL_KEY = 'melange'
+# QCM « tout le chapitre » du chapitre 1 ; chaque chapitre a le sien.
+ALL_KEY = chapitres.CHAPITRES[chapitres.CHAPITRE_1].melange_qcm
+
+
+def _fiche_de(notion):
+    """Fiche du chapitre de la notion (ou du QCM de chapitre)."""
+    return chapitres.CHAPITRES[chapitres.chapitre_du_cours(notion) or chapitres.CHAPITRE_1]
+
+
+def _notions_de(notion):
+    """Notions du même chapitre, dans l'ordre du cours."""
+    return list(_fiche_de(notion).cours.values())
+
+
+def _est_melange(notion):
+    return any(notion == c.melange_qcm for c in chapitres.CHAPITRES.values())
 
 
 def _style():
@@ -241,13 +258,35 @@ def _style():
     </style>""")
 
 
+def _chapitre_de_la_page(widget_key):
+    """(chapitre affiché, chapitres proposés) : celui de la notion choisie."""
+    noms = choix_chapitre.proposes('cours')
+    nom = chapitres.chapitre_du_cours(st.session_state.get(widget_key))
+    return (nom if nom in noms else choix_chapitre.dernier(noms)), noms
+
+
+def _changer_chapitre(widget_key, cle):
+    """La première notion du nouveau chapitre, avant la création des listes."""
+    fiche = chapitres.CHAPITRES[st.session_state[cle]]
+    st.session_state[widget_key] = next(iter(fiche.cours.values()))
+
+
 def _notion_selector(widget_key, allow_all=False):
-    keys = ([ALL_KEY] if allow_all else [])+COURSE_IDS
+    nom, noms = _chapitre_de_la_page(widget_key)
+    if len(noms) > 1:
+        cle = widget_key + '_chapitre'
+        st.session_state[cle] = nom
+        st.selectbox('Chapitre', noms, key=cle, on_change=_changer_chapitre,
+                     args=(widget_key, cle))
+        choix_chapitre.noter(nom)
+    fiche = chapitres.CHAPITRES[nom]
+    ids = list(fiche.cours.values())
+    keys = ([fiche.melange_qcm] if allow_all else [])+ids
     def fmt(k):
-        return 'Tout le chapitre — 10 questions mélangées' if k==ALL_KEY else COURSE_LABELS[k]
+        return 'Tout le chapitre — 10 questions mélangées' if k==fiche.melange_qcm else COURSE_LABELS[k]
     old = st.session_state.get(widget_key)
     if old not in keys:
-        st.session_state[widget_key] = COURSE_IDS[0]
+        st.session_state[widget_key] = ids[0]
     return st.selectbox('Choisir une notion',keys,format_func=fmt,key=widget_key,width='stretch')
 
 
@@ -261,11 +300,12 @@ FIGURES = {
 }
 
 
-def _chapitre_entete(type_page):
+def _chapitre_entete(type_page, widget_key):
+    fiche = chapitres.CHAPITRES[_chapitre_de_la_page(widget_key)[0]]
     st.html(
         '<div class="mc-chapter-heading">'
-        '<span class="mc-chapter-name">📘 5e · Chapitre 1 : Opérations</span>'
-        f'<span class="mc-chapter-detail">{escape(type_page)} · 5 notions à explorer</span>'
+        f'<span class="mc-chapter-name">📘 5e · Chapitre {fiche.numero} : {fiche.titre}</span>'
+        f'<span class="mc-chapter-detail">{escape(type_page)} · {len(fiche.cours)} notions à explorer</span>'
         '</div>'
     )
 
@@ -454,8 +494,9 @@ def _aller_du_qcm_au_cours(notion, aller_vers):
 
 def _notion_suivante(notion):
     """Identifiant de la notion qui suit, ou None après la dernière."""
-    rang = COURSE_IDS.index(notion) + 1
-    return COURSE_IDS[rang] if rang < len(COURSE_IDS) else None
+    ids = _notions_de(notion)
+    rang = ids.index(notion) + 1
+    return ids[rang] if rang < len(ids) else None
 
 
 def _ouvrir_notion(notion):
@@ -467,14 +508,15 @@ def afficher_cours(aller_vers=None):
     _style()
     monter_haut_de_page()
     st.subheader('Cours & points à retenir')
-    _chapitre_entete('Cours expliqués pas à pas')
+    _chapitre_entete('Cours expliqués pas à pas', 'mathicap_cours_notion')
     with st.container(key='mc_choix_notion_cours'):
         notion = _notion_selector('mathicap_cours_notion')
     l=COURSE_BY_ID[notion]
-    position = COURSE_IDS.index(notion) + 1
+    ids = _notions_de(notion)
+    position = ids.index(notion) + 1
     st.html(
         f'<div class="mc-lecon-entete" style="--mc-accent:{l["couleur"]}">'
-        f'<div class="mc-lecon-pastille">{l["icone"]} MISSION {position} / 5 · {l["temps"]}</div>'
+        f'<div class="mc-lecon-pastille">{l["icone"]} MISSION {position} / {len(ids)} · {l["temps"]}</div>'
         f'<h2>{l["titre"]}</h2><p>{l["objectif"]}</p>'
         f'<div class="mc-mission">🔍 Découvrir · Comprendre · Tester</div></div>'
     )
@@ -607,11 +649,16 @@ def _tirer_questions(notion):
     except Exception:
         pass  # Un incident de stockage ne doit pas bloquer un QCM.
 
-    if notion == ALL_KEY:
+    if _est_melange(notion):
+        # 10 questions réparties entre les notions du chapitre ; le reste de
+        # la division va à des notions tirées au hasard (4 notions : 3, 3, 2, 2).
+        ids = _notions_de(notion)
+        en_plus = set(hasard.sample(ids, 10 % len(ids)))
         questions = []
-        for identifiant in COURSE_IDS:
+        for identifiant in ids:
             questions.extend(_choisir_questions(
-                QUESTION_BANK[identifiant], 2, deja, 1, hasard))
+                QUESTION_BANK[identifiant], 10 // len(ids) + (identifiant in en_plus),
+                deja, 1, hasard))
     else:
         questions = _choisir_questions(
             QUESTION_BANK[notion], 10, deja, MAX_MEME_MODELE, hasard)
@@ -849,7 +896,8 @@ def afficher_qcm(aller_vers=None):
 
     if not partie:
         st.subheader('QCM rapides')
-        _chapitre_entete('QCM : 10 questions, une seule bonne réponse par question')
+        _chapitre_entete('QCM : 10 questions, une seule bonne réponse par question',
+                         'mathicap_qcm_notion')
         if erreur_ouverture:
             st.warning(erreur_ouverture, width=850)
         from mathicap_qcm_resultats import charger_parties, dernier_qcm_termine, LABELS
@@ -882,7 +930,7 @@ def afficher_qcm(aller_vers=None):
     questions = partie['questions']
     ident = partie['id']
     terminee = bool(partie.get('terminee') or partie.get('index', 0) >= len(questions))
-    nom_notion = 'Tout le chapitre' if partie['notion'] == ALL_KEY else COURSE_LABELS.get(partie['notion'], '')
+    nom_notion = 'Tout le chapitre' if _est_melange(partie['notion']) else COURSE_LABELS.get(partie['notion'], '')
 
     if not terminee:
         # La question d'abord ; les réglages sont repliés dessous.

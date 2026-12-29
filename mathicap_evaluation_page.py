@@ -7,19 +7,19 @@ enregistrée dès que l'élève quitte la case.
 
 from datetime import datetime, timezone
 from html import escape
-from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import streamlit as st
 
 import banque_n1_n6 as banque
+import mathicap_chapitres as chapitres
+import mathicap_choix_chapitre as choix_chapitre
 import mathicap_evaluation as ev
 from mathicap_clic import noter_page_affichee, relancer_si_clic_perdu
 from mathicap_qcm_resultats import _client_prive, _compte_valide
 from mathicap_saisie import INVALIDE, JUSTE, MANQUANT, analyser_saisie, message_saisie_invalide
 
 TABLE = "series_exercices"
-HOTE_DE_TEST = "mathicap-test"
 _COLONNES = "id, exercices, reponses, created_at"
 _EN_COURS = "_mc_evaluation_en_cours"
 _OUVERTE = "_mc_evaluation_ouverte"
@@ -51,7 +51,8 @@ _CSS = """<style>
 .mc-eval-tableau {width:100%;max-width:620px;border-collapse:collapse;color:#1c2f4d}
 .mc-eval-tableau th,.mc-eval-tableau td {text-align:left;padding:8px 10px;border-bottom:1px solid #dfe8f5}
 [class*="st-key-mc_eval_question_"] {max-width:850px;background:#fff;border:1px solid #d5e3f5;border-radius:16px;padding:14px 16px}
-[class*="st-key-mc_eval_question_"] [data-testid="stTextInput"] {max-width:300px}
+[class*="st-key-mc_eval_question_"] [data-testid="stTextInput"],
+[class*="st-key-mc_eval_question_"] [data-testid="stSelectbox"] {max-width:300px}
 .mc-eval-manque {color:#b42318;font-weight:700;margin-top:6px}
 [class*="st-key-mc_eval_supprimer_"] button,.st-key-mc_eval_supprimer_oui button {color:#b42318!important}
 [data-testid="stLayoutWrapper"]:has(> .st-key-mc_eval_minuteur) {position:sticky;top:3.75rem;z-index:50}
@@ -183,14 +184,14 @@ def _supprimer(ids):
 def _application_de_test():
     """L'application de test d'Amor est sans limite, pour essayer plusieurs
     évaluations le même jour (demande du 28/12). Celle des élèves la garde."""
-    return (urlsplit(st.context.url or "").hostname or "").startswith(HOTE_DE_TEST)
+    return chapitres.application_de_test(st.context.url)
 
 
-def _essai_disponible(liste_reponses):
-    return _application_de_test() or ev.essai_disponible(liste_reponses)
+def _essai_disponible(liste_reponses, chapitre):
+    return _application_de_test() or ev.essai_disponible(liste_reponses, chapitre=chapitre)
 
 
-def _commencer():
+def _commencer(chapitre):
     try:
         client, eleve = _acces()
         if not eleve:
@@ -202,18 +203,18 @@ def _commencer():
             .order("created_at", desc=True).limit(20).execute().data or [])]
         # Déjà commencée (double clic, autre onglet) ou essai du jour utilisé :
         # la page affiche la bonne suite.
-        if not all(map(ev.est_rendue, passees)) or not _essai_disponible(passees):
+        if not all(map(ev.est_rendue, passees)) or not _essai_disponible(passees, chapitre):
             return
         anciennes = (client.table(TABLE).select("exercices").eq("eleve_id", eleve)
                      .order("created_at", desc=True).limit(150).execute().data or [])
         vues = {q for ligne in anciennes for ex in (ligne.get("exercices") or [])
                 for q in banque.questions_de(ex)}
-        exercices = ev.composer(vues)
+        exercices = ev.composer(vues, chapitre)
         if not exercices:
             raise RuntimeError("tirage impossible")
         ligne = (client.table(TABLE).insert({
             "eleve_id": eleve, "code_reprise": ev.nouveau_code(), "exercices": exercices,
-            "reponses": ev.nouvelles_reponses(), "progression": 0,
+            "reponses": ev.nouvelles_reponses(chapitre=chapitre), "progression": 0,
         }).execute().data or [None])[0]
         if not ligne:
             raise RuntimeError("création non confirmée")
@@ -238,7 +239,7 @@ def rattraper_reponses():
     for exercice, champ_id, cle in st.session_state.get(_CASES) or ():
         # Une case absente n'est pas une réponse effacée.
         if cle in st.session_state:
-            valeur = str(st.session_state[cle] or "").strip()[:40]
+            valeur = str(st.session_state[cle] or "").strip()[:200]
             if valeur != ev.saisies_de(ligne["reponses"], exercice).get(champ_id, ""):
                 ecarts.setdefault(exercice, {})[champ_id] = valeur
     if not ecarts:
@@ -310,8 +311,18 @@ def _case(ligne, question, champ, signaler_oubli):
     cle = _cle(ligne, question, champ)
     if cle not in st.session_state:
         st.session_state[cle] = ev.saisies_de(
-            ligne["reponses"], question["exercice"]).get(champ["id"], "")
+            ligne["reponses"], question["exercice"]).get(champ["id"], "") or (
+            None if champ.get("type") == "choix" else "")
     unite = str(champ.get("unite") or "")
+    if champ.get("type") == "choix":
+        st.selectbox(
+            champ.get("libelle") or f"Réponse {question['numero']}", champ["options"],
+            index=None, key=cle, placeholder="Choisir...", on_change=_enregistrer,
+            label_visibility="visible" if champ.get("jumelle") else "collapsed")
+        if signaler_oubli and not st.session_state.get(cle):
+            st.html(f'<style>.st-key-{cle} [role="group"]'
+                    "{border:2px solid #d92d20!important}</style>")
+        return
     st.text_input(
         champ["libelle"] if champ.get("jumelle") else f"Réponse {question['numero']}",
         key=cle, placeholder=f"Ta réponse, en {unite}" if unite else "Ta réponse",
@@ -407,19 +418,20 @@ def _resultat(ligne, aller_vers):
     from mathicap_cours_qcm import COURSE_LABELS, _ouvrir_notion
 
     rendu = ligne["reponses"][ev.RENDUE]
+    cours = chapitres.CHAPITRES[ev.chapitre_de(ligne["reponses"])].cours
     st.html(f'<div class="mc-eval mc-eval-note"><strong>{rendu["note"]} / {rendu["total"]}</strong>'
             f'<span>Évaluation du {_date_fr(ligne)}<br>'
             f'Temps utilisé : {ev.duree_fr(rendu["secondes"])}</span></div>')
     st.markdown("#### Mon résultat par notion")
     lignes = []
     for partie, bonnes, total in rendu["par_partie"]:
-        nom = COURSE_LABELS.get(ev.COURS_DE_LA_PARTIE.get(partie), partie)
+        nom = COURSE_LABELS.get(cours.get(partie), partie)
         lignes.append(f'<div class="mc-eval-ligne"><span>{escape(nom)}</span><b>{bonnes} / {total}</b>'
                       f'<div class="mc-eval-jauge"><i style="width:{100 * bonnes / total:.0f}%"></i></div></div>')
     st.html('<div class="mc-eval">' + "".join(lignes) + "</div>")
 
-    a_revoir = [ev.COURS_DE_LA_PARTIE[p] for p, bonnes, total in rendu["par_partie"]
-                if bonnes < total and p in ev.COURS_DE_LA_PARTIE]
+    a_revoir = [cours[p] for p, bonnes, total in rendu["par_partie"]
+                if bonnes < total and p in cours]
     if a_revoir:
         def ouvrir_cours(notion):
             _ouvrir_notion(notion)
@@ -451,9 +463,12 @@ def _resultat(ligne, aller_vers):
 
 
 def _tableau(rendues):
-    return ('<table class="mc-eval-tableau"><thead><tr><th>Date</th><th>Note</th><th>Temps</th>'
+    plusieurs = len(choix_chapitre.proposes("evaluation")) > 1
+    return ('<table class="mc-eval-tableau"><thead><tr>'
+            + ("<th>Chapitre</th>" if plusieurs else "") + '<th>Date</th><th>Note</th><th>Temps</th>'
             '</tr></thead><tbody>' + "".join(
-                f'<tr><td>{_date_fr(l)}</td><td><b>{r["note"]} / {r["total"]}</b></td>'
+                '<tr>' + (f'<td>{escape(ev.chapitre_de(l["reponses"]))}</td>' if plusieurs else '')
+                + f'<td>{_date_fr(l)}</td><td><b>{r["note"]} / {r["total"]}</b></td>'
                 f'<td>{ev.duree_fr(r["secondes"])}</td></tr>'
                 for l in rendues for r in [l["reponses"][ev.RENDUE]]) + "</tbody></table>")
 
@@ -487,10 +502,17 @@ def _confirmer_suppression(ids):
         st.rerun()
 
 
+def _titre(chapitre):
+    fiche = chapitres.CHAPITRES[chapitre]
+    return f"Évaluation du chapitre {fiche.numero} : {fiche.titre}"
+
+
 def afficher_evaluations(aller_vers):
     """Page « Évaluations »."""
     st.html(_CSS)
-    st.subheader("Évaluation du chapitre 1 : Opérations")
+    noms = choix_chapitre.proposes("evaluation")
+    titre = st.empty()
+    titre.subheader(_titre(choix_chapitre.dernier(noms)))
     if not st.session_state.get("eleve_id"):
         st.info("Connecte-toi pour passer l'évaluation : ta note doit être enregistrée.", width=850)
         return
@@ -500,6 +522,7 @@ def afficher_evaluations(aller_vers):
         return
     en_cours = next((e for e in evaluations if not ev.est_rendue(e["reponses"])), None)
     if en_cours:
+        titre.subheader(_titre(ev.chapitre_de(en_cours["reponses"])))
         st.session_state[_EN_COURS] = en_cours
         st.session_state[_VISITE] = st.session_state.get(_VISITE, 0) + 1
         st.session_state.pop(_OUVERTE, None)
@@ -517,25 +540,33 @@ def afficher_evaluations(aller_vers):
     if ouverte and any(e["id"] == ouverte["id"] for e in rendues):
         st.button("← Mes évaluations", key="mc_eval_retour",
                   on_click=st.session_state.pop, args=(_OUVERTE, None))
+        titre.subheader(_titre(ev.chapitre_de(ouverte["reponses"])))
         _resultat(ouverte, aller_vers)
         return
+
+    chapitre = choix_chapitre.choisir(noms, "mc_eval_chapitre")
+    titre.subheader(_titre(chapitre))
+    faites = [e for e in rendues if ev.chapitre_de(e["reponses"]) == chapitre]
 
     st.html(f'''<div class="mc-eval mc-eval-tete"><h2>{ev.DUREE_MINUTES} minutes, {ev.NB_QUESTIONS} questions</h2><ul>
         <li>12 calculs, puis 2 problèmes. Une question juste vaut 1 point.</li>
         <li>Réponds dans l'ordre que tu veux. Tu peux changer tes réponses jusqu'à la fin.</li>
         <li>Le temps continue même si tu quittes la page.</li>
         <li>La correction s'affiche quand tu as rendu ton évaluation.</li>
-        <li>Tu peux passer une évaluation par jour.</li></ul></div>''')
+        <li>Tu peux passer une évaluation par jour{" et par chapitre" if len(noms) > 1 else ""}.</li></ul></div>''')
     if _application_de_test():
         st.info("Application de test : évaluations sans limite. "
                 "Dans l'application des élèves : une par jour.", width=850)
-    if _essai_disponible([e["reponses"] for e in evaluations]):
+    if _essai_disponible([e["reponses"] for e in evaluations], chapitre):
         st.caption("Prépare une feuille et un crayon, puis commence quand tu es prêt.")
-        st.button("Refaire une évaluation" if rendues else "Commencer l'évaluation",
-                  key="mc_eval_principal_commencer", type="primary", on_click=_commencer)
+        st.button("Refaire une évaluation" if faites else "Commencer l'évaluation",
+                  key="mc_eval_principal_commencer", type="primary",
+                  on_click=_commencer, args=(chapitre,))
     else:
         st.info("Tu as déjà passé ton évaluation d'aujourd'hui. Revois les notions ratées, "
                 "puis reviens demain pour une nouvelle évaluation.", width=850)
+    # La liste suit le chapitre choisi.
+    rendues = faites
     if rendues:
         st.markdown("#### Mes évaluations")
         for e in rendues:
