@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Statut | **Proposé** le 29 décembre 2026, à valider par Amor avant tout code |
+| Statut | **Validé** par Amor le 29 décembre 2026 (« Oui, tel quel ») |
 | Version | 1.0 |
 | Rôle | Notions, limites et exemples par niveau du chapitre 2 |
 | Sources | Programme de mathématiques du cycle 4 (BO n° 10 du 5 mars 2026) ; manuel Nathan 5e, p. 34 à 51 |
@@ -49,7 +49,7 @@ Le nombre d'opérations du chapitre 1 ne convient pas ici.
 
 Sans addition de relatifs, ce chapitre offre moins de problèmes complexes que le chapitre 1. Les problèmes utilisent aussi les calculs du chapitre 1.
 
-Familles proposées :
+Familles :
 
 1. Classement avec bilan de points et règle d'égalité.
 2. Plan quadrillé avec une échelle.
@@ -60,9 +60,9 @@ Familles proposées :
 
 Objectif : 15 modèles par niveau, soit trois séries de 5 sans répétition, et au plus 2 problèmes d'une même famille par série.
 
-## 5. Choix proposés
+## 5. Choix validés
 
-| Choix | Proposition |
+| Sujet | Choix |
 |---|---|
 | Réponses | Des nombres et des choix dans une liste (« < », « > », « point B »). « Placer un point » devient « Quel point a pour abscisse −2,5 ? ». Une comparaison demande le plus souvent un nombre, pour limiter les réponses au hasard |
 | Coordonnées et rangement | Plusieurs cases pour une seule question, juste si toutes le sont, comme le quotient et le reste |
