@@ -41,7 +41,11 @@ Statuts : **proposé** · **validé** · **en cours de mise en œuvre** · **obs
 | Document | Rôle et contenu | Statut | Version · date | Liens |
 |---|---|---|---|---|
 | [Structure pédagogique de référence](pedagogie/STRUCTURE_PEDAGOGIQUE_REFERENCE.md) ([PDF original](sources/MathiCap_Structure_pedagogique_de_reference.pdf)) | Les 5 modules (Cours, QCM, Exercices, Fiche de révision, Évaluation chronométrée), leur ordre, navigation libre, ce qu'il ne faut pas fusionner | Validé · en cours de mise en œuvre | 1.0 · 2/12/2026 | Feuille de route, référentiel N1–N9 |
-| [Référentiel N1 à N9 — chapitre 1](pedagogie/REFERENTIEL_N1_N9_CHAPITRE1.md) | Rôle de chaque niveau, nombre de questions, grille de difficulté, gabarits par partie, cases jumelles, lots 1 à 5 | Validé · en cours de mise en œuvre (lots 1–2 faits) | 1.0 · 2/12/2026 | Guide V2 § 13, règles de progression |
+| [Référentiel N1 à N9 — chapitre 1](pedagogie/REFERENTIEL_N1_N9_CHAPITRE1.md) | Rôle de chaque niveau, nombre de questions, grille de difficulté, gabarits par partie, cases jumelles, lots 1 à 5, niveau 9 rééquilibré (§ 1 bis) | Validé · mis en œuvre | 1.1 · 25/12/2026 | Guide V2 § 13, règles de progression |
+| [Règles des pages Cours, QCM, Fiche, Évaluation, Mes séries, Accueil et menu](pedagogie/REGLES_PAGES_ELEVE.md) | Règles validées des pages autres qu’Exercices : QCM variés, bilan replié, date et résultat par série, contenu du cours, « Bientôt », menu en liens, évaluation chronométrée | Validé · mis en œuvre (PR 33 à 36, 38, 40, 42, 44) | 1.4 · 28/12/2026 | Structure de référence, CHANGELOG |
+| [Guide « chapitre complet »](pedagogie/GUIDE_CHAPITRE_COMPLET.md) | Étapes, règles communes, choix à refaire à chaque chapitre, préparation du code, contrôles avant essai | Validé | 1.0 · 29/12/2026 | Règles des pages, objectifs N1–N5, guide V2 |
+| [Cadrage du chapitre 2](pedagogie/CADRAGE_CHAPITRE2.md) | Notions, limites, exemples par niveau, choix pour les réponses, le niveau et l'évaluation | Validé | 1.0 · 29/12/2026 | Guide « chapitre complet » |
+| [Objectifs des niveaux N1 à N5 — chapitre 1](pedagogie/OBJECTIFS_N1_N5_CHAPITRE1.md) | Pour chaque niveau : objectif, opérations, ce qui le rend plus difficile que le précédent, exemples, par partie ; organisation des exercices et statistiques ; écarts avec le code ; plan de travail | Validé (16/12) · en cours de mise en œuvre (N1 fait, N2 en cours) | 1.1 · 16/12/2026 | Référentiel N1–N9, CHANGELOG |
 | [Guide maître V2](../production/MathiCap_Kit_V2/MATHICAP_GUIDE_MAITRE_CREATION_VALIDATION_CHAPITRES_V2.md) § 0–5, 11–13 | Construction, classement et validation des exercices ; rédaction des corrections ; conventions de saisie, d'unités et d'écriture des nombres (§ 11) ; familles de raisonnement (§ 12) ; résumé du N1–N9 (§ 13) | Validé (mis à jour le 2/12/2026) | 2.0 · 1/12/2026 | Kit V2, CHANGELOG |
 | [`HANDOFF.md`](../../HANDOFF.md) § 5 | Catalogue des 14 chapitres de 5e, lien avec le programme officiel (BO du 5 mars 2026), exigences N7–N9, référentiel V3.1-E, format des données d'exercice | Validé (daté du 1/12/2026) | 1.0 · 1/12/2026 | Guide V2 |
 
@@ -49,7 +53,7 @@ Statuts : **proposé** · **validé** · **en cours de mise en œuvre** · **obs
 
 | Document | Rôle et contenu | Statut | Version · date | Liens |
 |---|---|---|---|---|
-| [Règles de progression, diagnostic autonome et conseils](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) | Indicateurs « Exercices travaillés » et « Réussite autonome », seuils (20 questions, 80 %), pondération, difficultés répétées, entraînement ciblé, suppression de séries, écarts avec le code | Mixte : validé + 6 points à confirmer · en cours de mise en œuvre | 1.0 · 3/12/2026 | Feuille de route étape 2, points ouverts D5–D10 |
+| [Règles de progression, diagnostic autonome et conseils](progression/REGLES_PROGRESSION_DIAGNOSTIC.md) | Indicateurs « Exercices travaillés » et « Réussite autonome », seuils (20 questions, 80 %), Défi de passage N1-N5, règles N6-N9 (§ 12), difficultés répétées, entraînement ciblé, suppression de séries, écarts avec le code | Mixte : validé + 2 points à confirmer (D8, D9) · N1-N9 du chapitre 1 mis en œuvre | 1.2 · 25/12/2026 | Feuille de route étape 2, points ouverts D5–D10 |
 
 ### C. Références techniques
 
