@@ -2,14 +2,14 @@
 
 | Champ | Valeur |
 |---|---|
-| Statut | **Proposé** le 28 décembre 2026, à valider par Amor |
+| Statut | **Validé** par Amor le 29 décembre 2026 |
 | Version | 1.0 |
 | Rôle | Construire un nouveau chapitre avec la méthode du chapitre 1, sans refaire les mêmes erreurs |
 | Liens | [Structure de référence](STRUCTURE_PEDAGOGIQUE_REFERENCE.md) · [Règles des pages](REGLES_PAGES_ELEVE.md) · [Objectifs N1–N5](OBJECTIFS_N1_N5_CHAPITRE1.md) · [Référentiel N1–N9](REFERENTIEL_N1_N9_CHAPITRE1.md) · [Progression](../progression/REGLES_PROGRESSION_DIAGNOSTIC.md) · [Guide V2, problèmes](../../production/MathiCap_Kit_V2/MATHICAP_GUIDE_MAITRE_CREATION_VALIDATION_CHAPITRES_V2.md) |
 
-Ce guide donne l'ordre du travail et renvoie aux règles détaillées. En cas de différence, le document cité fait foi. Les points nouveaux, pas encore validés, sont marqués **(proposé)**.
+Ce guide donne l'ordre du travail et renvoie aux règles détaillées. En cas de différence, le document cité fait foi. Les choix du § 3 restent à faire au cadrage de chaque chapitre.
 
-## 1. Les étapes, dans l'ordre (proposé)
+## 1. Les étapes, dans l'ordre
 
 Chaque étape suit les [règles de travail](../continuite/REGLES_DE_TRAVAIL.md) : plan validé par Amor, code et tests, essai d'Amor sur Streamlit, accord, fusion.
 
@@ -71,9 +71,9 @@ Ces choix du chapitre 1 ne se recopient pas automatiquement :
 - les règles de progression de N1 à N5 comptées en « nombre d'opérations », qui ne conviennent pas à tous les chapitres ;
 - les familles de problèmes ;
 - le contenu de l'évaluation, sa durée et la limite d'une par jour (par chapitre ou en tout) ;
-- le niveau proposé à l'ouverture. Aujourd'hui, l'élève retrouve le niveau de sa dernière série. Avec deux chapitres, il faudrait le suivre par chapitre, sinon un élève de niveau 5 en « Opérations » commencerait le nouveau chapitre au niveau 5 **(proposé)**.
+- le niveau proposé à l'ouverture. Aujourd'hui, l'élève retrouve le niveau de sa dernière série. Avec deux chapitres, il faudrait le suivre par chapitre, sinon un élève de niveau 5 en « Opérations » commencerait le nouveau chapitre au niveau 5. À décider par Amor au cadrage du chapitre 2.
 
-## 4. Préparer le code avant le chapitre 2 (proposé)
+## 4. Préparer le code avant le chapitre 2
 
 Ajouter un chapitre à `CHAPITRES_DISPONIBLES` (`app.py`) ne suffit pas. Constat sur `main` (cf3fd23) : plusieurs parties sont écrites pour le chapitre 1 seul.
 
