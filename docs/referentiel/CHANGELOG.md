@@ -33,6 +33,16 @@ Modèle d'entrée :
 
 ## Entrées
 
+### 2026-12-29 — Cadrage du chapitre 2 « Nombres relatifs »
+- Document : pedagogie/CADRAGE_CHAPITRE2.md (nouveau), FEUILLE_DE_ROUTE (étape 7), README.
+- Règle ou décision : quatre notions, dix compétences, limites avec le chapitre 3 ; réponses par un nombre ou un choix dans une liste ; un niveau proposé par chapitre ; une évaluation par jour et par chapitre ; 15 modèles par niveau en N7–N9.
+- Ancienne formulation : une évaluation par jour ; niveau de la dernière série. Un seul chapitre existait.
+- Nouvelle formulation : voir le cadrage, § 5.
+- Raison : programme de 5e et manuel Nathan (p. 34 à 51). Le manuel sert de référence, on ne le recopie pas (Amor, 29/12/2026).
+- Validation : Amor, le 29/12/2026 : « Oui, tel quel ».
+- Conséquences code et tests : lot technique, puis cours et QCM.
+- Mise en œuvre : à faire.
+
 ### 2026-12-29 — Guide « chapitre complet »
 - Document : pedagogie/GUIDE_CHAPITRE_COMPLET.md (nouveau), technique/ARCHITECTURE_MODULES.md, FEUILLE_DE_ROUTE (étape 6), README.
 - Règle ou décision : un nouveau chapitre suit 7 étapes, du cadrage au test général. Un lot technique passe avant le cours du chapitre 2, sans changer le chapitre 1 pour l'élève.
